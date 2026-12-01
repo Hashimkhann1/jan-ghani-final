@@ -1,4 +1,6 @@
 // Branch Transfer List Screen — updated with inventory-style summary header
+import 'dart:async';
+
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +23,7 @@ const _kTabStatus = ['pending', 'accepted', 'rejected'];
 
 // ── Shortcuts ───────────────────────────────────────────────────
 //  Ctrl+1..3 : Pending / Accepted / Rejected      F5 : refresh
-//  PageUp / PageDown : previous / next page
+//  PageUp / PageDown : previous / next page      Ctrl+F : search
 //  ↑↓ row select → Enter open      Esc : panel band / selection clear
 //  Pending panel khula ho:  Ctrl+Enter / Ctrl+S accept    Ctrl+R reject
 class BranchTransferListScreen extends ConsumerStatefulWidget {
@@ -42,6 +44,30 @@ class _BranchTransferListScreenState
   StockTransfer? _selectedTransfer;   // cache — page badalne par bhi rahe
   bool           _panelOpen = false;
   String?        _cursorId;           // arrow keys se select hui row
+
+  // ── Search ────────────────────────────────────────────────
+  final _searchController = TextEditingController();
+  final _searchFocus      = FocusNode();
+  Timer? _searchDebounce;
+
+  void _onSearchChanged(String value) {
+    setState(() {}); // clear (✕) button show/hide
+    _searchDebounce?.cancel();
+    _searchDebounce =
+        Timer(const Duration(milliseconds: 400), () => _runSearch(value));
+  }
+
+  void _runSearch(String value) {
+    _searchDebounce?.cancel();
+    if (!mounted) return;
+    setState(() => _cursorId = null);
+    ref.read(stockTransferProvider.notifier).setSearch(value);
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _runSearch('');
+  }
 
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
@@ -79,6 +105,10 @@ class _BranchTransferListScreenState
         setState(() => _cursorId = null);
         return true;
       }
+      if (_searchController.text.isNotEmpty) {
+        _clearSearch();
+        return true;
+      }
       return false;
     }
     if (key == LogicalKeyboardKey.f5) {
@@ -99,6 +129,13 @@ class _BranchTransferListScreenState
     }
 
     if (ctrl) {
+      if (key == LogicalKeyboardKey.keyF) {
+        if (_panelOpen) return false;
+        _searchFocus.requestFocus();
+        _searchController.selection = TextSelection(
+            baseOffset: 0, extentOffset: _searchController.text.length);
+        return true;
+      }
       final tab = [
         LogicalKeyboardKey.digit1,
         LogicalKeyboardKey.digit2,
@@ -123,6 +160,7 @@ class _BranchTransferListScreenState
   }
 
   void _openTransfer(StockTransfer t) => setState(() {
+        _searchFocus.unfocus();
         _cursorId         = t.id;
         _selectedId       = t.id;
         _selectedTransfer = t;
@@ -142,6 +180,8 @@ class _BranchTransferListScreenState
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    _searchController.text =
+        ref.read(stockTransferProvider).value?.query ?? '';
     // Provider global hai — pichli dafa jo tab khula tha wahi select ho.
     final lastStatus = ref.read(stockTransferProvider).value?.status;
     final lastTab    = _kTabStatus.indexOf(lastStatus ?? 'pending');
@@ -162,6 +202,9 @@ class _BranchTransferListScreenState
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _tabController.dispose();
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -249,12 +292,29 @@ class _BranchTransferListScreenState
             children: [
               Column(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    child: _SearchField(
+                      controller: _searchController,
+                      focusNode:  _searchFocus,
+                      onChanged:  _onSearchChanged,
+                      onSubmitted: _runSearch,
+                      onClear:    _clearSearch,
+                    ),
+                  ),
+                  // Search / page load hote waqt patli si progress line
+                  SizedBox(
+                    height: 2,
+                    child: asyncTransfers.isLoading
+                        ? const LinearProgressIndicator(color: BranchColor.navy)
+                        : null,
+                  ),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 8, 16, 2),
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Ctrl+1–3 tabs  •  F5 refresh  •  ↑↓ select → Enter open  •  '
+                        'Ctrl+1–3 tabs  •  Ctrl+F search  •  F5 refresh  •  ↑↓ select → Enter open  •  '
                         'PgUp/PgDn page  •  Panel: Ctrl+Enter accept, Ctrl+R reject, '
                         'Esc close',
                         style: TextStyle(
@@ -272,12 +332,16 @@ class _BranchTransferListScreenState
                     : status == 'accepted'
                         ? Icons.check_circle_outline_rounded
                         : Icons.cancel_outlined,
-                emptyTitle: status == 'pending'
+                emptyTitle: data.query.isNotEmpty
+                    ? 'No matching transfers'
+                    : status == 'pending'
                     ? 'No pending transfers'
                     : status == 'accepted'
                         ? 'No accepted transfers yet'
                         : 'No rejected transfers',
-                emptySubtitle: status == 'pending'
+                emptySubtitle: data.query.isNotEmpty
+                    ? 'Nothing in this tab matches "${data.query}"'
+                    : status == 'pending'
                     ? 'New stock assignments from the warehouse will show up here'
                     : status == 'accepted'
                         ? 'Transfers you accept get added to your branch stock'
@@ -310,6 +374,63 @@ class _BranchTransferListScreenState
     );
   }
 
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Search Field
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+class _SearchField extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode             focusNode;
+  final ValueChanged<String>  onChanged;
+  final ValueChanged<String>  onSubmitted;
+  final VoidCallback          onClear;
+
+  const _SearchField({
+    required this.controller,
+    required this.focusNode,
+    required this.onChanged,
+    required this.onSubmitted,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: color),
+        );
+
+    return TextField(
+      controller:  controller,
+      focusNode:   focusNode,
+      onChanged:   onChanged,
+      onSubmitted: onSubmitted,
+      textInputAction: TextInputAction.search,
+      style: const TextStyle(fontSize: 13),
+      decoration: InputDecoration(
+        hintText:
+            'Search by transfer #, product name, SKU, barcode or sender  (Ctrl+F)',
+        hintStyle: const TextStyle(fontSize: 12.5, color: AppColor.textHint),
+        prefixIcon: const Icon(Icons.search_rounded,
+            size: 19, color: AppColor.textSecondary),
+        suffixIcon: controller.text.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.close_rounded, size: 17),
+                tooltip: 'Clear (Esc)',
+                onPressed: onClear,
+              ),
+        isDense:        true,
+        filled:         true,
+        fillColor:      Colors.white,
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        enabledBorder:  border(const Color(0xFFE5E7EB)),
+        focusedBorder:  border(BranchColor.navy),
+      ),
+    );
+  }
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

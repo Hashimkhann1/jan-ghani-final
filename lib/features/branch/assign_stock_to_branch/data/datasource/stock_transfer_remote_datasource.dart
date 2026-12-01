@@ -20,6 +20,24 @@ class TransferStatusAgg {
   });
 }
 
+/// Search se match hone wale ek transfer ki halki si summary —
+/// tab counts, totals aur paging isi se bante hain.
+class TransferSearchHit {
+  final String id;
+  final String status;
+  final int    totalUnits;
+  final double totalCost;
+  final double totalSale;
+
+  const TransferSearchHit({
+    required this.id,
+    required this.status,
+    required this.totalUnits,
+    required this.totalCost,
+    required this.totalSale,
+  });
+}
+
 class _MutAgg {
   int count = 0;
   int units = 0;
@@ -79,14 +97,18 @@ class StockTransferRemoteDataSource {
         .eq('to_store_id', storeId)
         .isFilter('deleted_at', null);
 
+    return _aggregate((response as List).cast<Map<String, dynamic>>());
+  }
+
+  Map<String, TransferStatusAgg> _aggregate(
+      Iterable<Map<String, dynamic>> rows) {
     final out = <String, _MutAgg>{
       'pending':  _MutAgg(),
       'accepted': _MutAgg(),
       'rejected': _MutAgg(),
     };
 
-    for (final row in (response as List)) {
-      final m = row as Map<String, dynamic>;
+    for (final m in rows) {
       final s = (m['status'] ?? '').toString();
       final agg = out[s];
       if (agg == null) continue;
@@ -105,6 +127,88 @@ class StockTransferRemoteDataSource {
             totalSale: v.sale,
           ),
         ));
+  }
+
+  // ── SERVER-SIDE SEARCH ─────────────────────────────────────────────────
+  /// Transfer #, "From" name, product name, SKU (partial) ya barcode (exact)
+  /// se match hone wale transfers — saare status ke, naye pehle.
+  Future<List<TransferSearchHit>> searchTransfers(
+      String storeId, String query) async {
+    const columns =
+        'id, status, total_items, total_cost, total_sale_price, assigned_at';
+
+    // PostgREST or() filter mein value quote karni hoti hai, warna comma ya
+    // bracket wali search filter ko todh deti hai.
+    final safe    = query.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
+    final pattern = '"%$safe%"';
+
+    PostgrestFilterBuilder<PostgrestList> base(String select) => _client
+        .from('stock_transfers')
+        .select(select)
+        .eq('to_store_id', storeId)
+        .isFilter('deleted_at', null);
+
+    Future<PostgrestList> barcodeMatches() async {
+      try {
+        return await base('$columns, stock_transfer_items!inner(id)')
+            .contains('stock_transfer_items.barcode', [query]);
+      } catch (e) {
+        debugPrint('⚠️ barcode search failed: $e');
+        return [];
+      }
+    }
+
+    final results = await Future.wait<PostgrestList>([
+      base(columns).or(
+          'transfer_number.ilike.$pattern,assigned_by_name.ilike.$pattern'),
+      base('$columns, stock_transfer_items!inner(id)').or(
+          'product_name.ilike.$pattern,sku.ilike.$pattern',
+          referencedTable: 'stock_transfer_items'),
+      barcodeMatches(),
+    ]);
+
+    // Ek transfer kai queries mein aa sakta hai — id par unique karo.
+    final byId = <String, Map<String, dynamic>>{
+      for (final list in results)
+        for (final row in list) row['id'] as String: row,
+    };
+    final rows = byId.values.toList()
+      ..sort((a, b) => DateTime.parse(b['assigned_at'])
+          .compareTo(DateTime.parse(a['assigned_at'])));
+
+    return rows
+        .map((m) => TransferSearchHit(
+              id:         m['id'] as String,
+              status:     (m['status'] ?? '').toString(),
+              totalUnits: (num.tryParse('${m['total_items']}') ?? 0).toInt(),
+              totalCost:
+                  num.tryParse('${m['total_cost']}')?.toDouble() ?? 0,
+              totalSale:
+                  num.tryParse('${m['total_sale_price']}')?.toDouble() ?? 0,
+            ))
+        .toList();
+  }
+
+  Map<String, TransferStatusAgg> aggregateHits(List<TransferSearchHit> hits) =>
+      _aggregate(hits.map((h) => {
+            'status':           h.status,
+            'total_items':      h.totalUnits,
+            'total_cost':       h.totalCost,
+            'total_sale_price': h.totalSale,
+          }));
+
+  /// Diye gaye ids ke poore transfers (items ke saath).
+  Future<List<StockTransfer>> fetchTransfersByIds(List<String> ids) async {
+    if (ids.isEmpty) return [];
+    final response = await _client
+        .from('stock_transfers')
+        .select('*, stock_transfer_items(*)')
+        .inFilter('id', ids)
+        .order('assigned_at', ascending: false);
+
+    return (response as List)
+        .map((json) => StockTransfer.fromJson(json))
+        .toList();
   }
 
   // Transfer accept karo — ATOMICALLY guarded: sirf tab flip hota hai jab

@@ -25,12 +25,14 @@ final currentStoreIdProvider = Provider<String>((ref) {
 class TransferPageData {
   final String status;   // current tab: pending | accepted | rejected
   final int    page;     // 0-based
+  final String query;    // search text ('' = koi search nahi)
   final List<StockTransfer>           rows;
   final Map<String, TransferStatusAgg> agg;
 
   const TransferPageData({
     this.status = 'pending',
     this.page   = 0,
+    this.query  = '',
     this.rows   = const [],
     this.agg    = const {},
   });
@@ -45,12 +47,14 @@ class TransferPageData {
   TransferPageData copyWith({
     String? status,
     int?    page,
+    String? query,
     List<StockTransfer>? rows,
     Map<String, TransferStatusAgg>? agg,
   }) =>
       TransferPageData(
         status: status ?? this.status,
         page:   page   ?? this.page,
+        query:  query  ?? this.query,
         rows:   rows   ?? this.rows,
         agg:    agg    ?? this.agg,
       );
@@ -71,10 +75,21 @@ class StockTransferNotifier extends AsyncNotifier<TransferPageData> {
   // se double stock-credit na ho).
   final Set<String> _inFlightIds = {};
 
+  // Latest maanga hua view. Load chal raha ho to state purani hoti hai, is
+  // liye tab/page/search yahan se lete hain.
+  String _status = 'pending';
+  int    _page   = 0;
+  String _query  = '';
+  int    _requestId = 0; // purani (slow) request ka jawab ignore karne ke liye
+
   @override
   Future<TransferPageData> build() async {
     _dataSource = ref.read(stockTransferDataSourceProvider);
     _storeId    = ref.watch(currentStoreIdProvider);
+
+    _status = 'pending';
+    _page   = 0;
+    _query  = '';
 
     if (_storeId.isEmpty) {
       return const TransferPageData(agg: {});
@@ -87,6 +102,11 @@ class StockTransferNotifier extends AsyncNotifier<TransferPageData> {
     required String status,
     required int page,
   }) async {
+    final query = _query;
+    if (query.isNotEmpty) {
+      return _loadSearch(status: status, page: page, query: query);
+    }
+
     final results = await Future.wait([
       _dataSource.fetchStatusAggregates(_storeId),
       _dataSource.fetchTransfersPage(
@@ -119,23 +139,65 @@ class StockTransferNotifier extends AsyncNotifier<TransferPageData> {
         status: status, page: page, rows: rows, agg: agg);
   }
 
+  /// Search wala load — pehle saare matches (halke columns), phir sirf
+  /// current page ke poore rows.
+  Future<TransferPageData> _loadSearch({
+    required String status,
+    required int page,
+    required String query,
+  }) async {
+    final hits    = await _dataSource.searchTransfers(_storeId, query);
+    final matches = hits.where((h) => h.status == status).toList();
+    final maxPage =
+        matches.isEmpty ? 0 : (matches.length - 1) ~/ kTransferPageSize;
+    final safePage = page.clamp(0, maxPage);
+
+    final rows = await _dataSource.fetchTransfersByIds(matches
+        .skip(safePage * kTransferPageSize)
+        .take(kTransferPageSize)
+        .map((h) => h.id)
+        .toList());
+
+    return TransferPageData(
+      status: status,
+      page:   safePage,
+      query:  query,
+      rows:   rows,
+      agg:    _dataSource.aggregateHits(hits),
+    );
+  }
+
   Future<void> _reload({String? status, int? page}) async {
-    final cur = state.value;
-    final s = status ?? cur?.status ?? 'pending';
-    final p = page   ?? cur?.page   ?? 0;
+    _status = status ?? _status;
+    _page   = page   ?? _page;
+    final requestId = ++_requestId;
+
     state = const AsyncLoading<TransferPageData>().copyWithPrevious(state);
-    state = await AsyncValue.guard(() => _load(status: s, page: p));
+    final result = await AsyncValue.guard(
+        () => _load(status: _status, page: _page));
+    if (requestId != _requestId) return; // nayi request aa chuki hai
+
+    _page = result.value?.page ?? _page;
+    state = result;
   }
 
   /// Tab change — status set karo, page 0 par jao.
   Future<void> setStatus(String status) async {
-    if (state.value?.status == status) return;
+    if (_status == status) return;
     await _reload(status: status, page: 0);
   }
 
   Future<void> setPage(int page) async {
-    if (state.value?.page == page) return;
+    if (_page == page) return;
     await _reload(page: page);
+  }
+
+  /// Search change — page 0 se dobara load.
+  Future<void> setSearch(String query) async {
+    final q = query.trim();
+    if (_query == q) return;
+    _query = q;
+    await _reload(page: 0);
   }
 
   Future<void> refresh() => _reload();
