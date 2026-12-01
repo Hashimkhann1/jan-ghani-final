@@ -13,6 +13,8 @@ import '../../../customer/presentation/widget/customer_filter_chip_widget.dart';
 import '../provider/branch_stock_inventory_provider.dart';
 import '../widget/delete_dilog_widget.dart';
 import '../widget/edit_dilog_widget.dart';
+import '../widget/stock_exchange_dialog.dart';
+import '../../../permissions/presentation/provider/permissions_provider.dart';
 
 
 class BranchStockInventoryScreen extends ConsumerStatefulWidget {
@@ -207,6 +209,12 @@ class _BranchStockInventoryScreenState
               (_) => setState(() => _highlightedIndex = state.rows.length - 1));
     }
 
+    // Exchange sirf owner ya jise permission di gayi ho
+    final auth  = ref.watch(authProvider);
+    final perms = ref.watch(permissionsProvider);
+    final canExchange = auth.isOwner ||
+        perms.isGranted(auth.userId, auth.role, 'branch_stock.exchange');
+
     ref.listen<InventoryPageState>(inventoryPageProvider, (_, next) {
       if (next.errorMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -230,6 +238,22 @@ class _BranchStockInventoryScreenState
             style: TextStyle(fontWeight: FontWeight.w700)),
         toolbarHeight: 60,
         actions: [
+          if (canExchange) ...[
+            FilledButton.icon(
+              onPressed: () => showDialog(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => const StockExchangeDialog(),
+              ),
+              icon:  const Icon(Icons.swap_horiz_rounded, size: 18),
+              label: const Text('Stock Exchange'),
+              style: FilledButton.styleFrom(
+                backgroundColor: BranchColor.navy,
+                foregroundColor: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           IconButton(
             onPressed: notifier.refresh,
             icon:    const AppIcon('ic_refresh', size: 20, color: AppColor.textSecondary),

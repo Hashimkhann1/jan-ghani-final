@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Ek single action jo kisi module par ho sakta hai.
-enum PermAction { view, create, edit, delete, export, discount }
+enum PermAction { view, create, edit, delete, export, discount, exchange }
 
 extension PermActionX on PermAction {
   String get label {
@@ -12,6 +12,7 @@ extension PermActionX on PermAction {
       case PermAction.delete: return 'Delete';
       case PermAction.export: return 'Export';
       case PermAction.discount: return 'Discount';
+      case PermAction.exchange: return 'Exchange';
     }
   }
 
@@ -23,6 +24,7 @@ extension PermActionX on PermAction {
       case PermAction.delete: return Icons.delete_outline;
       case PermAction.export: return Icons.download_outlined;
       case PermAction.discount: return Icons.percent_rounded;
+      case PermAction.exchange: return Icons.swap_horiz_rounded;
     }
   }
 }
@@ -165,7 +167,10 @@ class PermissionCatalog {
         PermModule(
           key: 'branch_stock', label: 'Branch Stock',
           icon: Icons.inventory_2_rounded,
-          actions: [PermAction.view, PermAction.edit, PermAction.export],
+          actions: [
+            PermAction.view, PermAction.edit, PermAction.export,
+            PermAction.exchange,
+          ],
         ),
         PermModule(
           key: 'stock_transfer', label: 'Assign Stock to Branch',
