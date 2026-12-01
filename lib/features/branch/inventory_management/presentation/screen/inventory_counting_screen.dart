@@ -253,9 +253,6 @@ class _ProductListTileState extends State<_ProductListTile> {
                     horizontal: 8,
                     vertical: 8,
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
                 ),
               ),
             ),
