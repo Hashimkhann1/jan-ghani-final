@@ -1,4 +1,4 @@
-// Updated on 2026-10-15 10:24 AM
+// Updated on 2026-12-02 10:47 AM
 
 // =============================================================
 // po_cart_table_header.dart
@@ -40,7 +40,7 @@ class PoCartTableHeader extends StatelessWidget {
           // Expanded(flex: 2, child: _H(text: 'Tax (Rs)')),
           // Expanded(flex: 2, child: _H(text: 'Dis (Rs)')),
           Expanded(flex: 2, child: _H(text: 'Sub Total')),
-          SizedBox(width: 28),
+          SizedBox(width: 60), // barcode + delete icons
         ],
       ),
     );

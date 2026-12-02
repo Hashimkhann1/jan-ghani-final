@@ -1,4 +1,4 @@
-<!-- Updated on 2026-11-26 01:02 PM -->
+<!-- Updated on 2026-12-02 10:58 AM -->
 
 # Jan Ghani POS — Project Context
 
@@ -1858,6 +1858,90 @@ Reason dialog → RPC `reject_stock_return` → warehouse stock **nahi** badalta
 - Highlight rang: **neela** (`info` 2px border + `infoLight`) — cart wale purple se alag. Border 2px par padding 1px kam (height same).
 - Sidebar Alt shortcuts yahan band (Purchase Invoice pushed route — S26 guard), takraav nahi.
 - **Test:** temp widget test (asal theme, fake products 42): Enter → list → ↓↓ Enter = 3rd product + text saaf + focus ✅ · 25× tez ↓ → auto-scroll ✅ · ↑ top / Esc → search ✅ · barcode exact (substring wala doosra bhi) → seedha cart, dobara scan qty 2 ✅ · SKU exact ✅ · ek product → seedha cart ✅ · double-click pehle jaisa ✅ → 5/5, test delete. `flutter analyze` — 0 naye issue. **Asal scanner / app mein nahi dekha.**
+
+---
+
+## Session 35 — Purchase Invoice: supplier shortcut (Ctrl/Alt+S + ↑↓ Enter) · Delivery date default aaj ⭐
+
+| Kahan | Key | Kya hota hai |
+|---|---|---|
+| Invoice screen par kahin bhi (cart field ke andar bhi) | **Ctrl+S** / **Alt+S** (Mac **⌘S** / **⌥S**) | Supplier dropdown khulta, search par cursor |
+| Dropdown khula | type | name / company / phone (prefix) se filter — highlight wapas pehle par |
+| Dropdown khula | **↓ / ↑** | Highlight (neela, left 3px border) neeche / upar, auto-scroll, dabaye rakho to repeat; kinaron par ruk jata |
+| Dropdown khula | **Enter** | Highlighted supplier select + dropdown band |
+| Dropdown khula | **Esc** | Band (package ka apna) |
+
+- **File:** `purchase_invoice_widgets/po_cart_panel.dart` (`_PoInvoiceHeaderWidgetState`). `HardwareKeyboard.instance.addHandler(_onKey)` (initState / dispose). dropdown_search v7 mein arrow navigation NAHI — highlight khud: `_supHl` (ValueNotifier) + `itemBuilder` mein `ValueListenableBuilder`; dikhti list = `getPopupState.getLoadedItems`; `onDisplayed`/`onDismissed` se `_supOpen`; `onItemsLoaded` (filter) → highlight 0; `ListViewProps(controller, itemExtent: 60)` → scroll. Enter = `closeDropDownSearch()` + `changeSelectedItem()` (→ `onSelected` → `selectSupplier`). Mouse se khole dropdown mein bhi ↑↓ Enter chalte.
+- **Key ka rule:** S + (Ctrl/Cmd **ya** Alt, dono nahi — Windows AltGr = Ctrl+Alt ignore), Shift ke saath nahi. Dialog / date picker upar ho to kuch nahi (`ModalRoute.isCurrent`). Sidebar Alt+S (Stock) yahan band hai (pushed route, S26) → takraav nahi. Product search ka F1 / Ctrl+F alag.
+- Dropdown ka purana `key: ValueKey(suppliers.length)` ab **GlobalKey** — supplier ginti badalne par naya GlobalKey (wahi recreate rule).
+- "Supplier" label ke saath chip **`Ctrl S · Alt S`** (Mac `⌘ S · ⌥ S`) + tooltip. ListTile ab `dense` + compact (60px row).
+- **Delivery Date default = aaj** (`purchase_invoice_provider.dart`: constructor + `clearCart()`; pehle `null` tha aur "Delivery date set karo" warning aati thi). Order date pehle se aaj. **Edit PO** mein DB wali date hi load hoti hai (khaali ho to khaali).
+- **Test:** temp widget test (asal theme, fake suppliers 25) — dates aaj + clearCart ke baad bhi aaj · Ctrl+S → "Ali" → ↓↓↓ (3 par ruka) → Enter = 3rd · Alt+S → ↑ top → 15× ↓ auto-scroll → Enter = 16th · sirf S / Ctrl+Shift+S / Ctrl+Alt+S → kuch nahi · dialog khula → nahi · mouse se khola + ↓ Enter → 5/5, test delete. `flutter analyze` 0 naye issue. **Asal app / Windows par nahi dekha.**
+
+---
+
+## Session 34 — New Purchase Invoice: cart row se barcode print + naya barcode ⭐
+
+> Cart ki har line par (delete se pehle) **barcode icon** (`Icons.barcode_reader`) → `PoBarcodePrintDialog`. New + Edit PO + Purchase Return sab mein (ek hi cart row).
+
+| File | Kaam |
+|---|---|
+| `purchase_invoice/.../purchase_invoice_widgets/po_barcode_print_dialog.dart` | **Naya** — dialog + `PoBarcodeLabelPrinter` (40×30 mm, `PrintBarcodeWidget` wala hi label: JAN GHANI · naam · code128 · number · Rs; Xprinter / default printer) |
+| `po_cart_row_widget.dart` | Barcode icon (tooltip "Barcode print / naya barcode") |
+| `po_cart_table_header.dart` | Aakhri khaali column 28 → 60 (2 icons) |
+| `warehouse_stock_inventory/data/datasource/product_remote_datasource.dart` | Naya **`addBarcode()`** — `runTx`: `pg_advisory_xact_lock('product_barcode:'+code)` → duplicate check (is warehouse ka koi bhi product; `product_pack_sizes` agar table ho, `to_regclass`) → `barcode = array_append(...)`, `updated_at`, `is_synced=false` → `product_audit_log` 'update'. Sirf barcode jodta — naam/qeemat/stock nahi chhoota |
+| `…/presentation/provider/product_provider.dart` | **`addBarcode(productId, code)`** → `String?` (null = kamyab); `allProducts` mein product taaza. `isLoading`/`errorMessage` NAHI chhoota (Stock screen ka spinner/snackbar na bhadke) |
+
+**Dialog:**
+- Barcodes **`productProvider` se live** (PoProduct mein barcodes nahi). Koi barcode na ho → **SKU** row (tag "SKU", PrintBarcodeWidget jaisa).
+- Har row: checkbox · code128 preview · number (+ "NAYA" tag agar isi dialog mein save hua) · copies stepper (default **1**, max **500**, qty badle to row khud chun li jati). Shuru mein **sab chune**. "Sab chunein" tristate + "N barcode · x chune · y labels".
+- **Print (y labels)** — sirf chune hue, har ek apni copies. Kamyab → dialog band + green snackbar; fail → dialog mein laal message.
+- **Label ki qeemat = cart ki Sale Price** (> 0), warna product ki selling price (header mein "Label par Rs X").
+- **Search (autofocus):** likho → list filter. Mojood barcode + Enter → chun liya, text saaf. **Naya** + Enter → focus **Save** par (dobara Enter = save) — ghalti se seedha save nahi. Save → `addBarcode` → naya barcode list mein chuna hua (copies 1) + hamesha ke liye product ka (Stock screen / PO search / scan / sync sab mein).
+- Validation: khali jagah nahi, printable ASCII, max 40 (`kPoBarcodePattern`). Error messages: "pehle se is product par hai" · "pehle se '<naam>' par mojood hai" · "kisi pack size ka hai".
+- **Save ijazat = `stock.edit`** (product info). Na ho → Save band + "ijazat nahi" line; print sab ke liye.
+
+**Test:** temp `flutter test` (asal theme, fake datasource) — list/checkbox/copies ginti, search filter, duplicate + invalid error, Enter → Save focus → save, NAYA tag, dobara kholne par naya barcode qaim, SKU fallback, bina ijazat Save band, PDF pages = copies ka jod · **local TEST DB** par asal `addBarcode` (append + `is_synced=false` + audit row, same-product / doosre product duplicate reject, phir sab wapas + audit row delete) → 4/4 pass, tests delete. `flutter analyze` — koi naya issue nahi. **NAHI hua:** asal printer par print, asal app mein click.
+- ⚠️ `PdfGoogleFonts` (Nunito) internet se aate hain — offline par Helvetica fallback (purane PrintBarcodeWidget jaisa hi).
+
+---
+
+## Session 33 — Custom PACK barcodes (chini 500 g / 1 KG / 2 KG) ⭐⭐
+
+> **Maqsad:** Warehouse mein khud pack hone wale products (chini, chawal …) ke **har pack size ka EK barcode** — us size ke sab packets par wahi. Store POS scan kare to product + pack ki qty cart mein. **Stock product ki unit (kg) mein hi** — packing se stock nahi badalta. Assign Stock / PO / Inventory Balance **unchanged**.
+
+### DB — `product_pack_sizes` (local + Supabase, sync hota hai)
+- Migration: `…/zero_start_schema/product_pack_sizes_migration_supabase.sql` (Supabase SQL editor) + `…_local.sql` (pgAdmin, warehouse_db). **Pehle Supabase, phir local.** App mein `ensureTable()` safety net bhi (local). Local TEST DB par chal chuki (29 Nov 2026). ⚠️ **Supabase (testing + production) aur production local par abhi NAHI chali.**
+- Columns: id, warehouse_id, product_id, barcode, pack_label, pack_qty `numeric(12,3)` (product unit mein: kg ka 500 g = 0.5), sale_price (NULL = product price × qty, round), is_active, sort_order, created_by(_name), created/updated/deleted_at, is_synced, synced_at. `UNIQUE (warehouse_id, barcode)`. FK jaan-bujh kar NAHI. Supabase RLS OFF (baaki warehouse tables jaisa).
+- Sync: `_allTables` mein `warehouse_products` ke baad (`product_pack_sizes`). Har write `is_synced = false`.
+
+### Barcode
+- EAN-13: **`20` + 10 digit sequence + check digit** (GS1 in-store range — kisi company ke barcode se takraav nahi). Pehla `2000000000015`, phir `…022`, `…039`.
+- Number = is warehouse ke `20…` pack barcodes ka MAX + 1, `pg_advisory_xact_lock` ke andar (do computer ek saath → same number nahi). Kisi product ke `barcode[]` ya pack se mile to agla number.
+- **Barcode + pack_qty kabhi edit nahi** (chhape label market mein). Sirf label / qeemat badlo, ya band karke naya banao. Same product ka same qty wala sirf EK active pack.
+
+### Files
+| File | Kaam |
+|---|---|
+| `warehouse_stock_inventory/data/model/product_pack_size_model.dart` | `ProductPackSize` (+ `effectivePrice`) · `PackSizeHelper` (`autoLabel` kg 0.5 → "500 g", `buildBarcode`, `ean13Check`, `isValidEan13`) |
+| `…/data/datasource/product_pack_datasource.dart` | `getForProduct`, `activeCountByProduct`, `add` (tx + lock + barcode), `update` (label/price), `setActive` (chalu par same-qty clash check). `instance` test mein fake se badal sakte (`ProductPackDatasource.test()`) |
+| `…/presentation/widget/product_packs_dialog.dart` | **Stock ⋮ → "Pack sizes / barcode"**: qty → label khud → (qeemat optional, khaali = auto) → Add · har pack: barcode (copy), "= 1 kg · Rs 230 (auto)", **Label print** (kitne copies? max 500), ⋮ label/qeemat · band/chalu. `stock.packs` na ho → sirf dekhna + print |
+| `…/presentation/widget/pack_label_printer.dart` | 40×30 mm label: JAN GHANI · Pack date · naam · **PACK SIZE** · EAN-13 · number · Rs. Printer chunao `PrintBarcodeWidget` jaisa (Xprinter / default) |
+| `warehouse_stock_inventory_screen.dart` | ⋮ menu mein naya item (`onPacks`) |
+| `warehouse_permission_catalog.dart` | Stock mein naya action **`stock.packs` ("Pack sizes")** — role defaults mein ON (Stock wale sab actions) |
+| `warehouse_supabase_sync_service.dart` | `_allTables` + `product_pack_sizes` |
+
+### 🤝 Store POS ke liye contract (doosre developer ka kaam — hum branch code NAHI chhooté)
+1. **Data:** Supabase `product_pack_sizes` → store local table (misaal `branch_pack_barcodes`) — sirf apne warehouse ke `is_active = true AND deleted_at IS NULL`. Branch sync mein add (offline scan isi se).
+2. **Scan ki tarteeb:** (a) pack table mein `barcode` mila → product `product_id` + qty = `pack_qty` → cart (wahi product pehle se ho to qty jama) · (b) nahi mila → product `barcode[]` (abhi jaisa, qty 1).
+3. **Qeemat:** `sale_price` ho to har pack wahi; NULL → product sale price × `pack_qty` (round).
+4. **Receipt:** "Chini (1 KG)"; behtar hai invoice line mein pack id / barcode bhi save ho (pack-wise report).
+5. ⚠️ Cart / stock / sale return / counting **fractional qty (0.5, 1.5)** sahi handle karein (pehle `total_items integer` jaisa masla na aaye).
+
+### Test
+- Local TEST DB (asal datasource, product "Suger" kg): 0.5 / 1 / 2 → `2000000000015 / 022 / 039` (sequence + valid EAN-13, `barcode` library bhi accept) · same qty dobara → error · band → naya 1 KG chala · purana chalu → clash error · label/price update · count · ghalat product → error · `is_synced=false` ✅ · test rows delete (0 bachi).
+- Widget test (fake datasource, asal theme): owner add 3 + auto label + "Rs 460 (auto)" + duplicate error + band + print dialog · `stock.packs` ke baghair staff → Add / ⋮ nahi, print hai ✅ · label PDF bana kar dekha ✅. Tests delete. `flutter analyze lib` 0 errors.
+- **NAHI hua:** asal printer par print, asal app mein click, Supabase sync (table abhi Supabase par nahi).
 
 ---
 

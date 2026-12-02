@@ -1,3 +1,4 @@
+// Updated on 2026-12-02 10:47 AM
 // =============================================================
 // product_remote_datasource.dart
 // UPDATED: barcode String? → barcodes List<String> (text[])
@@ -362,6 +363,104 @@ class ProductRemoteDataSource {
     );
     if (result.isEmpty) return null;
     return result.first.toColumnMap()['name'] as String?;
+  }
+
+  // ── ADD ONE BARCODE (New Purchase Invoice → barcode dialog) ──
+  // Sirf barcode[] ke aakhir mein ek naya barcode jodta hai — baaki product
+  // (naam, qeemat, stock) bilkul nahi chhoota. Ek transaction mein:
+  // advisory lock → duplicate check (koi bhi product + pack barcode) →
+  // array_append + is_synced=false → audit log ('update').
+  // Masla ho to Exception (user-friendly message) throw karta hai.
+  Future<ProductModel> addBarcode({
+    required String  productId,
+    required String  warehouseId,
+    required String  barcode,
+    required String? userId,
+    required String? userName,
+  }) async {
+    final code = barcode.trim();
+    if (code.isEmpty) throw Exception('Barcode khaali hai');
+
+    final conn = await _db;
+    final old = await getById(productId);
+    if (old == null || old.deletedAt != null) {
+      throw Exception('Product nahi mila (delete ho chuka?)');
+    }
+
+    await conn.runTx((tx) async {
+      // Do computer ek hi barcode ek saath na daal saken
+      await tx.execute(
+        Sql.named("SELECT pg_advisory_xact_lock(hashtext('product_barcode:' || @code))"),
+        parameters: {'code': code},
+      );
+
+      final owner = await tx.execute(
+        Sql.named('''
+          SELECT id, name FROM warehouse_products
+          WHERE @code = ANY(barcode)
+            AND warehouse_id = @wid
+            AND deleted_at IS NULL
+          LIMIT 1
+        '''),
+        parameters: {'code': code, 'wid': warehouseId},
+      );
+      if (owner.isNotEmpty) {
+        final m = owner.first.toColumnMap();
+        if (m['id'].toString() == productId) {
+          throw Exception('Ye barcode pehle se is product par hai');
+        }
+        throw Exception("Barcode '$code' pehle se '${m['name']}' par mojood hai");
+      }
+
+      // S33 pack barcodes — table abhi har DB par na ho to check skip
+      final hasPacks = await tx.execute(
+          Sql.named("SELECT to_regclass('public.product_pack_sizes') IS NOT NULL"));
+      if (hasPacks.first[0] == true) {
+        final pack = await tx.execute(
+          Sql.named('''
+            SELECT 1 FROM public.product_pack_sizes
+            WHERE barcode = @code AND deleted_at IS NULL
+            LIMIT 1
+          '''),
+          parameters: {'code': code},
+        );
+        if (pack.isNotEmpty) {
+          throw Exception("Barcode '$code' kisi pack size ka hai — doosra barcode dein");
+        }
+      }
+
+      await tx.execute(
+        Sql.named('''
+          UPDATE warehouse_products SET
+            barcode    = array_append(COALESCE(barcode, ARRAY[]::text[]), @code),
+            updated_at = NOW(),
+            is_synced  = false
+          WHERE id = @id
+        '''),
+        parameters: {'code': code, 'id': productId},
+      );
+
+      final newBarcodes = [...old.barcodes, code];
+      await tx.execute(
+        Sql.named('''
+          INSERT INTO product_audit_log (
+            product_id, user_id, user_name, change_type, old_data, new_data
+          ) VALUES (
+            @productId, @userId, @userName, 'update', @oldData, @newData
+          )
+        '''),
+        parameters: {
+          'productId': productId,
+          'userId':    userId,
+          'userName':  userName ?? 'Unknown',
+          'oldData':   jsonEncode(_productToAuditMap(old, old.quantity)),
+          'newData':   jsonEncode(_productToAuditMap(
+              old.copyWith(barcodes: newBarcodes), old.quantity)),
+        },
+      );
+    });
+
+    return (await getById(productId))!;
   }
 
   // ── GET AUDIT LOG ─────────────────────────────────────────

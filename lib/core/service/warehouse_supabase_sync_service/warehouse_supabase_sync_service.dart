@@ -1,3 +1,4 @@
+// Updated on 2026-11-29 12:01 PM
 // ================================================================
 // warehouse_supabase_sync_service.dart
 // Path: lib/core/service/warehouse_supabase_sync_service.dart
@@ -51,6 +52,7 @@ class WarehouseSupabaseSyncService {
     'warehouse_products',
 
     // ── Level 4: products/suppliers pe dependent ──
+    'product_pack_sizes',          // ← S33 pack barcodes (store POS isko padhta)
     'warehouse_inventory',
     'warehouse_stock_movements',
     'warehouse_cash_transactions',

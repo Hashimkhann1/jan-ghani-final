@@ -1,4 +1,4 @@
-// Updated on 2026-11-26 01:02 PM
+// Updated on 2026-11-29 12:01 PM
 // =============================================================
 // warehouse_permission_catalog.dart — WAREHOUSE permissions (S31)
 //
@@ -37,6 +37,8 @@ class WhPermAction {
   // Stock: info edit aur qty edit ALAG (key 'edit' wahi rehti hai)
   static const editInfo = WhPermAction('edit', 'Edit info', Icons.edit_outlined);
   static const qty      = WhPermAction('qty', 'Qty edit', Icons.exposure_outlined);
+  // S33: pack sizes (custom pack barcode) banana / badalna / band karna
+  static const packs    = WhPermAction('packs', 'Pack sizes', Icons.qr_code_2_rounded);
 }
 
 /// Ek module = sidebar ka ek screen / feature.
@@ -105,9 +107,9 @@ class WarehousePermissionCatalog {
     ]),
     WhPermGroup('Inventory', [
       WhPermModule(key: stock, label: 'Stock',
-          hint: 'Add = naya product · Edit info = naam, barcode, price, category wagaira · Qty edit = stock ki miqdar',
+          hint: 'Add = naya product · Edit info = naam, barcode, price, category wagaira · Qty edit = stock ki miqdar · Pack sizes = 500g / 1kg pack barcode',
           icon: Icons.inventory_2_outlined,
-          actions: [_v, _c, WhPermAction.editInfo, WhPermAction.qty, _d]),
+          actions: [_v, _c, WhPermAction.editInfo, WhPermAction.qty, WhPermAction.packs, _d]),
       WhPermModule(key: assignStock, label: 'Assign Stock',
           hint: 'Add = branch ko stock bhejna',
           icon: Icons.move_to_inbox_outlined, actions: [_v, _c]),

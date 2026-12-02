@@ -1,4 +1,4 @@
-// Updated on 2026-10-15 10:24 AM
+// Updated on 2026-12-02 10:58 AM
 
 // =============================================================
 // po_cart_panel.dart
@@ -118,6 +118,19 @@ class _PoInvoiceHeaderWidgetState extends ConsumerState<PoInvoiceHeaderWidget> {
   final TextEditingController _paidCtrl = TextEditingController(text: '0');
   final FocusNode _paidFocus = FocusNode();
 
+  // ── Supplier keyboard (S35) ───────────────────────────────
+  // Ctrl/Cmd+S ya Alt+S → supplier dropdown khule (search par cursor).
+  // Khula ho to ↑/↓ = highlight, Enter = select. dropdown_search v7 mein
+  // arrow navigation nahi — isliye highlight khud rakhte hain.
+  // GlobalKey supplier ginti badalne par NAYA (purana ValueKey recreate
+  // wala rule qaim — GlobalKey state ko move kar deta).
+  GlobalKey<DropdownSearchState<PoSupplier>> _supplierKey = GlobalKey();
+  int _supplierKeyLen = -1;
+  final ValueNotifier<int> _supHl = ValueNotifier(0);
+  final ScrollController _supScroll = ScrollController();
+  bool _supOpen = false;
+  static const double _kSupItemH = 60;
+
   void showPOAddSupplierDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -127,10 +140,74 @@ class _PoInvoiceHeaderWidgetState extends ConsumerState<PoInvoiceHeaderWidget> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _paidCtrl.dispose();
     _paidFocus.dispose();
+    _supHl.dispose();
+    _supScroll.dispose();
     super.dispose();
+  }
+
+  List<PoSupplier> get _supLoaded =>
+      _supplierKey.currentState?.getPopupState?.getLoadedItems ?? const [];
+
+  bool _onKey(KeyEvent e) {
+    if (!mounted || (e is! KeyDownEvent && e is! KeyRepeatEvent)) return false;
+    final kb = HardwareKeyboard.instance;
+    final k  = e.logicalKey;
+
+    // Dropdown khula: ↑ ↓ Enter
+    if (_supOpen) {
+      final items = _supLoaded;
+      if (k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.arrowUp) {
+        if (items.isEmpty) return true;
+        final d = k == LogicalKeyboardKey.arrowDown ? 1 : -1;
+        _supHl.value = (_supHl.value + d).clamp(0, items.length - 1);
+        _scrollToHl();
+        return true;
+      }
+      if (e is KeyDownEvent &&
+          (k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.numpadEnter)) {
+        if (items.isEmpty) return true;
+        final s = items[_supHl.value.clamp(0, items.length - 1)];
+        final dd = _supplierKey.currentState;
+        dd?.closeDropDownSearch();
+        dd?.changeSelectedItem(s); // onSelected → notifier.selectSupplier
+        return true;
+      }
+      return false;
+    }
+
+    // Ctrl/Cmd+S ya Alt+S (Shift ke saath nahi; Windows AltGr = Ctrl+Alt ignore)
+    if (e is! KeyDownEvent || k != LogicalKeyboardKey.keyS) return false;
+    if (kb.isShiftPressed) return false;
+    final ctrlOrCmd = kb.isControlPressed || kb.isMetaPressed;
+    final alt       = kb.isAltPressed;
+    if (ctrlOrCmd == alt) return false; // dono ya koi nahi
+    // Dialog / date picker upar ho to kuch nahi
+    if (ModalRoute.of(context)?.isCurrent != true) return false;
+    _supplierKey.currentState?.openDropDownSearch();
+    return true;
+  }
+
+  void _scrollToHl() {
+    if (!_supScroll.hasClients) return;
+    final pos    = _supScroll.position;
+    final top    = _supHl.value * _kSupItemH;
+    final bottom = top + _kSupItemH;
+    if (top < pos.pixels) {
+      _supScroll.jumpTo(top);
+    } else if (bottom > pos.pixels + pos.viewportDimension) {
+      _supScroll.jumpTo(
+          (bottom - pos.viewportDimension).clamp(0, pos.maxScrollExtent));
+    }
   }
 
   Future<void> _pickDate(BuildContext context,
@@ -169,6 +246,11 @@ class _PoInvoiceHeaderWidgetState extends ConsumerState<PoInvoiceHeaderWidget> {
     // ── FIX: dedicated _paidFocus use karo, FocusScope.broad nahi ──
     // FocusScope.of(context).hasFocus any focused widget pe block karta tha
     // Ab sirf tab skip hoga jab user khud paid field type kar raha ho
+    if (_supplierKeyLen != state.suppliers.length) {
+      _supplierKeyLen = state.suppliers.length;
+      _supplierKey    = GlobalKey();
+    }
+
     final paidFromState = state.paidAmount.toStringAsFixed(0);
     if (_paidCtrl.text != paidFromState && !_paidFocus.hasFocus) {
       _paidCtrl.text = paidFromState;
@@ -205,11 +287,18 @@ class _PoInvoiceHeaderWidgetState extends ConsumerState<PoInvoiceHeaderWidget> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Supplier',
-                            style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: WarehouseAppColor.textSecondary)),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Supplier',
+                                style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: WarehouseAppColor.textSecondary)),
+                            const SizedBox(width: 6),
+                            const _ShortcutHint(),
+                          ],
+                        ),
                         GestureDetector(
                           onTap: () => showPOAddSupplierDialog(context),
                           child: Row(
@@ -234,7 +323,8 @@ class _PoInvoiceHeaderWidgetState extends ConsumerState<PoInvoiceHeaderWidget> {
                       // 0 → N par aaye to dropdown fresh recreate ho taake
                       // empty-filter (pehli baar khulne par) bhi populated
                       // list dikhaye — warna slow machine par grey reh jata tha.
-                      key: ValueKey(state.suppliers.length),
+                      // (S35: ab GlobalKey — ginti badalne par naya, build() dekho)
+                      key: _supplierKey,
                       items: (f, _) => state.suppliers,
                       // Prefix search — jo typed text se SHURU ho (name/
                       // company/phone). Empty query par sab dikhte hain
@@ -277,6 +367,23 @@ class _PoInvoiceHeaderWidgetState extends ConsumerState<PoInvoiceHeaderWidget> {
                       ),
                       popupProps: PopupProps.menu(
                         showSearchBox: true,
+                        // S35 keyboard: khulte hi highlight pehla; filter
+                        // badle to wapas pehla; band par flag off.
+                        onDisplayed: () {
+                          _supOpen = true;
+                          _supHl.value = 0;
+                        },
+                        onDismissed: () => _supOpen = false,
+                        onItemsLoaded: (_) => WidgetsBinding.instance
+                            .addPostFrameCallback((_) {
+                          _supHl.value = 0;
+                          if (_supScroll.hasClients) _supScroll.jumpTo(0);
+                        }),
+                        listViewProps: ListViewProps(
+                          controller: _supScroll,
+                          itemExtent: _kSupItemH,
+                          padding: EdgeInsets.zero,
+                        ),
                         searchFieldProps: TextFieldProps(
                           autofocus: true,
                           cursorHeight: 14,
@@ -294,7 +401,29 @@ class _PoInvoiceHeaderWidgetState extends ConsumerState<PoInvoiceHeaderWidget> {
                           style: const TextStyle(fontSize: 14),
                         ),
                         itemBuilder: (ctx, s, isDisabled, isSelected) =>
-                            ListTile(
+                            ValueListenableBuilder<int>(
+                          valueListenable: _supHl,
+                          builder: (_, hl, child) {
+                            final items = _supLoaded;
+                            final on = hl < items.length && items[hl].id == s.id;
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: on ? WarehouseAppColor.infoLight : null,
+                                border: Border(
+                                  left: BorderSide(
+                                    width: 3,
+                                    color: on
+                                        ? WarehouseAppColor.info
+                                        : Colors.transparent,
+                                  ),
+                                ),
+                              ),
+                              child: child,
+                            );
+                          },
+                          child: ListTile(
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
                           leading: CircleAvatar(
                             radius: 14,
                             backgroundColor: WarehouseAppColor.primary.withOpacity(0.1),
@@ -338,7 +467,7 @@ class _PoInvoiceHeaderWidgetState extends ConsumerState<PoInvoiceHeaderWidget> {
                               ? const Icon(Icons.check_circle,
                                   size: 16, color: WarehouseAppColor.primary)
                               : null,
-                        ),
+                        )),
                         fit: FlexFit.loose,
                         constraints: const BoxConstraints(maxHeight: 300),
                       ),
@@ -426,6 +555,35 @@ class _PoInvoiceHeaderWidgetState extends ConsumerState<PoInvoiceHeaderWidget> {
           //     },
           //   ),
         ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// SUPPLIER SHORTCUT HINT — "Ctrl S · Alt S" (Mac: "⌘ S · ⌥ S")
+// ─────────────────────────────────────────────────────────────
+
+class _ShortcutHint extends StatelessWidget {
+  const _ShortcutHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final mac = Theme.of(context).platform == TargetPlatform.macOS;
+    return Tooltip(
+      message: 'Supplier dropdown kholein — likho, ↑ ↓ se chuno, Enter',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+        decoration: BoxDecoration(
+          color: WarehouseAppColor.grey100,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: WarehouseAppColor.grey200),
+        ),
+        child: Text(mac ? '⌘ S · ⌥ S' : 'Ctrl S · Alt S',
+            style: const TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w600,
+                color: WarehouseAppColor.textSecondary)),
       ),
     );
   }
