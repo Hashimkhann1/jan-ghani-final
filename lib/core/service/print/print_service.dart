@@ -64,7 +64,9 @@ class ThermalPrintService {
   // ═══════════════════════════════════════════════════════════
   // SALE INVOICE
   // ═══════════════════════════════════════════════════════════
+  // [storeId] = login user ki branch; Printer Settings isi par save hoti hain.
   static Future<void> printSaleInvoice({
+    required String storeId,
     required String storeName,
     required String branchAddress,
     required String branchPhone,
@@ -90,7 +92,7 @@ class ThermalPrintService {
     Future<void> Function(Uint8List pdf)? output,
   }) async {
     final cfg = settings ??
-        await InvoiceSettingsDatasource().loadOrDefault(StoreConfig.storeId);
+        await InvoiceSettingsDatasource().loadOrDefault(storeId);
     if (!cfg.showBalance) {
       previousBalance = null;
       currentBalance = null;
@@ -340,6 +342,8 @@ class ThermalPrintService {
   // SALE RETURN
   // ═══════════════════════════════════════════════════════════
   static Future<void> printSaleReturn({
+    required String storeId,
+    required String cashierName,
     required String storeName,
     required String branchAddress,
     required String branchPhone,
@@ -357,7 +361,7 @@ class ThermalPrintService {
     double? currentBalance,
   }) async {
     final cfg =
-        await InvoiceSettingsDatasource().loadOrDefault(StoreConfig.storeId);
+        await InvoiceSettingsDatasource().loadOrDefault(storeId);
     if (!cfg.showBalance) {
       previousBalance = null;
       currentBalance = null;
@@ -402,6 +406,8 @@ class ThermalPrintService {
             ],
           ),
           pw.SizedBox(height: 1.5),
+          if (cfg.showCashier && !cfg.cashierAtBottom)
+            _cashierRow(cfg, cashierName),
           _infoRow('DATE:',
               '${dateFmt.format(date)}  ${timeFmt.format(date)}'),
           pw.SizedBox(height: 3),
@@ -440,6 +446,10 @@ class ThermalPrintService {
           pw.SizedBox(height: 3),
           _dashedLine(),
           pw.SizedBox(height: 2),
+          if (cfg.showCashier && cfg.cashierAtBottom) ...[
+            _cashierRow(cfg, cashierName),
+            pw.SizedBox(height: 4),
+          ],
           ..._footer(cfg),
           pw.SizedBox(height: 8),
         ],

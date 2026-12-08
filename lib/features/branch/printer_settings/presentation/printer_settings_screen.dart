@@ -248,6 +248,7 @@ class _PrinterSettingsScreenState extends ConsumerState<PrinterSettingsScreen> {
     }
 
     await ThermalPrintService.printSaleInvoice(
+      storeId:         _storeId,
       storeName:       branch?.name ?? StoreConfig.storeName,
       branchAddress:   branch?.address ?? StoreConfig.storeAddress,
       branchPhone:     branch?.phone ?? StoreConfig.storePhone,

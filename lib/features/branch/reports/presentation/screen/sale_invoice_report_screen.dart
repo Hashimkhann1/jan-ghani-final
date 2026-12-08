@@ -837,6 +837,7 @@ class _InvoiceCardState extends ConsumerState<_InvoiceCard> {
       debugPrint('══════════════════════════════════════════════════');
 
       await ThermalPrintService.printSaleInvoice(
+        storeId: auth.storeId,
         storeName:       branch?.name ?? '',
         branchAddress:   branch?.address ?? '',
         branchPhone:     branch?.phone ?? '',

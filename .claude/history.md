@@ -1,3 +1,9 @@
+### 2026-12-08 — Fix: Printer Settings sale invoice / return print par nahi lagti thin
+- Wajah: save login user ki `store_id` par, print `branch_config.json` ki `store_id` se load karta tha; ab dono login wali.
+- Return receipt par ab branch naam/address/phone aur cashier line; held invoice print par bhi branch info (`print_service.dart`).
+- `flutter analyze` mein error nahi; `flutter test` 443 pass / 58 fail (pehle jaisa). Printer par test baqi.
+- Pending: `2026_12_08_invoice_settings_logo_qr.sql` `postgres` user se run karna (local DB mein columns nahi, Save fail hoga).
+
 ### 2026-12-08 — Branch push + tag br-v1.3.31
 - `feat/branch-ui-redesign` ka saara pending code commit + push; tag `br-v1.3.31` (Windows Branch build). Purani entries ka "Commit nahi hua" ab is commit mein hai.
 - Bahar rakha: `assets/json/branch_config.json` (phone mein typo), root screenshots, nayi `supabase/` SQL files.

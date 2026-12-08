@@ -1085,6 +1085,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
 
 
       await ThermalPrintService.printSaleInvoice(
+        storeId: auth.storeId,
         storeName:       branch?.name ?? '',
         branchAddress:   branch?.address ?? '',
         branchPhone:     branch?.phone ?? '',
@@ -1678,6 +1679,7 @@ class _DigitalConfirmDialogState extends ConsumerState<_DigitalConfirmDialog> {
       final auth   = ref.read(authProvider);
       final branch = await ref.read(branchProvider(auth.storeId).future);
       await ThermalPrintService.printSaleInvoice(
+        storeId: auth.storeId,
         storeName:     branch?.name ?? '',
         branchAddress: branch?.address ?? '',
         branchPhone:   branch?.phone ?? '',

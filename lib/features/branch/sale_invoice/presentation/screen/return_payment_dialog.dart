@@ -511,6 +511,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/color/app_color.dart';
 import '../../../../../core/service/print/print_service.dart';
+import '../../../../../core/config/store_config.dart';
+import '../../../authentication/presentation/provider/auth_provider.dart';
+import '../../../branch_info/data/model/branch_model.dart';
+import '../../../branch_info/presentation/provider/branch_provider.dart';
 import '../../data/model/sale_invoice_model.dart' show PaymentEntry;
 import '../provider/sale_return_provider.dart';
 
@@ -673,6 +677,16 @@ class _ReturnPaymentDialogState extends ConsumerState<_ReturnPaymentDialog> {
 
     final navigator         = Navigator.of(context);
 
+    // Dialog band hone se pehle lo — baad mein ref use nahi ho sakta.
+    final auth = ref.read(authProvider);
+    BranchModel? branch;
+    try {
+      branch = await ref.read(branchProvider(auth.storeId).future);
+    } catch (e) {
+      debugPrint('Branch info nahi mili: $e');
+    }
+    if (!mounted) return;
+
     final ok = await notifier.saveReturn(
       previousAmount: capturedPreviousAmount,
       newAmount:      capturedNewAmount,
@@ -690,9 +704,11 @@ class _ReturnPaymentDialogState extends ConsumerState<_ReturnPaymentDialog> {
             ? 'cash'
             : payments.reduce((a, b) => a.amount >= b.amount ? a : b).method;
         await ThermalPrintService.printSaleReturn(
-          storeName:       'Jan Ghani Store',
-          branchAddress: '',
-          branchPhone: '',
+          storeId:         auth.storeId,
+          cashierName:     auth.fullName,
+          storeName:       branch?.name ?? StoreConfig.storeName,
+          branchAddress:   branch?.address ?? StoreConfig.storeAddress,
+          branchPhone:     branch?.phone ?? StoreConfig.storePhone,
           returnNo:        returnNo,
           date:            date,
           customerName:    customerName,

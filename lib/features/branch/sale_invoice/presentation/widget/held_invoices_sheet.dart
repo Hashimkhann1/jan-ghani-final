@@ -12,6 +12,8 @@ import '../../data/model/sale_invoice_model.dart';
 import '../provider/held_invoice_provider.dart';
 import '../provider/sale_invoice_provider.dart';
 import '../../../permissions/presentation/provider/permissions_provider.dart';
+import '../../../authentication/presentation/provider/auth_provider.dart';
+import '../../../branch_info/presentation/provider/branch_provider.dart';
 
 /// Show held invoices dialog (F4 or Hold button)
 Future<void> showHeldInvoicesSheet(BuildContext context, WidgetRef ref) {
@@ -350,10 +352,14 @@ class _HeldInvoicesDialogState extends ConsumerState<_HeldInvoicesDialog> {
             (sum, item) => sum + item.discountAmount,
       );
 
+      final auth   = ref.read(authProvider);
+      final branch = await ref.read(branchProvider(auth.storeId).future);
+
       await ThermalPrintService.printSaleInvoice(
-        storeName:      '',                 // TODO: apne branch/store provider se laga dein
-        branchAddress:  '',                 // TODO
-        branchPhone:    '',                 // TODO
+        storeId:        auth.storeId,
+        storeName:      branch?.name ?? '',
+        branchAddress:  branch?.address ?? '',
+        branchPhone:    branch?.phone ?? '',
         invoiceNo:      hold.invoiceNo,
         date:           hold.heldAt,
         customerName:   hold.customer?.name,
@@ -362,7 +368,7 @@ class _HeldInvoicesDialogState extends ConsumerState<_HeldInvoicesDialog> {
         totalDiscount:  totalDiscount,
         grandTotal:     hold.grandTotal,
         payments:       const [],           // held invoice abhi paid nahi hoti
-        cashierName:    '',                 // TODO: agar HeldInvoice mein cashierName add ho jaye
+        cashierName:    auth.fullName,
         customerId:     hold.customer?.id,
         previousBalance: hold.customer?.balance,
         notes:          'HELD INVOICE — NOT FINAL BILL',
