@@ -1,3 +1,7 @@
+### 2026-12-08 — Customer Report (desktop) redesign
+- 3 KPI cards, table card mein tabs (All/Credit/Petrol/Over limit) + search; avatar, badges, progress bar hataye.
+- Mobile layout waisa hi. Push nahi hua. WhatsApp message mein "Rs Rs" (purana bug) abhi theek nahi kiya.
+
 ### 2026-12-08 — Cash Counter Report: Period Summary card hataya
 - Screen par sirf Daily Breakdown table; export ki "Period Summary" sheet waisi hi. Push nahi hua.
 
