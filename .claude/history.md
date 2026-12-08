@@ -1,3 +1,6 @@
+### 2026-12-08 — Cash Counter Report: Period Summary card hataya
+- Screen par sirf Daily Breakdown table; export ki "Period Summary" sheet waisi hi. Push nahi hua.
+
 ### 2026-12-08 — Branch reports: naya saada design (pehla marhala)
 - Mushtarka KPI card (icon box hataya), table card, toolbar buttons, pagination; web par page title left.
 - Profit & Loss poora redesign (3 cards, 2 tables, All/Profit/Loss tabs, Today/Month toggle).
