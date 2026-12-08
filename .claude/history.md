@@ -1,3 +1,8 @@
+### 2026-12-08 — Branch push + tag br-v1.3.32
+- `feat/branch-ui-redesign` push; tag `br-v1.3.32` (Windows Branch build): Printer Settings print fix + Cash Out note.
+- Bahar rakha: `assets/json/branch_config.json` (phone typo, local password), root screenshot, `supabase/` SQL files.
+- Pending: Supabase + branch PC par SQL migrations; accountant web par note ke liye alag `acc*` tag.
+
 ### 2026-12-08 — Cash Out mein Note
 - Branch Transactions ke Cash Out dialog mein optional note; branch history, accountant report, receive dialog aur export mein dikhta hai.
 - SQL: `supabase/migrations/2026_12_08_cash_out_note.sql` (`branch_transaction_to_janghani.note`).
