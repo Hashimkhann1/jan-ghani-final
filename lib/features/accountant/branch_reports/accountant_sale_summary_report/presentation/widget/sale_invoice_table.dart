@@ -37,7 +37,7 @@ class SaleInvoiceTable extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            color:   const Color(0xFFF9FAFB),
+            color:   BranchColor.header,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: const Row(children: [
               _H('#', flex: 1),
@@ -96,7 +96,7 @@ class _H extends StatelessWidget {
           style: const TextStyle(
             fontSize:      11,
             fontWeight:    FontWeight.w700,
-            color:         AppColor.textHint,
+            color:         BranchColor.onHeader,
             letterSpacing: 0.3,
           ),
         ),

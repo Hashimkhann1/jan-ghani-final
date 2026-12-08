@@ -481,7 +481,7 @@ class _ProductWebTable extends StatelessWidget {
         child: Column(
           children: [
             Container(
-              color: const Color(0xFFF7F8FC),
+              color: BranchColor.header,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: const Row(children: [
                 _Th('#',        flex: 1),
@@ -636,7 +636,7 @@ class _CustSalesWebTable extends StatelessWidget {
         child: Column(
           children: [
             Container(
-              color: const Color(0xFFF7F8FC),
+              color: BranchColor.header,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: const Row(children: [
                 _Th('#',           flex: 1),
@@ -779,7 +779,7 @@ class _CustBalWebTable extends StatelessWidget {
         child: Column(
           children: [
             Container(
-              color: const Color(0xFFF7F8FC),
+              color: BranchColor.header,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: const Row(children: [
                 _Th('#',            flex: 1),
@@ -1134,7 +1134,7 @@ class _Th extends StatelessWidget {
     child: Text(text,
         textAlign: align,
         style: const TextStyle(
-            color:         const Color(0xFF4B5160),
+            color:         BranchColor.onHeader,
             fontSize:      12,
             fontWeight:    FontWeight.w700,
             letterSpacing: 0.3)),

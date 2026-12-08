@@ -1,3 +1,7 @@
+### 2026-12-08 — Accountant reports: table header sidebar jaisa navy
+- Saari report tables ka header `BranchColor.header` (navy) + safed text; mushtarka `report_widgets.dart` aur alag screens.
+- `flutter analyze` mein error nahi; browser mein dekhna baqi. Push / `acc*` tag nahi hua.
+
 ### 2026-12-08 — Branch push + tag br-v1.3.32
 - `feat/branch-ui-redesign` push; tag `br-v1.3.32` (Windows Branch build): Printer Settings print fix + Cash Out note.
 - Bahar rakha: `assets/json/branch_config.json` (phone typo, local password), root screenshot, `supabase/` SQL files.

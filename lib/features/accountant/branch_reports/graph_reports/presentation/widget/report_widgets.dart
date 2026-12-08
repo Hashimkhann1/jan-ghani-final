@@ -123,7 +123,7 @@ class ReportTableCard extends StatelessWidget {
       return TableRow(
         decoration: BoxDecoration(
           color: header
-              ? const Color(0xFFF1F2F8)
+              ? BranchColor.header
               : total
                   ? const Color(0xFFE9EDF7)
                   : (index ?? 0).isOdd
@@ -149,7 +149,7 @@ class ReportTableCard extends StatelessWidget {
                     fontWeight:
                         header || total ? FontWeight.w700 : FontWeight.w500,
                     color: header
-                        ? const Color(0xFF4B5160)
+                        ? BranchColor.onHeader
                         : (index == null
                                 ? null
                                 : section.cellColor?.call(index, i)) ??

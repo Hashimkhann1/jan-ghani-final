@@ -601,7 +601,7 @@ class _WebTableView extends StatelessWidget {
                 children: [
                   // Table header
                   Container(
-                    color: const Color(0xFFF8F9FA),
+                    color: BranchColor.header,
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 12),
                     child: const Row(
@@ -764,7 +764,7 @@ class _ColHeader extends StatelessWidget {
       style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: const Color(0xFF4B5160),
+        color: BranchColor.onHeader,
         letterSpacing: 0.3,
       ),
     );

@@ -365,7 +365,11 @@ class _DesktopLayout extends StatelessWidget {
                 ),
                 child: DataTable(
                   headingRowColor:
-                  WidgetStateProperty.all(const Color(0xFFF7F8FC)),
+                  WidgetStateProperty.all(BranchColor.header),
+                  headingTextStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: BranchColor.onHeader),
                   columns: const [
                     DataColumn(label: Text('Product')),
                     DataColumn(label: Text('SKU')),

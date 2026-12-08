@@ -585,7 +585,7 @@ class _Table extends StatelessWidget {
     return Column(
       children: [
         Container(
-          color: Colors.white,
+          color: BranchColor.header,
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 6),
           child: Row(children: [
             SizedBox(
@@ -593,7 +593,8 @@ class _Table extends StatelessWidget {
               child: Checkbox(
                 value: state.allFilteredSelected,
                 onChanged: (_) => notifier.toggleSelectAll(),
-                activeColor: BranchColor.navy,
+                activeColor: BranchColor.accent,
+                side: const BorderSide(color: BranchColor.onHeader, width: 2),
               ),
             ),
             const _TH('#', flex: 1),
@@ -648,7 +649,7 @@ class _TH extends StatelessWidget {
           style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF4B5160),
+              color: BranchColor.onHeader,
               letterSpacing: 0.3),
         ),
       );

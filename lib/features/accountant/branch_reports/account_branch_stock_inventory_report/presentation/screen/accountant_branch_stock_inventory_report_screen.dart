@@ -496,7 +496,7 @@ class _InventoryTable extends StatelessWidget {
     return Column(
       children: [
         Container(
-          color: const Color(0xFFF8F9FC),
+          color: BranchColor.header,
           padding: const EdgeInsets.symmetric(vertical: 11),
           child: const Row(children: [
             SizedBox(width: 16),
@@ -540,7 +540,7 @@ class _TH extends StatelessWidget {
     child: Text(
       label,
       textAlign: right ? TextAlign.right : center ? TextAlign.center : TextAlign.left,
-      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: const Color(0xFF4B5160), letterSpacing: 0.6),
+      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: BranchColor.onHeader, letterSpacing: 0.6),
     ),
   );
 }

@@ -259,7 +259,7 @@ class _LedgerTable extends StatelessWidget {
       fontSize: 11,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.4,
-      color: Color(0xFF6B7280));
+      color: BranchColor.onHeader);
 
   Widget _cell(int flex, Widget child, {Alignment a = Alignment.centerLeft}) =>
       Expanded(flex: flex, child: Align(alignment: a, child: child));
@@ -282,7 +282,7 @@ class _LedgerTable extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
           Container(
-            color: const Color(0xFFF9FAFB),
+            color: BranchColor.header,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(children: [
               _cell(1, const Text('#', style: _hint)),

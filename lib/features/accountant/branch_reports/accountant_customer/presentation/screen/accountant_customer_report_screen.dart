@@ -398,7 +398,7 @@ class _CustomerTable extends StatelessWidget {
       children: [
         // Header
         Container(
-          color:   const Color(0xFFF9FAFB),
+          color:   BranchColor.header,
           padding: const EdgeInsets.symmetric(
               horizontal: 28, vertical: 12),
           child: Row(children: const [
@@ -470,7 +470,7 @@ class _TH extends StatelessWidget {
       style: const TextStyle(
         fontSize:      12,
         fontWeight:    FontWeight.w700,
-        color:         const Color(0xFF4B5160),
+        color:         BranchColor.onHeader,
         letterSpacing: 0.3,
       ),
     ),
