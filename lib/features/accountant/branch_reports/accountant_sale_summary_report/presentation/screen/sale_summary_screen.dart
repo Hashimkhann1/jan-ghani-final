@@ -487,6 +487,10 @@ class _InvoiceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final inv = invoice;
     const hint = TextStyle(fontSize: 11, color: AppColor.textHint);
+    const headerStyle = TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        color: BranchColor.onHeader);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
@@ -541,14 +545,14 @@ class _InvoiceTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color:        const Color(0xFFF7F8FC),
+                color:        BranchColor.header,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Row(children: [
-                Expanded(flex: 4, child: Text('Product', style: hint)),
-                Expanded(flex: 2, child: Text('Qty', style: hint, textAlign: TextAlign.center)),
-                Expanded(flex: 2, child: Text('Price', style: hint, textAlign: TextAlign.center)),
-                Expanded(flex: 2, child: Text('Total', style: hint, textAlign: TextAlign.right)),
+                Expanded(flex: 4, child: Text('Product', style: headerStyle)),
+                Expanded(flex: 2, child: Text('Qty', style: headerStyle, textAlign: TextAlign.center)),
+                Expanded(flex: 2, child: Text('Price', style: headerStyle, textAlign: TextAlign.center)),
+                Expanded(flex: 2, child: Text('Total', style: headerStyle, textAlign: TextAlign.right)),
               ]),
             ),
             for (final item in inv.items)

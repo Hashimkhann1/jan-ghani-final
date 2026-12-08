@@ -298,7 +298,7 @@ class _Table extends StatelessWidget {
     return Column(
       children: [
         Container(
-          color:   const Color(0xFF1E3A8A),
+          color:   BranchColor.header,
           padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 10),
           child: Row(
             children: [

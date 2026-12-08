@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../../../core/color/app_color.dart';
@@ -53,6 +54,10 @@ class _InvoicePanel extends StatelessWidget {
     final inv       = invoice;
     final subTotal  = inv.items.fold<double>(0, (s, i) => s + i.totalAmount);
     const hint      = TextStyle(fontSize: 11, color: AppColor.textHint);
+    const headerStyle = TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        color: BranchColor.onHeader);
 
     return SafeArea(
       child: Column(
@@ -121,23 +126,23 @@ class _InvoicePanel extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color:        const Color(0xFFF5F6FA),
+                    color:        BranchColor.header,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Row(children: [
-                    Expanded(flex: 5, child: Text('Product', style: hint)),
+                    Expanded(flex: 5, child: Text('Product', style: headerStyle)),
                     Expanded(
                         flex: 2,
                         child: Text('Qty',
-                            style: hint, textAlign: TextAlign.center)),
+                            style: headerStyle, textAlign: TextAlign.center)),
                     Expanded(
                         flex: 3,
                         child: Text('Price',
-                            style: hint, textAlign: TextAlign.right)),
+                            style: headerStyle, textAlign: TextAlign.right)),
                     Expanded(
                         flex: 3,
                         child: Text('Total',
-                            style: hint, textAlign: TextAlign.right)),
+                            style: headerStyle, textAlign: TextAlign.right)),
                   ]),
                 ),
                 for (final item in inv.items) ...[

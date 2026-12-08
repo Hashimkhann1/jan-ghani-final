@@ -1,5 +1,6 @@
 ### 2026-12-08 — Accountant reports: table header sidebar jaisa navy
 - Saari report tables ka header `BranchColor.header` (navy) + safed text; mushtarka `report_widgets.dart` aur alag screens.
+- Baad mein Sale Summary ki items tables aur Stock Movement ka header bhi same rang.
 - `flutter analyze` mein error nahi; browser mein dekhna baqi. Push / `acc*` tag nahi hua.
 
 ### 2026-12-08 — Branch push + tag br-v1.3.32
