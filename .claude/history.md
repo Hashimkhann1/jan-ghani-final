@@ -1,3 +1,7 @@
+### 2026-12-08 — Mobile: Branch Reports list
+- `branch_report_list_screen.dart`: navy dabbe mein safed icon, border wale cards, rangeen arrows hataye.
+- Baqi reports ke phone layouts abhi pending. Push nahi hua.
+
 ### 2026-12-08 — Sab branch reports Customer Report wale design par
 - Shared widgets: `accountant/branch_reports/common/layout/report_layout.dart` (header, KPI cards, tabs/search, table).
 - Branch Summary ka "Period Summary" card aur din wale expandable cards hata kar KPI cards + table.

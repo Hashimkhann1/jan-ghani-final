@@ -1,3 +1,5 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
+import 'package:jan_ghani_final/features/accountant/branch_reports/graph_reports/presentation/widget/report_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jan_ghani_final/core/routes/accountant_paths.dart';
@@ -6,7 +8,6 @@ import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_da
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_discount_wise_sale_report/presentation/screen/accountant_discount_wise_sale_report_screen.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/pareto_report/presentation/screen/pareto_report_screen.dart';
 import 'package:jan_ghani_final/core/widget/app_icon.dart';
-import '../../../../../../core/color/app_color.dart';
 import '../../../../../../core/color/branch_color.dart';
 import 'accountant_branch_transaction/presentation/screen/accountant_branch_transaction_report_screen.dart';
 import 'accountant_category_wise_sale_report/presentaion/screen/category_sale_report_screen.dart';
@@ -86,14 +87,12 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
       iconAsset: 'sidebar_icons/dashboard',
       label: 'Dashboard',
       subtitle: 'Overview of branch activities',
-      color: BranchColor.navy,
     ),
     _ReportItem(
       slug: 'sale-summary',
       iconAsset: 'sidebar_icons/sale_invoice_report',
       label: 'Physical Sale Report',
       subtitle: 'Sale, return, net sale and customer collection',
-      color: Color(0xFF10B981),
       group: 'Sale Summary',
     ),
     _ReportItem(
@@ -101,7 +100,6 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
       iconAsset: 'sidebar_icons/sale_invoice_report',
       label: 'Digital Sale Report',
       subtitle: 'Bank transfer, bill pay, SIM load, cash withdraw',
-      color: Color(0xFF6D28D9),
       group: 'Sale Summary',
     ),
     _ReportItem(
@@ -109,7 +107,6 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
       iconAsset: 'sidebar_icons/sale_invoice_report',
       label: 'PMG Sale Report',
       subtitle: 'Pull PMG category sales',
-      color: Color(0xFF0369A1),
       group: 'Sale Summary',
     ),
     _ReportItem(
@@ -117,175 +114,150 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
       iconAsset: 'sidebar_icons/cash_counter',
       label: 'Cash Counter Report',
       subtitle: 'Cash transactions record',
-      color: Color(0xFF06B6D4),
     ),
     _ReportItem(
       slug: 'expenses',
       iconAsset: 'ic_net_amount',
       label: 'Expense Report',
       subtitle: 'Branch expenses by head',
-      color: Color(0xFFB91C1C),
     ),
     _ReportItem(
       slug: 'customers',
       iconAsset: 'sidebar_icons/customer',
       label: 'Customer Report',
       subtitle: 'Complete customers list',
-      color: Color(0xFF14B8A6),
     ),
     _ReportItem(
       slug: 'assigned-stock',
       iconAsset: 'sidebar_icons/branch_stock',
       label: 'Assigned Stock Report',
       subtitle: 'Stock assigned to this branch from warehouse',
-      color: Color(0xFF7C3AED),
     ),
     _ReportItem(
       slug: 'stock-return',
       iconAsset: 'sidebar_icons/branch_stock',
       label: 'Stock Return Report',
       subtitle: 'Stock returned to warehouse',
-      color: Color(0xFF9333EA),
     ),
     _ReportItem(
       slug: 'inventory',
       iconAsset: 'sidebar_icons/branch_stock',
       label: 'Inventory Report',
       subtitle: 'Stock and items list',
-      color: Color(0xFF8B5CF6),
     ),
     _ReportItem(
       slug: 'transactions',
       iconAsset: 'sidebar_icons/branch_transactions',
       label: 'Branch Transaction Report',
       subtitle: 'Details of all transactions',
-      color: Color(0xFFF97316),
     ),
     _ReportItem(
       slug: 'profit-loss',
       iconAsset: 'ic_sale_price_trend',
       label: 'Profit and Loss Report',
       subtitle: 'Sale profit and loss report',
-      color: Color(0xFF059669),
     ),
     _ReportItem(
       slug: 'daily-sale',
       iconAsset: 'sidebar_icons/sale_invoice_report',
       label: 'Daily Sale Report',
       subtitle: 'Sale, returns and expense day by day',
-      color: Color(0xFF2563EB),
     ),
     _ReportItem(
       slug: 'hourly-sale',
       iconAsset: 'ic_sale_price_trend',
       label: 'Hourly Sale Report',
       subtitle: 'Sale by hour of the day',
-      color: Color(0xFF0891B2),
     ),
     _ReportItem(
       slug: 'top-products',
       iconAsset: 'ic_top_products',
       label: 'Top Selling Products',
       subtitle: 'Best selling products with profit and stock',
-      color: Color(0xFF16A34A),
     ),
     _ReportItem(
       slug: 'category-sales',
       iconAsset: 'ic_top_products',
       label: 'Category Wise Sale Report',
       subtitle: 'Track sales by category',
-      color: Color(0xFFD97706),
     ),
     _ReportItem(
       slug: 'stock-alert',
       iconAsset: 'sidebar_icons/branch_stock',
       label: 'Stock Alert Report',
       subtitle: 'Low stock and dead stock',
-      color: Color(0xFFDC2626),
     ),
     _ReportItem(
       slug: 'staff-sale',
       iconAsset: 'sidebar_icons/customer',
       label: 'Staff Wise Sale',
       subtitle: 'Sale by user',
-      color: Color(0xFF7C3AED),
     ),
     _ReportItem(
       slug: 'top-customers',
       iconAsset: 'ic_top_customers',
       label: 'Top Customers',
       subtitle: 'Customers with the highest purchases',
-      color: Color(0xFFD97706),
     ),
     _ReportItem(
       slug: 'discount-sales',
       iconAsset: 'ic_net_amount',
       label: 'Discount Wise Sale Report',
       subtitle: 'Details of Discount Wise items',
-      color: Color(0xFFF59E0B),
     ),
     _ReportItem(
       slug: 'product-profit-loss',
       iconAsset: 'ic_sale_price_trend',
       label: 'Product Profit & Loss Report',
       subtitle: 'Stock, sales, returns and profit per product',
-      color: Color(0xFF16A34A),
     ),
     _ReportItem(
       slug: 'pareto',
       iconAsset: 'ic_top_customers',
       label: 'Pareto Principle Report',
       subtitle: 'Top 20% products, customers & balance',
-      color: Color(0xFF8B5CF6),
     ),
     _ReportItem(
       slug: 'customer-ledger',
       iconAsset: 'sidebar_icons/customer_account',
       label: 'Customer Ledger',
       subtitle: 'Customer payments and balance entries',
-      color: Color(0xFF6366F1),
     ),
     _ReportItem(
       slug: 'customer-logs',
       iconAsset: 'sidebar_icons/customer_account',
       label: 'Customer Logs',
       subtitle: 'Customer balance change history',
-      color: Color(0xFF7C3AED),
     ),
     _ReportItem(
       slug: 'cash-difference',
       iconAsset: 'sidebar_icons/difference',
       label: 'Cash Difference Report',
       subtitle: 'Cash in/out transaction record',
-      color: Color(0xFF0EA5E9),
     ),
     _ReportItem(
       slug: 'inventory-counting',
       iconAsset: 'ic_total_products',
       label: 'Branch Inventory Counting Report',
       subtitle: 'Complete Branch Inventory Counting Report',
-      color: Color(0xFFEC4899),
     ),
     _ReportItem(
       slug: 'stock-damage',
       iconAsset: 'sidebar_icons/stock_damage',
       label: 'Inventory Stock Damage Report',
       subtitle: 'Show All damage Stock',
-      color: Color(0xFF8B5CF6),
     ),
     _ReportItem(
       slug: 'stock-logs',
       iconAsset: 'sidebar_icons/branch_stock',
       label: 'Stock Inventory Logs',
       subtitle: 'Product stock and price change history',
-      color: Color(0xFF0891B2),
     ),
     _ReportItem(
       slug: 'stock-movement',
       iconAsset: 'sidebar_icons/branch_stock',
       label: 'Stock Movement Log',
       subtitle: 'Every stock in/out event with reason',
-      color: Color(0xFF0EA5E9),
     ),
   ];
 
@@ -633,24 +605,8 @@ class _MobileLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        title: const Text(
-          'Branch Reports',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF1A1D23),
-          ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
-      ),
+      backgroundColor: reportBackground,
+      appBar: const ReportAppBar(title: 'Branch Reports'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: _rows(),
@@ -714,56 +670,14 @@ class _MobileGroupState extends State<_MobileGroup> {
     final first = widget.reports[widget.members.first];
     return Column(
       children: [
-        GestureDetector(
+        _MobileTile(
+          iconAsset: first.iconAsset,
+          title: widget.title,
+          subtitle: '${widget.members.length} reports',
+          trailing: _open
+              ? Icons.keyboard_arrow_up_rounded
+              : Icons.keyboard_arrow_down_rounded,
           onTap: () => setState(() => _open = !_open),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            child: Row(children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: first.color.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: AppIcon(first.iconAsset, color: first.color, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget.title,
-                        style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1A1D23))),
-                    const SizedBox(height: 3),
-                    Text('${widget.members.length} reports',
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColor.textHint)),
-                  ],
-                ),
-              ),
-              Icon(
-                _open
-                    ? Icons.keyboard_arrow_up_rounded
-                    : Icons.keyboard_arrow_down_rounded,
-                color: const Color(0xFF6B7280),
-              ),
-            ]),
-          ),
         ),
         if (_open)
           Padding(
@@ -794,72 +708,76 @@ class _ReportListCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+  Widget build(BuildContext context) => _MobileTile(
+        iconAsset: item.iconAsset,
+        title: item.label,
+        subtitle: item.subtitle,
+        trailing: Icons.chevron_right_rounded,
+        onTap: onTap,
+      );
+}
+
+/// Sidebar jaisa navy dabba, safed icon; saath naam aur detail.
+class _MobileTile extends StatelessWidget {
+  final String iconAsset;
+  final String title;
+  final String subtitle;
+  final IconData trailing;
+  final VoidCallback onTap;
+
+  const _MobileTile({
+    required this.iconAsset,
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(reportRadius),
+          side: const BorderSide(color: reportBorder),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          child: Row(
-            children: [
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
               Container(
-                width: 46,
-                height: 46,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: item.color.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  color: BranchColor.navy,
+                  borderRadius: BorderRadius.circular(reportRadius),
                 ),
-                child: AppIcon(item.iconAsset, color: item.color, size: 22),
+                child: AppIcon(iconAsset, color: Colors.white, size: 20),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.label,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A1D23),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      item.subtitle,
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColor.textHint),
-                    ),
+                    Text(title,
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: reportInk)),
+                    const SizedBox(height: 2),
+                    Text(subtitle,
+                        style: const TextStyle(
+                            fontSize: 12, color: reportMuted)),
                   ],
                 ),
               ),
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: item.color.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.arrow_forward_ios_rounded,
-                    size: 14, color: item.color),
-              ),
-            ],
+              const SizedBox(width: 8),
+              Icon(trailing, size: 20, color: reportMuted),
+            ]),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 // ── Data Class ────────────────────────────────────────────────────────────────
@@ -869,7 +787,6 @@ class _ReportItem {
   final String iconAsset;
   final String label;
   final String subtitle;
-  final Color color;
 
   /// Sidebar mein expandable group ka naam (null = alag item).
   final String? group;
@@ -880,6 +797,5 @@ class _ReportItem {
     required this.iconAsset,
     required this.label,
     required this.subtitle,
-    required this.color,
   });
 }
