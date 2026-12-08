@@ -1,3 +1,7 @@
+### 2026-12-08 — Push main + accountant web release
+- `origin/main` ke warehouse commits merge kiye, phir `feat/branch-ui-redesign` aur `main` push; tag `acc-v1.4.25` (Netlify deploy).
+- Pending: GitHub Actions run check; WhatsApp "Rs Rs" bug.
+
 ### 2026-12-08 — Mobile: Stock Return cards + Inventory Report
 - Graph/Expense/Stock Return reports mein ek row mein 2 KPI cards (`cf75442`).
 - Inventory phone: 2x2 values, tabs mein counts, compact expansion tile product cards. Push nahi hua.
