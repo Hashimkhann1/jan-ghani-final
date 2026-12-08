@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +9,6 @@ import '../../../../../../core/widget/dropwdown/app_drop_down.dart';
 import '../../../common/export/report_export_button.dart';
 import '../../data/service/sale_summary_export_sheets.dart';
 import '../../../common/filter/report_filter_dialog.dart';
-import '../../../common/pagination/branch_report_pagination.dart';
 import '../../../common/pagination/branch_report_pagination_controls.dart';
 import '../../../common/special_products.dart';
 import '../../data/model/sale_summary_model.dart';
@@ -198,46 +198,32 @@ class _SaleSummaryScreenState extends ConsumerState<SaleSummaryScreen> {
     });
 
     final cards = [
-      _StatCard(
-        label: 'Total Sale',
+      DashboardStatCard(
+        title: 'Total Sale',
         value: _fmtAmt(summary.totalSale),
-        icon:  'ic_cash_sale',
-        color: AppColor.success,
+        color: reportInk,
       ),
-      _StatCard(
-        label: 'Total Return',
+      DashboardStatCard(
+        title: 'Total Return',
         value: _fmtAmt(summary.totalReturn),
-        icon:  'sidebar_icons/sale_return_report',
-        color: AppColor.error,
+        color: reportInk,
       ),
-      _StatCard(
-        label: 'Net Sale',
+      DashboardStatCard(
+        title: 'Net Sale',
         value: _fmtAmt(summary.netSale),
-        icon:  'ic_net_amount',
-        color: BranchColor.navy,
+        color: reportInk,
       ),
-      _StatCard(
-        label: 'Total Collected (Customers)',
+      DashboardStatCard(
+        title: 'Total Collected (Customers)',
         value: _fmtAmt(summary.totalCollected),
-        icon:  'ic_cash_in',
-        color: AppColor.warning,
+        color: reportInk,
       ),
     ];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8FC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F8FC),
-        elevation:        0,
-        surfaceTintColor: Colors.transparent,
-        title: Text(
-          widget.kind == SaleKind.physical ? 'Sale Summary' : widget.kind.title,
-          style: TextStyle(
-            fontSize:   22,
-            fontWeight: FontWeight.w700,
-            color:      Color(0xFF1A1D23),
-          ),
-        ),
+      appBar: ReportAppBar(
+        title: widget.kind == SaleKind.physical ? 'Sale Summary' : widget.kind.title,
         actions: [
           ReportFilterButton(range: (state.fromDate, state.toDate), 
             onPressed:   _openFilters,
@@ -292,142 +278,107 @@ class _SaleSummaryScreenState extends ConsumerState<SaleSummaryScreen> {
             onPressed: notifier.setToday,
             child: const Text('Today'),
           ),
-          const SizedBox(width: 4),
         ],
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 900;
-          final pad    = isWide ? 28.0 : 16.0;
+          const pad = 16.0;
 
-          return SingleChildScrollView(
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(pad),
-                  child: state.isLoading
-                      ? const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 80),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                                color: BranchColor.navy),
-                          ),
-                        )
-                      : isWide
-                          ? Row(children: [
-                              for (var i = 0; i < cards.length; i++) ...[
-                                if (i > 0) const SizedBox(width: 14),
-                                Expanded(child: cards[i]),
-                              ],
-                            ])
-                          : Column(children: [
-                              for (var i = 0; i < cards.length; i++) ...[
-                                if (i > 0) const SizedBox(height: 12),
-                                cards[i],
-                              ],
-                            ]),
-                ),
-                // Outside the loading guard so the field keeps focus while typing.
-                Padding(
-                  padding: EdgeInsets.fromLTRB(pad, 0, pad, 12),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
-                      child: TextField(
-                        controller: _searchCtrl,
-                        onChanged:  notifier.search,
-                        decoration: InputDecoration(
-                          hintText:   'Search invoice no...',
-                          hintStyle:  const TextStyle(
-                              fontSize: 13, color: AppColor.textHint),
-                          prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                          suffixIcon: state.searchQuery.isEmpty
-                              ? null
-                              : IconButton(
-                                  icon: const Icon(Icons.close_rounded, size: 18),
-                                  onPressed: () {
-                                    _searchCtrl.clear();
-                                    notifier.search('');
-                                  },
-                                ),
-                          isDense:   true,
-                          filled:    true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide:   const BorderSide(color: AppColor.grey200),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide:   const BorderSide(color: AppColor.grey200),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (!state.isLoading) ...[
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(pad, 0, pad, 8),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Sale Invoices',
-                        style: const TextStyle(
-                          fontSize:   15,
-                          fontWeight: FontWeight.w700,
-                          color:      Color(0xFF1A1D23),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (state.invoices.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 40),
-                      child: Text('No invoices found for the selected filters',
-                          style: TextStyle(color: AppColor.textHint)),
-                    )
-                  else
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(pad, 0, pad, 12),
-                      child: isWide
-                          ? SaleInvoiceTable(
-                              invoices:   state.invoices,
-                              startIndex: state.pagination.page *
-                                  BranchReportPagination.pageSize,
-                              dateFmt:    _dateFmt,
-                              timeFmt:    _timeFmt,
-                              fmtAmt:     _fmtAmt,
-                              onView: (inv) => showSaleInvoiceDetailPanel(
-                                context: context,
-                                invoice: inv,
-                                fmtAmt:  _fmtAmt,
-                              ),
-                            )
-                          : Column(
-                              children: [
-                                for (final inv in state.invoices)
-                                  _InvoiceTile(
-                                    invoice: inv,
-                                    dateFmt: _dateFmt,
-                                    timeFmt: _timeFmt,
-                                    fmtAmt:  _fmtAmt,
-                                  ),
-                              ],
-                            ),
-                    ),
-                  if (state.invoices.isNotEmpty)
-                    BranchReportPaginationControls(
-                      page:        state.pagination.page,
-                      hasNextPage: state.pagination.hasNextPage,
-                      isLoading:   state.pagination.isLoadingPage,
-                      onNext:      notifier.nextPage,
-                      onPrevious:  notifier.previousPage,
-                    ),
-                ],
-              ],
+          // Search loading guard se bahar, taake type karte waqt focus rahe.
+          final search = ReportSearchField(
+            controller: _searchCtrl,
+            onChanged: notifier.search,
+            hint: 'Search invoice no',
+            width: isWide ? 260 : double.infinity,
+          );
+          const loader = Center(
+              child: CircularProgressIndicator(color: BranchColor.navy));
+          const empty = Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(
+              child: Text('No invoices found for the selected filters',
+                  style: TextStyle(color: AppColor.textHint)),
             ),
+          );
+          final pagination = BranchReportPaginationControls(
+            page:        state.pagination.page,
+            hasNextPage: state.pagination.hasNextPage,
+            isLoading:   state.pagination.isLoadingPage,
+            onNext:      notifier.nextPage,
+            onPrevious:  notifier.previousPage,
+          );
+
+          if (isWide) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ReportKpiBar(cards),
+                Expanded(
+                  child: ReportPanelCard(
+                    child: Column(children: [
+                      ReportToolbar(
+                        leading: const [
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 8),
+                            child: Text('Sale invoices',
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: reportInk)),
+                          ),
+                        ],
+                        trailing: [search],
+                      ),
+                      Expanded(
+                        child: state.isLoading
+                            ? loader
+                            : state.invoices.isEmpty
+                                ? empty
+                                : SaleInvoiceTable(
+                                    invoices: state.invoices,
+                                    dateFmt:  _dateFmt,
+                                    timeFmt:  _timeFmt,
+                                    fmtAmt:   _fmtAmt,
+                                    onView: (inv) => showSaleInvoiceDetailPanel(
+                                      context: context,
+                                      invoice: inv,
+                                      fmtAmt:  _fmtAmt,
+                                    ),
+                                  ),
+                      ),
+                      if (!state.isLoading && state.invoices.isNotEmpty)
+                        pagination,
+                    ]),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.all(pad),
+            children: [
+              ReportKpiBar(cards, padding: EdgeInsets.zero),
+              const SizedBox(height: 12),
+              search,
+              const SizedBox(height: 12),
+              if (state.isLoading)
+                const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40), child: loader)
+              else if (state.invoices.isEmpty)
+                empty
+              else ...[
+                for (final inv in state.invoices)
+                  _InvoiceTile(
+                    invoice: inv,
+                    dateFmt: _dateFmt,
+                    timeFmt: _timeFmt,
+                    fmtAmt:  _fmtAmt,
+                  ),
+                pagination,
+              ],
+            ],
           );
         },
       ),
@@ -450,25 +401,6 @@ class _PickerField extends StatelessWidget {
   Widget build(BuildContext context) =>
       ReportDateField(label: label, value: value, onTap: onTap);
 }
-
-class _StatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String icon;
-  final Color  color;
-
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) =>
-      DashboardStatCard(title: label, value: value, color: color, iconAsset: icon);
-}
-
 
 class _InvoiceTile extends StatelessWidget {
   final SummaryInvoice          invoice;

@@ -1,3 +1,8 @@
+### 2026-12-08 — Sab branch reports Customer Report wale design par
+- Shared widgets: `accountant/branch_reports/common/layout/report_layout.dart` (header, KPI cards, tabs/search, table).
+- Branch Summary ka "Period Summary" card aur din wale expandable cards hata kar KPI cards + table.
+- Mobile card layouts zyada tar waise hi. Push nahi hua; asal data par browser check baqi.
+
 ### 2026-12-08 — Customer Report (desktop) redesign
 - 3 KPI cards, table card mein tabs (All/Credit/Petrol/Over limit) + search; avatar, badges, progress bar hataye.
 - Mobile layout waisa hi. Push nahi hua. WhatsApp message mein "Rs Rs" (purana bug) abhi theek nahi kiya.

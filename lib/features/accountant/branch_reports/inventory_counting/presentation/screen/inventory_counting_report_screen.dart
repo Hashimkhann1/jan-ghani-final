@@ -1,4 +1,6 @@
 // Updated on 2026-09-12 12:50 PM
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
+import 'package:jan_ghani_final/features/accountant/branch_reports/graph_reports/presentation/widget/report_widgets.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -172,9 +174,9 @@ class _InventoryCountingReportScreenState
     final hasNext     = state.hasNextPage;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(
-        title: const Text("Inventory Counting Report"),
+      backgroundColor: reportBackground,
+      appBar: ReportAppBar(
+        title: 'Inventory Counting Report',
         actions: [
           ReportFilterButton(
             onPressed:   _openFilters,
@@ -188,8 +190,6 @@ class _InventoryCountingReportScreenState
             loadSheets: () => _exportSheets(notifier, state),
             customPdf: () => _exportPdf(context, notifier, state),
           ),
-
-          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(
@@ -226,48 +226,14 @@ class _InventoryCountingReportScreenState
     final shortage = state.shortageCount;
     final matched  = state.matchedCount;
 
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            _StatCard(
-              icon: 'ic_total_products',
-              iconColor: const Color(0xFF4A90D9),
-              label: 'Total',
-              value: '${state.totalCount}',
-              valueColor: const Color(0xFF4A90D9),
-            ),
-            const SizedBox(width: 10),
-            _StatCard(
-              icon: 'ic_cash_in',
-              iconColor: Colors.green,
-              label: 'Surplus',
-              value: '$surplus',
-              valueColor: Colors.green,
-            ),
-            const SizedBox(width: 10),
-            _StatCard(
-              icon: 'ic_cash_out',
-              iconColor: Colors.red,
-              label: 'Shortage',
-              value: '$shortage',
-              valueColor: Colors.red,
-            ),
-            const SizedBox(width: 10),
-            _StatCard(
-              icon: 'ic_active_check',
-              iconColor: Colors.grey,
-              label: 'Matched',
-              value: '$matched',
-              valueColor: Colors.grey.shade700,
-            ),
-          ],
-        ),
-      ),
-    );
+    return ReportKpiBar([
+      DashboardStatCard(
+          title: 'Total', value: '${state.totalCount}', color: reportInk),
+      DashboardStatCard(title: 'Surplus', value: '$surplus', color: reportInk),
+      DashboardStatCard(
+          title: 'Shortage', value: '$shortage', color: kpiRed),
+      DashboardStatCard(title: 'Matched', value: '$matched', color: reportInk),
+    ]);
   }
 
   // ─── Search Bar ───────────────────────────────────────────────────────────
@@ -471,7 +437,7 @@ class _InventoryCountingReportScreenState
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= _kWideBreakpoint) {
-          return _WebTableView(records: pageItems);
+          return ReportPanelCard(child: _WebTableView(records: pageItems));
         }
         return _MobileCardView(records: pageItems);
       },
@@ -549,26 +515,6 @@ class _InventoryCountingReportScreenState
 
 // ─── Stat Card ────────────────────────────────────────────────────────────────
 
-class _StatCard extends StatelessWidget {
-  final String icon;
-  final Color iconColor;
-  final String label;
-  final String value;
-  final Color valueColor;
-
-  const _StatCard({
-    required this.icon,
-    required this.iconColor,
-    required this.label,
-    required this.value,
-    required this.valueColor,
-  });
-
-  @override
-  Widget build(BuildContext context) =>
-      DashboardStatCard(title: label, value: value, color: iconColor, valueColor: valueColor, iconAsset: icon);
-}
-
 // ─── Web Table View ───────────────────────────────────────────────────────────
 
 class _WebTableView extends StatelessWidget {
@@ -577,196 +523,34 @@ class _WebTableView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1300),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade200),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Column(
-                children: [
-                  // Table header
-                  Container(
-                    color: BranchColor.header,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
-                    child: const Row(
-                      children: [
-                        SizedBox(width: 40, child: _ColHeader('#')),
-                        SizedBox(width: 200, child: _ColHeader('Product')),
-                        SizedBox(width: 140, child: _ColHeader('Barcode')),
-                        SizedBox(
-                            width: 90,
-                            child: _ColHeader('Min Stock',
-                                align: TextAlign.right)),
-                        SizedBox(
-                            width: 90,
-                            child: _ColHeader('Max Stock',
-                                align: TextAlign.right)),
-                        SizedBox(
-                            width: 100,
-                            child: _ColHeader('System Stock',
-                                align: TextAlign.right)),
-                        SizedBox(
-                            width: 100,
-                            child: _ColHeader('Counted Stock',
-                                align: TextAlign.right)),
-                        SizedBox(
-                            width: 100,
-                            child: _ColHeader('Difference',
-                                align: TextAlign.right)),
-                        Expanded(
-                            child: _ColHeader('Counted On',
-                                align: TextAlign.right)),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1, thickness: 1),
-                  // Rows
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: records.length,
-                    separatorBuilder: (_, __) => Divider(
-                        height: 1, color: Colors.grey.shade100),
-                    itemBuilder: (context, index) {
-                      final r = records[index];
-                      final isEven = index % 2 == 0;
-                      return Container(
-                        color: isEven
-                            ? Colors.white
-                            : const Color(0xFFFAFAFA),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 14),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 40,
-                              child: Text('${index + 1}',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey.shade400)),
-                            ),
-                            SizedBox(
-                              width: 200,
-                              child: Text(r.productName,
-                                  style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600),
-                                  overflow: TextOverflow.ellipsis),
-                            ),
-                            SizedBox(
-                              width: 140,
-                              child: Text(
-                                _barcodeText(r.barcodes),
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            SizedBox(
-                              width: 90,
-                              child: Text(
-                                r.minStock.toStringAsFixed(1),
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 90,
-                              child: Text(
-                                r.maxStock.toStringAsFixed(1),
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 100,
-                              child: Text(
-                                r.productStock.toStringAsFixed(1),
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 100,
-                              child: Text(
-                                r.countingStock.toStringAsFixed(1),
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 100,
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: _DifferenceBadge(
-                                    difference: r.difference),
-                              ),
-                            ),
-                            Expanded(
-                              // updatedAt = full timestamptz (UTC-marked).
-                              // toLocal() se user ki timezone mein show hota.
-                              // countedDate sirf date hai — time midnight aata hai.
-                              child: Text(
-                                DateFormat('dd MMM yyyy · hh:mm a')
-                                    .format(r.updatedAt.toLocal()),
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade500),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ColHeader extends StatelessWidget {
-  final String text;
-  final TextAlign align;
-  const _ColHeader(this.text, {this.align = TextAlign.left});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      textAlign: align,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: BranchColor.onHeader,
-        letterSpacing: 0.3,
-      ),
+    String n(double v) => v.toStringAsFixed(1);
+    return ReportDataTable<InventoryCountingRecord>(
+      minWidth: 960,
+      items: records,
+      columns: [
+        ReportColumn(
+            'Product',
+            (r, _) => ReportTitleCell(r.productName, _barcodeText(r.barcodes)),
+            flex: 6),
+        // updatedAt UTC hai — toLocal() se user ki timezone mein.
+        ReportColumn(
+            'Counted on',
+            (r, _) => ReportCell(
+                DateFormat('dd MMM yyyy, hh:mm a')
+                    .format(r.updatedAt.toLocal()),
+                muted: true),
+            flex: 4),
+        ReportColumn('Min / max',
+            (r, _) => ReportCell('${n(r.minStock)} / ${n(r.maxStock)}',
+                muted: true),
+            right: true),
+        ReportColumn('System stock',
+            (r, _) => ReportCell(n(r.productStock)), right: true),
+        ReportColumn('Counted stock',
+            (r, _) => ReportCell(n(r.countingStock)), right: true),
+        ReportColumn('Difference',
+            (r, _) => _DifferenceBadge(difference: r.difference), right: true),
+      ],
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
@@ -212,326 +213,100 @@ class _DesktopLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String money(double v) => 'Rs ${amtFmt.format(v.toInt())}';
+    final dateFmt = DateFormat('dd MMM yyyy, hh:mm a');
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          color:   Colors.white,
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_rounded,
-                    color: Color(0xFF1A1D23)),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF7F8FC),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(width: 16),
-              const Text('Customer Logs',
-                  style: TextStyle(
-                    fontSize:   22,
-                    fontWeight: FontWeight.w700,
-                    color:      Color(0xFF1A1D23),
-                  )),
-              const Spacer(),
-              ReportFilterButton(
-                onPressed:   onFilters,
-                activeCount: hasFilter ? 1 : 0,
-              ),
-              ReportExportButton(
-                fileNamePrefix: 'customer_logs',
-                filled: true,
-                enabled: state.entries.isNotEmpty,
-                loadSheets: () async => CustomerLogsExportSheets.build(
-                  entries: await notifier.fetchAllForExport(),
-                  startDate: state.startDate,
-                  endDate: state.endDate,
-                ),
-              ),
-              ReportRefreshButton(onPressed: notifier.load),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-        Container(
-          color:   Colors.white,
-          padding: const EdgeInsets.fromLTRB(28, 14, 28, 14),
-          child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(width: 24),
-              const SizedBox(
-                  height: 48,
-                  child: VerticalDivider(
-                      width: 1, color: Color(0xFFEEEEEE))),
-              const SizedBox(width: 24),
-
-              _DeskStatCard(
-                label: 'Total Entries',
-                value: '${state.totalCount}',
-                icon:  'ic_total_sale',
-                color: BranchColor.navy,
-              ),
-              const SizedBox(width: 10),
-              _DeskStatCard(
-                label: 'Total Increase',
-                value: 'Rs ${amtFmt.format(state.totalIncrease.toInt())}',
-                icon:  'ic_cash_in',
-                color: const Color(0xFF10B981),
-              ),
-              const SizedBox(width: 10),
-              _DeskStatCard(
-                label: 'Total Decrease',
-                value: 'Rs ${amtFmt.format(state.totalDecrease.toInt())}',
-                icon:  'ic_cash_out',
-                color: const Color(0xFFF97316),
-              ),
-              const SizedBox(width: 10),
-              _DeskStatCard(
-                label: 'Net Change',
-                value: 'Rs ${amtFmt.format(state.netChange.toInt())}',
-                icon:  'sidebar_icons/difference',
-                color: state.netChange >= 0
-                    ? const Color(0xFF10B981)
-                    : AppColor.error,
-              ),
-            ],
-          )),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-        Expanded(
-          child: BranchReportInfiniteScroll(
-            hasMore:    state.pagination.hasNextPage,
-            isLoading:  state.pagination.isLoadingPage,
-            onLoadMore: notifier.nextPage,
-            child: state.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : state.entries.isEmpty
-                ? const _EmptyState()
-                : _LogTable(items: state.entries, amtFmt: amtFmt),
-          ),
-        ),
-        if (state.pagination.isLoadingPage)
-          const BranchReportLoadMoreStrip(),
-      ],
-    );
-  }
-}
-
-class _DeskStatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String icon;
-  final Color  color;
-
-  const _DeskStatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) =>
-      DashboardStatCard(title: label, value: value, color: color, iconAsset: icon);
-}
-
-class _LogTable extends StatelessWidget {
-  final List<CustomerLogEntry> items;
-  final NumberFormat           amtFmt;
-
-  const _LogTable({required this.items, required this.amtFmt});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          color:   BranchColor.header,
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-          child: Row(children: const [
-            SizedBox(width: 10),
-            _TH(label: '#',             flex: 1),
-            _TH(label: 'Customer',      flex: 5),
-            _TH(label: 'Old Balance',   flex: 3, right: true),
-            _TH(label: 'New Balance',   flex: 3, right: true),
-            _TH(label: 'Change',        flex: 3, right: true),
-            _TH(label: 'Date & Time',   flex: 4),
-          ]),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
-            itemCount:        items.length,
-            separatorBuilder: (_, __) =>
-            const Divider(height: 1, color: Color(0xFFF0F0F0)),
-            itemBuilder: (_, i) => _LogTableRow(
-              index:  i + 1,
-              item:   items[i],
-              amtFmt: amtFmt,
+        ReportAppBar(
+          title: 'Customer Logs',
+          actions: [
+            ReportFilterButton(
+              onPressed:   onFilters,
+              activeCount: hasFilter ? 1 : 0,
             ),
+            ReportExportButton(
+              fileNamePrefix: 'customer_logs',
+              filled: true,
+              enabled: state.entries.isNotEmpty,
+              loadSheets: () async => CustomerLogsExportSheets.build(
+                entries: await notifier.fetchAllForExport(),
+                startDate: state.startDate,
+                endDate: state.endDate,
+              ),
+            ),
+            ReportRefreshButton(onPressed: notifier.load),
+          ],
+        ),
+        ReportKpiBar([
+          DashboardStatCard(
+              title: 'Entries',
+              value: '${state.totalCount}',
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Total increase',
+              value: money(state.totalIncrease),
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Total decrease',
+              value: money(state.totalDecrease),
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Net change',
+              value: money(state.netChange),
+              color: reportInk),
+        ]),
+        Expanded(
+          child: ReportPanelCard(
+            child: Column(children: [
+              Expanded(
+                child: BranchReportInfiniteScroll(
+                  hasMore:    state.pagination.hasNextPage,
+                  isLoading:  state.pagination.isLoadingPage,
+                  onLoadMore: notifier.nextPage,
+                  child: state.isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : state.entries.isEmpty
+                          ? const _EmptyState()
+                          : ReportDataTable<CustomerLogEntry>(
+                              items: state.entries,
+                              columns: [
+                                ReportColumn('Customer',
+                                    (e, _) => ReportCell(e.customerName),
+                                    flex: 6),
+                                ReportColumn(
+                                    'Date & time',
+                                    (e, _) => ReportCell(
+                                        dateFmt.format(e.createdAt.toLocal()),
+                                        muted: true),
+                                    flex: 4),
+                                ReportColumn(
+                                    'Old balance',
+                                    (e, _) => ReportCell(money(e.oldBalance),
+                                        muted: true),
+                                    right: true),
+                                ReportColumn(
+                                    'Change',
+                                    (e, _) => ReportCell(
+                                        '${e.isIncrease ? '+' : '-'}'
+                                        '${money(e.changeAmount.abs())}',
+                                        strong: true),
+                                    right: true),
+                                ReportColumn(
+                                    'New balance',
+                                    (e, _) => ReportCell(money(e.newBalance)),
+                                    right: true),
+                              ],
+                            ),
+                ),
+              ),
+              if (state.pagination.isLoadingPage)
+                const BranchReportLoadMoreStrip(),
+            ]),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _TH extends StatelessWidget {
-  final String label;
-  final int    flex;
-  final bool   right;
-  final bool   center;
-
-  const _TH({
-    required this.label,
-    this.flex   = 1,
-    this.right  = false,
-    this.center = false,
-  });
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    flex: flex,
-    child: Text(
-      label,
-      textAlign: right
-          ? TextAlign.right
-          : center
-          ? TextAlign.center
-          : TextAlign.left,
-      style: const TextStyle(
-        fontSize:      12,
-        fontWeight:    FontWeight.w700,
-        color:         BranchColor.onHeader,
-        letterSpacing: 0.3,
-      ),
-    ),
-  );
-}
-
-class _LogTableRow extends StatelessWidget {
-  final int             index;
-  final CustomerLogEntry item;
-  final NumberFormat    amtFmt;
-
-  const _LogTableRow({
-    required this.index,
-    required this.item,
-    required this.amtFmt,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dateFmt = DateFormat('dd MMM yyyy  •  hh:mm a');
-    final color   = item.isIncrease
-        ? const Color(0xFF10B981)
-        : const Color(0xFFF97316);
-
-    return Container(
-      color:   Colors.white,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            flex: 1,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 10),
-              child: Text('$index',
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColor.textHint)),
-            ),
-          ),
-          Expanded(
-            flex: 5,
-            child: Row(
-              children: [
-                Container(
-                  width:  32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color:        color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: AppIcon(
-                    item.isIncrease ? 'ic_cash_in' : 'ic_cash_out',
-                    color: color,
-                    size:  15,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    item.customerName.isNotEmpty
-                        ? item.customerName
-                        : '—',
-                    style: const TextStyle(
-                      fontSize:   13,
-                      fontWeight: FontWeight.w600,
-                      color:      Color(0xFF1A1D23),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              'Rs ${amtFmt.format(item.oldBalance.toInt())}',
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                  fontSize: 12, color: AppColor.textSecondary),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              'Rs ${amtFmt.format(item.newBalance.toInt())}',
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                fontSize:   13,
-                fontWeight: FontWeight.w700,
-                color:      Color(0xFF1A1D23),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              '${item.isIncrease ? '+' : '-'}Rs '
-                  '${amtFmt.format(item.changeAmount.abs().toInt())}',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize:   13,
-                fontWeight: FontWeight.w800,
-                color:      color,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 4,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 16),
-              child: Text(
-                dateFmt.format(item.createdAt.toLocal()),
-                style: const TextStyle(
-                    fontSize: 11, color: AppColor.textHint),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

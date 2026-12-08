@@ -1,3 +1,5 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
+import 'package:jan_ghani_final/features/accountant/branch_reports/graph_reports/presentation/widget/report_widgets.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
@@ -349,269 +351,95 @@ class _DesktopLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Top bar
-        Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1A1D23)),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF7F8FC),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(width: 16),
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Stock Damage Report',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF1A1D23))),
-                  SizedBox(height: 2),
-                  Text('Damaged / wasted stock details',
-                      style: TextStyle(fontSize: 13, color: AppColor.textHint)),
-                ],
-              ),
-              const Spacer(),
-              ReportFilterButton(
-                onPressed:   onFilters,
-                activeCount: _activeCount(state),
-              ),
-              _exportButton(context, state, filled: true),
-              ReportRefreshButton(onPressed: notifier.load),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-        // Summary + Search + Date filter
-        Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(28, 16, 28, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  _DeskSummaryCard(
-                    label: 'Records',
-                    value: '${state.summary.totalRecords}',
-                    icon: 'ic_total_sale',
-                    color: BranchColor.navy,
-                  ),
-                  const SizedBox(width: 10),
-                  _DeskSummaryCard(
-                    label: 'Damaged Qty',
-                    value: fmtQty(state.summary.totalDamageQty),
-                    icon: 'sidebar_icons/stock_damage',
-                    color: AppColor.error,
-                  ),
-                  const SizedBox(width: 10),
-                  _DeskSummaryCard(
-                    label: 'Purchase Loss',
-                    value: fmtAmt(state.summary.totalPurchaseLoss),
-                    icon: 'ic_purchase_price',
-                    color: const Color(0xFF8B5CF6),
-                  ),
-                  const SizedBox(width: 10),
-                  _DeskSummaryCard(
-                    label: 'Sale Loss',
-                    value: fmtAmt(state.summary.totalSaleLoss),
-                    icon: 'ic_sale_price_trend',
-                    color: AppColor.warning,
-                  ),
-                ],
-              )),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-        // Table
-        Expanded(
-          child: state.isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : state.filtered.isEmpty
-              ? const _EmptyState()
-              : _DamageTable(items: state.pagedItems, fmtAmt: fmtAmt, fmtQty: fmtQty, fmtDate: fmtDate),
-        ),
-        if (!state.isLoading && state.filtered.isNotEmpty)
-          BranchReportPaginationControls(
-            page:        state.pagination.page,
-            hasNextPage: state.pagination.hasNextPage,
-            onNext:      notifier.nextPage,
-            onPrevious:  notifier.previousPage,
-          ),
-      ],
-    );
-  }
-}
-
-class _DeskSummaryCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String icon;
-  final Color color;
-
-  const _DeskSummaryCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) =>
-      DashboardStatCard(title: label, value: value, color: color, iconAsset: icon);
-}
-
-class _DamageTable extends StatelessWidget {
-  final List<AccountantBranchStockDamageModel> items;
-  final String Function(double) fmtAmt;
-  final String Function(double) fmtQty;
-  final String Function(DateTime) fmtDate;
-
-  const _DamageTable({
-    required this.items,
-    required this.fmtAmt,
-    required this.fmtQty,
-    required this.fmtDate,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          color: BranchColor.header,
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-          child: Row(children: [
-            const SizedBox(width: 10),
-            _TH(label: '#', flex: 1),
-            _TH(label: 'Product', flex: 5),
-            _TH(label: 'Damage Qty', flex: 3, center: true),
-            _TH(label: 'Purchase Price', flex: 3, right: true),
-            _TH(label: 'Sale Price', flex: 3, right: true),
-            _TH(label: 'Purchase Loss', flex: 3, right: true),
-            _TH(label: 'Sale Loss', flex: 3, right: true),
-            _TH(label: 'Date', flex: 4, center: true),
-          ]),
-        ),
-        Container(height: 1, color: const Color(0xFFEEEEEE)),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFF0F0F0)),
-            itemBuilder: (_, i) => _TableRow(
-                index: i + 1, item: items[i], fmtAmt: fmtAmt, fmtQty: fmtQty, fmtDate: fmtDate),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TH extends StatelessWidget {
-  final String label;
-  final int flex;
-  final bool right;
-  final bool center;
-
-  const _TH({required this.label, this.flex = 1, this.right = false, this.center = false});
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    flex: flex,
-    child: Text(
-      label,
-      textAlign: right ? TextAlign.right : center ? TextAlign.center : TextAlign.left,
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: BranchColor.onHeader, letterSpacing: 0.3),
-    ),
-  );
-}
-
-class _TableRow extends StatelessWidget {
-  final int index;
-  final AccountantBranchStockDamageModel item;
-  final String Function(double) fmtAmt;
-  final String Function(double) fmtQty;
-  final String Function(DateTime) fmtDate;
-
-  const _TableRow({
-    required this.index,
-    required this.item,
-    required this.fmtAmt,
-    required this.fmtQty,
-    required this.fmtDate,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            flex: 1,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 10),
-              child: Text('$index', style: const TextStyle(fontSize: 12, color: AppColor.textHint)),
+        ReportAppBar(
+          title: 'Stock Damage Report',
+          actions: [
+            ReportFilterButton(
+              onPressed:   onFilters,
+              activeCount: _activeCount(state),
             ),
+            _exportButton(context, state, filled: true),
+            ReportRefreshButton(onPressed: notifier.load),
+          ],
+        ),
+        ReportKpiBar([
+          DashboardStatCard(
+              title: 'Records',
+              value: '${state.summary.totalRecords}',
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Damaged quantity',
+              value: fmtQty(state.summary.totalDamageQty),
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Purchase loss',
+              value: fmtAmt(state.summary.totalPurchaseLoss),
+              color: kpiRed),
+          DashboardStatCard(
+              title: 'Sale loss',
+              value: fmtAmt(state.summary.totalSaleLoss),
+              color: kpiRed),
+        ]),
+        Expanded(
+          child: ReportPanelCard(
+            child: Column(children: [
+              Expanded(
+                child: state.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : state.filtered.isEmpty
+                        ? const _EmptyState()
+                        : ReportDataTable<AccountantBranchStockDamageModel>(
+                            minWidth: 860,
+                            items: state.pagedItems,
+                            columns: [
+                              ReportColumn('Product',
+                                  (d, _) => ReportCell(d.productName),
+                                  flex: 6),
+                              ReportColumn(
+                                  'Date',
+                                  (d, _) => ReportCell(fmtDate(d.createdAt),
+                                      muted: true),
+                                  flex: 4),
+                              ReportColumn(
+                                  'Quantity',
+                                  (d, _) => ReportCell(fmtQty(d.stockDamage),
+                                      strong: true),
+                                  right: true),
+                              ReportColumn(
+                                  'Purchase price',
+                                  (d, _) => ReportCell(
+                                      fmtAmt(d.purchasePrice),
+                                      muted: true),
+                                  right: true),
+                              ReportColumn(
+                                  'Sale price',
+                                  (d, _) => ReportCell(fmtAmt(d.salePrice),
+                                      muted: true),
+                                  right: true),
+                              ReportColumn(
+                                  'Purchase loss',
+                                  (d, _) =>
+                                      ReportCell(fmtAmt(d.purchaseLoss)),
+                                  right: true),
+                              ReportColumn('Sale loss',
+                                  (d, _) => ReportCell(fmtAmt(d.saleLoss)),
+                                  right: true),
+                            ],
+                          ),
+              ),
+              if (!state.isLoading && state.filtered.isNotEmpty)
+                BranchReportPaginationControls(
+                  page:        state.pagination.page,
+                  hasNextPage: state.pagination.hasNextPage,
+                  onNext:      notifier.nextPage,
+                  onPrevious:  notifier.previousPage,
+                ),
+            ]),
           ),
-          Expanded(
-            flex: 5,
-            child: Text(item.productName,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1A1D23)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(fmtQty(item.stockDamage),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColor.error)),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(fmtAmt(item.purchasePrice),
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF8B5CF6))),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(fmtAmt(item.salePrice),
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: BranchColor.navy)),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(fmtAmt(item.purchaseLoss),
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColor.error)),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(fmtAmt(item.saleLoss),
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColor.error)),
-          ),
-          Expanded(
-            flex: 4,
-            child: Text(fmtDate(item.createdAt),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 11, color: AppColor.textHint)),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

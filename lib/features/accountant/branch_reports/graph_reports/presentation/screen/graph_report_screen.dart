@@ -9,6 +9,7 @@ import '../../data/datasource/graph_report_datasource.dart';
 import '../../data/model/graph_report_model.dart';
 import '../provider/graph_report_provider.dart';
 import '../widget/report_widgets.dart';
+import '../../../common/layout/report_layout.dart';
 import '../../../common/filter/report_filter_dialog.dart';
 
 /// Title + Start / End date + search, KPI cards aur table(s). Neeche scroll
@@ -110,14 +111,31 @@ class _GraphReportScreenState extends ConsumerState<GraphReportScreen> {
 
     return Scaffold(
       backgroundColor: reportBackground,
+      appBar: ReportAppBar(
+        title: widget.report.title,
+        subtitle: widget.report.subtitle,
+        actions: _actions(enabled: !loading && error == null),
+      ),
       body: SingleChildScrollView(
         controller: _scroll,
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _header(enabled: !loading && error == null),
-            const SizedBox(height: 20),
+            if (widget.report != BranchGraphReport.dailySale) ...[
+              ReportSearchField(
+                controller: _searchCtrl,
+                hint: _searchHint,
+                onChanged: (v) {
+                  // Har keystroke par server call na ho.
+                  _debounce?.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 400), () {
+                    if (mounted) setState(() => _search = v.trim());
+                  });
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
             if (loading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
@@ -150,48 +168,7 @@ class _GraphReportScreenState extends ConsumerState<GraphReportScreen> {
     ];
   }
 
-  Widget _header({required bool enabled}) => Wrap(
-        spacing: 16,
-        runSpacing: 12,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          // Mobile par report push hoti hai — wapas jane ka button.
-          if (Navigator.canPop(context)) const BackButton(),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(widget.report.title,
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 2),
-              Text(widget.report.subtitle,
-                  style: const TextStyle(fontSize: 13, color: reportMuted)),
-            ],
-          ),
-          if (widget.report != BranchGraphReport.dailySale)
-            ReportFilterBox(
-              width: 220,
-              child: TextField(
-                controller: _searchCtrl,
-                onChanged: (v) {
-                  // Har keystroke par server call na ho.
-                  _debounce?.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 400), () {
-                    if (mounted) setState(() => _search = v.trim());
-                  });
-                },
-                decoration: InputDecoration(
-                  hintText: _searchHint,
-                  hintStyle: const TextStyle(fontSize: 13),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
-                  isDense: true,
-                ),
-              ),
-            ),
+  List<Widget> _actions({required bool enabled}) => [
           ReportFilterButton(
             range: (_start, _end),
             activeCount: _weekday == null ? 0 : 1,
@@ -214,8 +191,7 @@ class _GraphReportScreenState extends ConsumerState<GraphReportScreen> {
             },
           ),
           ReportRefreshButton(onPressed: _refresh),
-        ],
-      );
+        ];
 }
 
 /// Server data → KPI cards aur tables. Rows sirf load hui pages ki; totals

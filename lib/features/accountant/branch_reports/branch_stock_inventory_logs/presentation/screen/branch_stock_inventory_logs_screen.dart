@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import '../../data/model/branch_stock_inventory_logs_model.dart';
 import '../provider/branch_stock_inventory_logs_provider.dart';
 import '../../../graph_reports/presentation/widget/report_widgets.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
+import '../../../accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 
 class BranchStockInventoryLogsScreen extends ConsumerStatefulWidget {
   const BranchStockInventoryLogsScreen({super.key, required this.branchId});
@@ -220,130 +222,90 @@ class _Layout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hPad = desktop ? 28.0 : 16.0;
-
     final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          color:   Colors.white,
-          padding: EdgeInsets.fromLTRB(hPad, 20, hPad, 16),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_rounded,
-                    color: Color(0xFF1A1D23)),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF7F8FC),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
+        ReportAppBar(
+          title: 'Stock Inventory Logs',
+          actions: [
+            ReportFilterButton(
+              onPressed:   onFilters,
+              activeCount: hasFilter ? 1 : 0,
+            ),
+            ReportExportButton(
+              fileNamePrefix: 'stock_inventory_logs',
+              filled: true,
+              enabled: state.entries.isNotEmpty,
+              loadSheets: () async => BranchStockInventoryLogsExportSheets.build(
+                entries: await notifier.fetchAllForExport(),
+                startDate: state.startDate,
+                endDate: state.endDate,
               ),
-              const SizedBox(width: 16),
-              const Expanded(
-                child: Text('Stock Inventory Logs',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize:   22,
-                      fontWeight: FontWeight.w700,
-                      color:      Color(0xFF1A1D23),
-                    )),
-              ),
-              ReportFilterButton(
-                onPressed:   onFilters,
-                activeCount: hasFilter ? 1 : 0,
-              ),
-              ReportExportButton(
-                fileNamePrefix: 'stock_inventory_logs',
-                filled: true,
-                enabled: state.entries.isNotEmpty,
-                loadSheets: () async => BranchStockInventoryLogsExportSheets.build(
-                  entries: await notifier.fetchAllForExport(),
-                  startDate: state.startDate,
-                  endDate: state.endDate,
-                ),
-              ),
-              ReportRefreshButton(onPressed: notifier.load),
-            ],
-          ),
+            ),
+            ReportRefreshButton(onPressed: notifier.load),
+          ],
         ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-        Container(
-          color:   Colors.white,
-          padding: EdgeInsets.fromLTRB(hPad, 14, hPad, 14),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 10,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color:        BranchColor.navy.withOpacity(0.06),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                      color: BranchColor.navy.withOpacity(0.15)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const AppIcon('ic_calendar',
-                        size: 14, color: BranchColor.navy),
-                    const SizedBox(width: 8),
-                    Text('${state.totalCount} changes',
-                        style: const TextStyle(
-                          fontSize:   13,
-                          fontWeight: FontWeight.w700,
-                          color:      BranchColor.navy,
-                        )),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
+        ReportKpiBar([
+          DashboardStatCard(
+              title: 'Stock and price changes',
+              value: '${state.totalCount}',
+              color: reportInk),
+        ]),
         Expanded(
-          child: state.isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : state.entries.isEmpty
-              ? const _EmptyState()
-              : ListView(
-            padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 16),
-            children: [
-              ReportTableCard(
-                section: _section(state.entries),
-                onRowTap: (i) => _openLog(context, state.entries[i]),
+          child: ReportPanelCard(
+            child: Column(children: [
+              Expanded(
+                child: state.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : state.entries.isEmpty
+                        ? const _EmptyState()
+                        : ReportDataTable<BranchStockInventoryLogEntry>(
+                            minWidth: 560,
+                            items: state.entries,
+                            onTap: (e) => _openLog(context, e),
+                            columns: [
+                              ReportColumn('Product',
+                                  (e, _) => ReportCell(e.productName),
+                                  flex: 6),
+                              ReportColumn(
+                                  'Date & time',
+                                  (e, _) => ReportCell(
+                                      _logDateFmt
+                                          .format(e.createdAt.toLocal()),
+                                      muted: true),
+                                  flex: 4),
+                              ReportColumn('Change',
+                                  (e, _) => ReportCell(e.changeTypeLabel),
+                                  flex: 4),
+                              ReportColumn(
+                                  'Fields changed',
+                                  (e, _) => ReportCell('${e.changes.length}'),
+                                  right: true),
+                            ],
+                          ),
               ),
-            ],
+              if (!state.isLoading && state.entries.isNotEmpty)
+                BranchReportPaginationControls(
+                  page:        state.pagination.page,
+                  hasNextPage: state.pagination.hasNextPage,
+                  isLoading:   state.pagination.isLoadingPage,
+                  onNext:      notifier.nextPage,
+                  onPrevious:  notifier.previousPage,
+                ),
+            ]),
           ),
         ),
-        if (!state.isLoading && state.entries.isNotEmpty)
-          BranchReportPaginationControls(
-            page:        state.pagination.page,
-            hasNextPage: state.pagination.hasNextPage,
-            isLoading:   state.pagination.isLoadingPage,
-            onNext:      notifier.nextPage,
-            onPrevious:  notifier.previousPage,
-          ),
       ],
     );
 
     if (desktop) return body;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FC),
+      backgroundColor: reportBackground,
       body: SafeArea(child: body),
     );
   }
 }
-
-
 
 class _ChangeRow extends StatelessWidget {
   final StockLogFieldChange change;
@@ -439,23 +401,6 @@ class _EmptyState extends StatelessWidget {
 }
 
 final _logDateFmt = DateFormat('dd MMM yyyy, hh:mm a');
-
-ReportSection _section(List<BranchStockInventoryLogEntry> entries) =>
-    ReportSection(
-      name: 'Stock Logs',
-      title: 'Stock and price changes',
-      columns: const ['Date', 'Product', 'Change', 'Fields Changed'],
-      rows: [
-        for (final e in entries)
-          [
-            _logDateFmt.format(e.createdAt.toLocal()),
-            e.productName.isEmpty ? '—' : e.productName,
-            e.changeTypeLabel,
-            '${e.changes.length}',
-          ],
-      ],
-      textCols: const {0, 1, 2},
-    );
 
 void _openLog(BuildContext context, BranchStockInventoryLogEntry e) {
   showReportPanel(

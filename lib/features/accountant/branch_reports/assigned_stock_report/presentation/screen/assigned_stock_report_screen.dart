@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -118,18 +119,8 @@ class _AssignedStockReportScreenState
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8FC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F8FC),
-        elevation:        0,
-        surfaceTintColor: Colors.transparent,
-        title: const Text(
-          'Assigned Stock',
-          style: TextStyle(
-            fontSize:   22,
-            fontWeight: FontWeight.w700,
-            color:      Color(0xFF1A1D23),
-          ),
-        ),
+      appBar: ReportAppBar(
+        title: 'Assigned Stock',
         actions: [
           ReportFilterButton(
             range: (state.fromDate, state.toDate),
@@ -137,72 +128,95 @@ class _AssignedStockReportScreenState
             onPressed: _openFilters,
           ),
           ReportRefreshButton(onPressed: notifier.load),
-          const SizedBox(width: 8),
         ],
       ),
       body: Column(
         children: [
-          Container(
-            color:   Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _StatPill(
-                      label: 'Transfers',
-                      value: '${state.filtered.length}',
-                      color: BranchColor.navy,
-                    ),
-                    _StatPill(
-                      label: 'Total units',
-                      value: _numFmt.format(state.totalUnits),
-                      color: const Color(0xFF0891B2),
-                    ),
-                    _StatPill(
-                      label: 'Cost value',
-                      value: _numFmt.format(state.totalCost),
-                      color: const Color(0xFFD97706),
-                    ),
-                    _StatPill(
-                      label: 'Sale value',
-                      value: _numFmt.format(state.totalSale),
-                      color: AppColor.success,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: Color(0xFFEEEEEE)),
+          ReportKpiBar([
+            DashboardStatCard(
+                title: 'Transfers',
+                value: '${state.filtered.length}',
+                color: reportInk),
+            DashboardStatCard(
+                title: 'Total units',
+                value: _numFmt.format(state.totalUnits),
+                color: reportInk),
+            DashboardStatCard(
+                title: 'Cost value',
+                value: _numFmt.format(state.totalCost),
+                color: reportInk),
+            DashboardStatCard(
+                title: 'Sale value',
+                value: _numFmt.format(state.totalSale),
+                color: reportInk),
+          ]),
           Expanded(
-            child: state.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : rows.isEmpty
-                    ? const _EmptyState()
-                    : ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: [
-                          ReportTableCard(
-                            section: _section(rows),
-                            onRowTap: (i) => _openTransfer(context, rows[i]),
-                          ),
-                        ],
-                      ),
-          ),
-          if (!state.isLoading && rows.isNotEmpty)
-            BranchReportPaginationControls(
-              page:        state.page,
-              hasNextPage: state.hasNextPage,
-              onNext:      notifier.nextPage,
-              onPrevious:  notifier.previousPage,
-              totalCount:  state.filtered.length,
-              totalPages:  (state.filtered.length /
-                      BranchReportPagination.pageSize).ceil(),
+            child: ReportPanelCard(
+              child: Column(children: [
+                Expanded(
+                  child: state.isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : rows.isEmpty
+                          ? const _EmptyState()
+                          : ReportDataTable<AssignedStockTransfer>(
+                              minWidth: 900,
+                              items: rows,
+                              onTap: (t) => _openTransfer(context, t),
+                              columns: [
+                                ReportColumn(
+                                    'Transfer #',
+                                    (t, _) => ReportCell(t.transferNumber,
+                                        strong: true)),
+                                ReportColumn(
+                                    'Date',
+                                    (t, _) => ReportCell(
+                                        _dtFmt.format(t.assignedAt),
+                                        muted: true),
+                                    flex: 4),
+                                ReportColumn(
+                                    'Assigned by',
+                                    (t, _) =>
+                                        ReportCell(t.assignedByName ?? ''),
+                                    flex: 4),
+                                ReportColumn(
+                                    'Status',
+                                    (t, _) => ReportCell(
+                                        _statusLabel(t.status),
+                                        color: _statusColor(t.status))),
+                                ReportColumn('Products',
+                                    (t, _) => ReportCell('${t.items.length}'),
+                                    flex: 2, right: true),
+                                ReportColumn(
+                                    'Units',
+                                    (t, _) => ReportCell(
+                                        _numFmt.format(t.totalUnits)),
+                                    flex: 2, right: true),
+                                ReportColumn(
+                                    'Cost',
+                                    (t, _) => ReportCell(
+                                        _numFmt.format(t.totalCost)),
+                                    right: true),
+                                ReportColumn(
+                                    'Sale',
+                                    (t, _) => ReportCell(
+                                        _numFmt.format(t.totalSale)),
+                                    right: true),
+                              ],
+                            ),
+                ),
+                if (!state.isLoading && rows.isNotEmpty)
+                  BranchReportPaginationControls(
+                    page:        state.page,
+                    hasNextPage: state.hasNextPage,
+                    onNext:      notifier.nextPage,
+                    onPrevious:  notifier.previousPage,
+                    totalCount:  state.filtered.length,
+                    totalPages:  (state.filtered.length /
+                            BranchReportPagination.pageSize).ceil(),
+                  ),
+              ]),
             ),
+          ),
         ],
       ),
     );
@@ -257,21 +271,6 @@ class _DateButton extends StatelessWidget {
       ReportDateField(label: label, value: value, onTap: onTap);
 }
 
-class _StatPill extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  const _StatPill({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) =>
-      DashboardStatCard(title: label, value: value, color: color, compact: true);
-}
-
 class _EmptyState extends StatelessWidget {
   const _EmptyState();
 
@@ -295,30 +294,6 @@ class _EmptyState extends StatelessWidget {
     ),
   );
 }
-
-ReportSection _section(List<AssignedStockTransfer> rows) => ReportSection(
-      name: 'Transfers',
-      title: 'Assigned Stock Transfers',
-      columns: const [
-        'Transfer #', 'Date', 'Assigned By', 'Status', 'Products', 'Units',
-        'Cost', 'Sale',
-      ],
-      rows: [
-        for (final t in rows)
-          [
-            t.transferNumber,
-            _dtFmt.format(t.assignedAt),
-            t.assignedByName ?? '—',
-            _statusLabel(t.status),
-            '${t.items.length}',
-            _numFmt.format(t.totalUnits),
-            _numFmt.format(t.totalCost),
-            _numFmt.format(t.totalSale),
-          ],
-      ],
-      textCols: const {0, 1, 2, 3},
-      cellColor: (r, c) => c == 3 ? _statusColor(rows[r].status) : null,
-    );
 
 void _openTransfer(BuildContext context, AssignedStockTransfer t) {
   showReportPanel(

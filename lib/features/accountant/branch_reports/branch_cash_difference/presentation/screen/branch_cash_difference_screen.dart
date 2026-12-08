@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
@@ -217,348 +218,110 @@ class _DesktopLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String money(double v) => 'Rs ${amtFmt.format(v.toInt())}';
+    final dateFmt = DateFormat('dd MMM yyyy, hh:mm a');
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-
-        // ── Top bar ──────────────────────────────────────────────────────────
-        Container(
-          color:   const Color(0xFFF7F8FC),
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_rounded,
-                    color: Color(0xFF1A1D23)),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF7F8FC),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(width: 16),
-              const Expanded(child: Text('Cash Difference Report',
-                  style: TextStyle(
-                    fontSize:   22,
-                    fontWeight: FontWeight.w700,
-                    color:      Color(0xFF1A1D23),
-                  ))),
-              
-              ReportFilterButton(
-                onPressed:   onFilters,
-                activeCount: hasFilter ? 1 : 0,
-              ),
-              ReportExportButton(
-                fileNamePrefix: 'cash_difference_report',
-                filled: true,
-                enabled: state.entries.isNotEmpty,
-                loadSheets: () async => BranchCashDifferenceExportSheets.build(
-                  entries: await notifier.fetchAllForExport(),
-                  startDate: state.startDate,
-                  endDate: state.endDate,
-                ),
-              ),
-              ReportRefreshButton(onPressed: notifier.load),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-        // ── Filters + Summary row ────────────────────────────────────────────
-        Container(
-          color:   Colors.white,
-          padding: const EdgeInsets.fromLTRB(28, 14, 28, 14),
-          child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(width: 24),
-              const SizedBox(
-                  height: 48,
-                  child: VerticalDivider(
-                      width: 1, color: Color(0xFFEEEEEE))),
-              const SizedBox(width: 24),
-
-              _DeskStatCard(
-                label: 'Total Entries',
-                value: '${state.totalCount}',
-                icon:  'ic_total_sale',
-                color: BranchColor.navy,
-              ),
-              const SizedBox(width: 10),
-              _DeskStatCard(
-                label: 'Total Cash In',
-                value: 'Rs ${amtFmt.format(state.totalCashIn.toInt())}',
-                icon:  'ic_cash_in',
-                color: const Color(0xFF10B981),
-              ),
-              const SizedBox(width: 10),
-              _DeskStatCard(
-                label: 'Total Cash Out',
-                value: 'Rs ${amtFmt.format(state.totalCashOut.toInt())}',
-                icon:  'ic_cash_out',
-                color: const Color(0xFFF97316),
-              ),
-              const SizedBox(width: 10),
-              _DeskStatCard(
-                label: 'Net Difference',
-                value: 'Rs ${amtFmt.format(state.netDifference.toInt())}',
-                icon:  'sidebar_icons/difference',
-                color: state.netDifference >= 0
-                    ? const Color(0xFF10B981)
-                    : AppColor.error,
-              ),
-            ],
-          )),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-        // ── Table ────────────────────────────────────────────────────────────
-        Expanded(
-          child: state.isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : state.entries.isEmpty
-              ? const _EmptyState()
-              : _EntryTable(items: state.entries, amtFmt: amtFmt),
-        ),
-        if (!state.isLoading && state.entries.isNotEmpty)
-          BranchReportPaginationControls(
-            page:        state.pagination.page,
-            hasNextPage: state.pagination.hasNextPage,
-            isLoading:   state.pagination.isLoadingPage,
-            onNext:      notifier.nextPage,
-            onPrevious:  notifier.previousPage,
-          ),
-      ],
-    );
-  }
-}
-
-// ── Desktop Stat Card ──────────────────────────────────────────────────────
-class _DeskStatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String icon;
-  final Color  color;
-
-  const _DeskStatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) =>
-      DashboardStatCard(title: label, value: value, color: color, iconAsset: icon);
-}
-
-// ── Entry Table ───────────────────────────────────────────────────────────
-class _EntryTable extends StatelessWidget {
-  final List<BranchCashDifferenceEntry> items;
-  final NumberFormat                    amtFmt;
-
-  const _EntryTable({required this.items, required this.amtFmt});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          color:   BranchColor.header,
-          padding: const EdgeInsets.symmetric(
-              horizontal: 28, vertical: 12),
-          child: Row(children: const [
-            SizedBox(width: 10),
-            _TH(label: '#',               flex: 1),
-            _TH(label: 'Type',            flex: 2, center: true),
-            _TH(label: 'Previous Amount', flex: 3, right: true),
-            _TH(label: 'Amount',          flex: 3, right: true),
-            _TH(label: 'Remaining',       flex: 3, right: true),
-            _TH(label: 'Description',     flex: 4),
-            _TH(label: 'Date & Time',     flex: 4),
-          ]),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
-            itemCount:        items.length,
-            separatorBuilder: (_, __) =>
-            const Divider(height: 1, color: Color(0xFFF0F0F0)),
-            itemBuilder: (_, i) => _EntryTableRow(
-              index:  i + 1,
-              item:   items[i],
-              amtFmt: amtFmt,
+        ReportAppBar(
+          title: 'Cash Difference Report',
+          actions: [
+            ReportFilterButton(
+              onPressed:   onFilters,
+              activeCount: hasFilter ? 1 : 0,
             ),
+            ReportExportButton(
+              fileNamePrefix: 'cash_difference_report',
+              filled: true,
+              enabled: state.entries.isNotEmpty,
+              loadSheets: () async => BranchCashDifferenceExportSheets.build(
+                entries: await notifier.fetchAllForExport(),
+                startDate: state.startDate,
+                endDate: state.endDate,
+              ),
+            ),
+            ReportRefreshButton(onPressed: notifier.load),
+          ],
+        ),
+        ReportKpiBar([
+          DashboardStatCard(
+              title: 'Entries',
+              value: '${state.totalCount}',
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Total cash in',
+              value: money(state.totalCashIn),
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Total cash out',
+              value: money(state.totalCashOut),
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Net difference',
+              value: money(state.netDifference),
+              color: state.netDifference >= 0 ? kpiGreen : kpiRed),
+        ]),
+        Expanded(
+          child: ReportPanelCard(
+            child: Column(children: [
+              Expanded(
+                child: state.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : state.entries.isEmpty
+                        ? const _EmptyState()
+                        : ReportDataTable<BranchCashDifferenceEntry>(
+                            items: state.entries,
+                            columns: [
+                              ReportColumn(
+                                  'Date & time',
+                                  (e, _) => ReportCell(
+                                      dateFmt.format(e.createdAt.toLocal())),
+                                  flex: 4),
+                              ReportColumn(
+                                  'Type',
+                                  (e, _) => ReportCell(
+                                      e.isCashIn ? 'Cash in' : 'Cash out',
+                                      muted: true),
+                                  flex: 2),
+                              ReportColumn(
+                                  'Description',
+                                  (e, _) => ReportCell(e.description ?? '',
+                                      muted: true),
+                                  flex: 5),
+                              ReportColumn(
+                                  'Previous',
+                                  (e, _) => ReportCell(
+                                      money(e.previousAmount),
+                                      muted: true),
+                                  right: true),
+                              ReportColumn(
+                                  'Amount',
+                                  (e, _) => ReportCell(money(e.amount),
+                                      strong: true,
+                                      color:
+                                          e.isCashIn ? kpiGreen : kpiRed),
+                                  right: true),
+                              ReportColumn(
+                                  'Remaining',
+                                  (e, _) =>
+                                      ReportCell(money(e.remainingAmount)),
+                                  right: true),
+                            ],
+                          ),
+              ),
+              if (!state.isLoading && state.entries.isNotEmpty)
+                BranchReportPaginationControls(
+                  page:        state.pagination.page,
+                  hasNextPage: state.pagination.hasNextPage,
+                  isLoading:   state.pagination.isLoadingPage,
+                  onNext:      notifier.nextPage,
+                  onPrevious:  notifier.previousPage,
+                ),
+            ]),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _TH extends StatelessWidget {
-  final String label;
-  final int    flex;
-  final bool   right;
-  final bool   center;
-
-  const _TH({
-    required this.label,
-    this.flex   = 1,
-    this.right  = false,
-    this.center = false,
-  });
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    flex: flex,
-    child: Text(
-      label,
-      textAlign: right
-          ? TextAlign.right
-          : center
-          ? TextAlign.center
-          : TextAlign.left,
-      style: const TextStyle(
-        fontSize:      12,
-        fontWeight:    FontWeight.w700,
-        color:         BranchColor.onHeader,
-        letterSpacing: 0.3,
-      ),
-    ),
-  );
-}
-
-class _EntryTableRow extends StatelessWidget {
-  final int                        index;
-  final BranchCashDifferenceEntry  item;
-  final NumberFormat               amtFmt;
-
-  const _EntryTableRow({
-    required this.index,
-    required this.item,
-    required this.amtFmt,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dateFmt   = DateFormat('dd MMM yyyy  •  hh:mm a');
-    final isCashIn  = item.isCashIn;
-    final color     = isCashIn
-        ? const Color(0xFF10B981)
-        : const Color(0xFFF97316);
-    final typeLabel = isCashIn ? 'Cash In' : 'Cash Out';
-
-    return Container(
-      color:   Colors.white,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            flex: 1,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 10),
-              child: Text('$index',
-                  style: const TextStyle(
-                      fontSize: 12,
-                      color:    AppColor.textHint)),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color:        color.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: color.withOpacity(0.3)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6, height: 6,
-                      decoration: BoxDecoration(
-                          color: color, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(typeLabel,
-                        style: TextStyle(
-                          fontSize:   10,
-                          fontWeight: FontWeight.w700,
-                          color:      color,
-                        )),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              'Rs ${amtFmt.format(item.previousAmount.toInt())}',
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                  fontSize: 12, color: AppColor.textSecondary),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              'Rs ${amtFmt.format(item.amount.toInt())}',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize:   13,
-                fontWeight: FontWeight.w800,
-                color:      color,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              'Rs ${amtFmt.format(item.remainingAmount.toInt())}',
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                fontSize:   13,
-                fontWeight: FontWeight.w700,
-                color:      Color(0xFF1A1D23),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 4,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 16, right: 8),
-              child: Text(
-                item.description?.isNotEmpty == true
-                    ? item.description!
-                    : '—',
-                style: const TextStyle(
-                    fontSize: 12, color: AppColor.textSecondary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 4,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 16),
-              child: Text(
-                dateFmt.format(item.createdAt.toLocal()),
-                style: const TextStyle(
-                    fontSize: 11, color: AppColor.textHint),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

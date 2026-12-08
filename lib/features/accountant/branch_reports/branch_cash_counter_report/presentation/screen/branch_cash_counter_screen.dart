@@ -1,3 +1,5 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
+import '../../../accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -155,18 +157,8 @@ class _BranchCashCounterReportScreenState
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8FC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F8FC),
-        elevation:        0,
-        surfaceTintColor: Colors.transparent,
-        title: const Text(
-          'Cash Counter Report',
-          style: TextStyle(
-            fontSize:   22,
-            fontWeight: FontWeight.w700,
-            color:      Color(0xFF1A1D23),
-          ),
-        ),
+      appBar: ReportAppBar(
+        title: 'Cash Counter Report',
         actions: [
           ReportFilterButton(range: (state.fromDate, state.toDate), onPressed: _openFilters),
           ReportExportButton(
@@ -195,7 +187,6 @@ class _BranchCashCounterReportScreenState
             },
             child: const Text('Today'),
           ),
-          const SizedBox(width: 4),
         ],
       ),
       body: Column(
@@ -236,33 +227,53 @@ class _CounterBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-      children: [
+    final days = summary.days;
+    DashboardStatCard card(String title, double value) => DashboardStatCard(
+        title: title, value: fmtAmt(value), color: reportInk);
 
-        ReportTableCard(
-          section: ReportSection(
-            name: 'Daily',
-            title: 'Daily Breakdown — ${summary.days.length} days',
-            columns: const [
-              'Date', 'Cash Sale', 'Card Sale', 'Credit Sale', 'Installment',
-              'Cash In', 'Cash Out', 'Total Sale', 'Total Amount',
-            ],
-            rows: [
-              for (final d in summary.days)
-                [
-                  dayFmt.format(d.date),
-                  fmtAmt(d.cashSale),
-                  fmtAmt(d.cardSale),
-                  fmtAmt(d.creditSale),
-                  fmtAmt(d.installment),
-                  fmtAmt(d.cashIn),
-                  fmtAmt(d.cashOut),
-                  fmtAmt(d.totalSale),
-                  fmtAmt(d.totalAmount),
-                ],
-            ],
-            textCols: const {0},
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ReportKpiBar([
+          card('Total sale', days.fold(0, (s, d) => s + d.totalSale)),
+          card('Total amount', days.fold(0, (s, d) => s + d.totalAmount)),
+          card('Cash in', days.fold(0, (s, d) => s + d.cashIn)),
+          card('Cash out', days.fold(0, (s, d) => s + d.cashOut)),
+        ]),
+        Expanded(
+          child: ReportPanelCard(
+            child: ReportDataTable<BranchCashCounterDay>(
+              minWidth: 1000,
+              items: days,
+              columns: [
+                ReportColumn(
+                    'Date', (d, _) => ReportCell(dayFmt.format(d.date))),
+                ReportColumn(
+                    'Cash sale', (d, _) => ReportCell(fmtAmt(d.cashSale)),
+                    right: true),
+                ReportColumn(
+                    'Card sale', (d, _) => ReportCell(fmtAmt(d.cardSale)),
+                    right: true),
+                ReportColumn(
+                    'Credit sale', (d, _) => ReportCell(fmtAmt(d.creditSale)),
+                    right: true),
+                ReportColumn('Installment',
+                    (d, _) => ReportCell(fmtAmt(d.installment)),
+                    right: true),
+                ReportColumn(
+                    'Cash in', (d, _) => ReportCell(fmtAmt(d.cashIn)),
+                    right: true),
+                ReportColumn(
+                    'Cash out', (d, _) => ReportCell(fmtAmt(d.cashOut)),
+                    right: true),
+                ReportColumn('Total sale',
+                    (d, _) => ReportCell(fmtAmt(d.totalSale), strong: true),
+                    right: true),
+                ReportColumn('Total amount',
+                    (d, _) => ReportCell(fmtAmt(d.totalAmount), strong: true),
+                    right: true),
+              ],
+            ),
           ),
         ),
       ],

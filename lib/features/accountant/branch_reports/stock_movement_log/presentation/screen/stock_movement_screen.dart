@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
@@ -152,18 +153,8 @@ class _StockMovementScreenState extends ConsumerState<StockMovementScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8FC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F8FC),
-        elevation:        0,
-        surfaceTintColor: Colors.transparent,
-        title: const Text(
-          'Stock Movement Log',
-          style: TextStyle(
-            fontSize:   22,
-            fontWeight: FontWeight.w700,
-            color:      Color(0xFF1A1D23),
-          ),
-        ),
+      appBar: ReportAppBar(
+        title: 'Stock Movement Log',
         actions: [
           ReportFilterButton(range: (state.fromDate, state.toDate), 
             onPressed:   _openFilters,
@@ -175,57 +166,24 @@ class _StockMovementScreenState extends ConsumerState<StockMovementScreen> {
           ),
           ReportRefreshButton(onPressed: notifier.load),
           TextButton(onPressed: notifier.setToday, child: const Text('Today')),
-          const SizedBox(width: 4),
         ],
       ),
       body: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= _kWideBreakpoint;
-        final hPad = wide ? 28.0 : 16.0;
+        const hPad = 16.0;
         final rows = state.pageRows;
 
-        return Column(
+        final content = Column(
           children: [
-            Container(
-              color:   Colors.white,
-              padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing:    8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      _StatPill(
-                        label: 'Events',
-                        value: '${state.filteredRows.length}',
-                        color: BranchColor.navy,
-                      ),
-                      _StatPill(
-                        label: 'Stock in',
-                        value: '+${_fmtQty(_sum(state.filteredRows, positive: true))}',
-                        color: AppColor.success,
-                      ),
-                      _StatPill(
-                        label: 'Stock out',
-                        value: '-${_fmtQty(_sum(state.filteredRows, positive: false))}',
-                        color: AppColor.error,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1, color: Color(0xFFEEEEEE)),
             Expanded(
               child: state.isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : rows.isEmpty
                       ? const _EmptyState()
                       : wide
-                          ? _Table(rows: rows, hPad: hPad)
+                          ? _Table(rows: rows)
                           : ListView.separated(
-                              padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 12),
+                              padding: const EdgeInsets.all(hPad),
                               itemCount: rows.length,
                               separatorBuilder: (_, __) =>
                                   const SizedBox(height: 10),
@@ -242,6 +200,31 @@ class _StockMovementScreenState extends ConsumerState<StockMovementScreen> {
                 totalPages:  (state.filteredRows.length /
                         BranchReportPagination.pageSize).ceil(),
               ),
+          ],
+        );
+
+        return Column(
+          children: [
+            ReportKpiBar([
+              DashboardStatCard(
+                title: 'Events',
+                value: '${state.filteredRows.length}',
+                color: reportInk,
+              ),
+              DashboardStatCard(
+                title: 'Stock in',
+                value: '+${_fmtQty(_sum(state.filteredRows, positive: true))}',
+                color: reportInk,
+              ),
+              DashboardStatCard(
+                title: 'Stock out',
+                value: '-${_fmtQty(_sum(state.filteredRows, positive: false))}',
+                color: reportInk,
+              ),
+            ]),
+            Expanded(
+              child: wide ? ReportPanelCard(child: content) : content,
+            ),
           ],
         );
       }),
@@ -285,92 +268,42 @@ Color _qtyColor(double q) =>
 
 class _Table extends StatelessWidget {
   final List<StockMovementRow> rows;
-  final double hPad;
-  const _Table({required this.rows, required this.hPad});
-
-  static const _headers = [
-    ('Date & Time', 3), ('Product', 4), ('Category', 2), ('Event', 2),
-    ('Qty Change', 2), ('Reference', 3), ('Reason', 4), ('Resulting Stock', 2),
-  ];
+  const _Table({required this.rows});
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          color:   BranchColor.header,
-          padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 10),
-          child: Row(
-            children: [
-              for (final h in _headers)
-                Expanded(
-                  flex: h.$2,
-                  child: Text(h.$1,
-                      style: const TextStyle(
-                        fontSize:   12,
-                        fontWeight: FontWeight.w700,
-                        color:      Colors.white,
-                      )),
-                ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.separated(
-            itemCount: rows.length,
-            separatorBuilder: (_, __) =>
-                const Divider(height: 1, color: Color(0xFFEEEEEE)),
-            itemBuilder: (_, i) {
-              final r = rows[i];
-              final e = r.entry;
-              return Container(
-                color:   i.isEven ? Colors.white : const Color(0xFFFAFAFB),
-                padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 10),
-                child: Row(
-                  children: [
-                    _cell(3, _rowDateFmt.format(e.dateTime)),
-                    _cell(4, e.productName, bold: true),
-                    _cell(2, r.categoryName),
-                    Expanded(
-                      flex: 2,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: _TypeBadge(type: e.type),
-                      ),
-                    ),
-                    _cell(2, _fmtSigned(e.qtyChange),
-                        bold: true, color: _qtyColor(e.qtyChange)),
-                    _cell(3, e.referenceNo.isEmpty ? '—' : e.referenceNo),
-                    _cell(4, e.reason.isEmpty ? '—' : e.reason),
-                    _cell(2, r.resultingStock == null
-                        ? '—'
-                        : _fmtQty(r.resultingStock!), bold: true),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _cell(int flex, String text, {bool bold = false, Color? color}) =>
-      Expanded(
-        flex: flex,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: Text(
-            text,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize:   12,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-              color:      color ?? const Color(0xFF1A1D23),
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => ReportDataTable<StockMovementRow>(
+        minWidth: 960,
+        items: rows,
+        columns: [
+          ReportColumn('Product',
+              (r, _) => ReportTitleCell(r.entry.productName, r.categoryName),
+              flex: 5),
+          ReportColumn(
+              'Date & time',
+              (r, _) => ReportCell(_rowDateFmt.format(r.entry.dateTime),
+                  muted: true),
+              flex: 4),
+          ReportColumn('Event', (r, _) => ReportCell(r.entry.type.label)),
+          ReportColumn('Reference',
+              (r, _) => ReportCell(r.entry.referenceNo, muted: true)),
+          ReportColumn(
+              'Reason', (r, _) => ReportCell(r.entry.reason, muted: true),
+              flex: 4),
+          ReportColumn(
+              'Qty change',
+              (r, _) => ReportCell(_fmtSigned(r.entry.qtyChange),
+                  strong: true,
+                  color: r.entry.qtyChange < 0 ? kpiRed : null),
+              flex: 2,
+              right: true),
+          ReportColumn(
+              'Stock after',
+              (r, _) => ReportCell(r.resultingStock == null
+                  ? ''
+                  : _fmtQty(r.resultingStock!)),
+              flex: 2,
+              right: true),
+        ],
       );
 }
 
@@ -533,21 +466,6 @@ class _DateButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       ReportDateField(label: label, value: value, onTap: onTap);
-}
-
-class _StatPill extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color  color;
-  const _StatPill({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) =>
-      DashboardStatCard(title: label, value: value, color: color, compact: true);
 }
 
 class _EmptyState extends StatelessWidget {

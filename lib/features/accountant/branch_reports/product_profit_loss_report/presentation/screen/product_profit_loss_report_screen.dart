@@ -1,3 +1,5 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
+import 'package:jan_ghani_final/features/accountant/branch_reports/graph_reports/presentation/widget/report_widgets.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
@@ -176,103 +178,46 @@ class _ProductProfitLossReportScreenState
     final body = Column(
       children: [
         _SummaryRow(items: state.exportItems, isSelection: selCount > 0),
-        const Divider(height: 1, color: _kBorder),
         Expanded(
           child: state.isLoading
               ? const Center(child: CircularProgressIndicator())
               : state.filtered.isEmpty
                   ? const _EmptyState()
                   : desktop
-                      ? _Table(state: state, notifier: notifier)
+                      ? ReportPanelCard(
+                          child: _Table(state: state, notifier: notifier))
                       : _CardList(state: state, notifier: notifier),
         ),
       ],
     );
 
-    if (desktop) {
-      return Scaffold(
-        backgroundColor: _kBg,
-        body: Column(
-          children: [
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
-              child: Row(
-                children: [
-                  if (widget.showBack) ...[
-                    IconButton(
-                      onPressed: () => Navigator.maybePop(context),
-                      icon: const Icon(Icons.arrow_back_rounded, color: _kInk),
-                      style: IconButton.styleFrom(
-                        backgroundColor: _kBg,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                  ],
-                  const Expanded(child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Product Profit & Loss',
-                          style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: _kInk)),
-                      SizedBox(height: 2),
-                      Text('Stock, sales, returns and profit per product',
-                          style: TextStyle(
-                              fontSize: 13, color: AppColor.textHint)),
-                    ],
-                  )),
-                  
-                  if (selCount > 0) ...[
-                    TextButton(
-                      onPressed: notifier.clearSelection,
-                      child: const Text('Clear selection'),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  ReportFilterButton(
-                    onPressed:   _openFilters,
-                    activeCount: (state.searchQuery.isNotEmpty ? 1 : 0) +
-                        (state.categoryFilter != null ? 1 : 0),
-                  ),
-                  _exportButton(state, label: exportLabel, filled: true),
-                  ReportRefreshButton(onPressed: notifier.load),
-                ],
-              ),
-            ),
-            const Divider(height: 1, color: _kBorder),
-            Expanded(child: body),
-          ],
-        ),
-      );
-    }
+    final filterCount = (state.searchQuery.isNotEmpty ? 1 : 0) +
+        (state.categoryFilter != null ? 1 : 0);
 
     return Scaffold(
-      backgroundColor: _kBg,
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F8FC),
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        title: const Text('Product Profit & Loss',
-            style: TextStyle(
-                fontSize: 22, fontWeight: FontWeight.w700, color: _kInk)),
+      backgroundColor: reportBackground,
+      appBar: ReportAppBar(
+        title: 'Product Profit & Loss',
+        showBack: !desktop || widget.showBack,
         actions: [
+          if (desktop && selCount > 0)
+            TextButton(
+              onPressed: notifier.clearSelection,
+              child: const Text('Clear selection'),
+            ),
           ReportFilterButton(
             onPressed:   _openFilters,
-            activeCount: (state.searchQuery.isNotEmpty ? 1 : 0) +
-                (state.categoryFilter != null ? 1 : 0),
+            activeCount: filterCount,
           ),
-          Badge(
-            isLabelVisible: selCount > 0,
-            label: Text('$selCount'),
-            child: _exportButton(state, label: exportLabel),
-          ),
+          if (desktop)
+            _exportButton(state, label: exportLabel, filled: true)
+          else
+            Badge(
+              isLabelVisible: selCount > 0,
+              label: Text('$selCount'),
+              child: _exportButton(state, label: exportLabel),
+            ),
           ReportRefreshButton(onPressed: notifier.load),
-          const SizedBox(width: 4),
         ],
       ),
       body: body,
@@ -518,57 +463,29 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = ProductProfitLossSummary.from(items);
-    final cards = [
-      _StatCard(
-          label: isSelection ? 'Selected' : 'Products',
+    return ReportKpiBar([
+      DashboardStatCard(
+          title: isSelection ? 'Selected' : 'Products',
           value: '${s.products}',
-          color: BranchColor.navy),
-      _StatCard(label: 'Inventory Stock', value: _fmtQty(s.inventoryStock), color: _kPurple),
-      _StatCard(label: 'Sold Qty', value: _fmtQty(s.soldQty), color: _kBlue),
-      _StatCard(label: 'Return Qty', value: _fmtQty(s.returnQty), color: AppColor.warningDark),
-      _StatCard(
-          label: s.netProfit >= 0 ? 'Net Profit' : 'Net Loss',
+          color: reportInk),
+      DashboardStatCard(
+          title: 'Inventory stock',
+          value: _fmtQty(s.inventoryStock),
+          color: reportInk),
+      DashboardStatCard(
+          title: 'Sold quantity',
+          value: _fmtQty(s.soldQty),
+          color: reportInk),
+      DashboardStatCard(
+          title: 'Return quantity',
+          value: _fmtQty(s.returnQty),
+          color: reportInk),
+      DashboardStatCard(
+          title: s.netProfit >= 0 ? 'Net profit' : 'Net loss',
           value: _fmtAmt(s.netProfit),
-          color: _pnlColor(s.netProfit)),
-    ];
-
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: LayoutBuilder(builder: (context, c) {
-        if (c.maxWidth >= 700) {
-          return Row(children: [
-            for (var i = 0; i < cards.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(child: cards[i]),
-            ],
-          ]);
-        }
-        return SizedBox(
-          height: 92,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final w in cards) ...[
-                SizedBox(width: 130, child: w),
-                const SizedBox(width: 8),
-              ],
-            ],
-          ),
-        );
-      }),
-    );
+          color: s.netProfit >= 0 ? kpiGreen : kpiRed),
+    ]);
   }
-}
-
-class _StatCard extends StatelessWidget {
-  final String label, value;
-  final Color color;
-  const _StatCard({required this.label, required this.value, required this.color});
-
-  @override
-  Widget build(BuildContext context) =>
-      DashboardStatCard(title: label, value: value, color: color, compact: true);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -581,157 +498,65 @@ class _Table extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = state.filtered;
-    return Column(
-      children: [
-        Container(
-          color: BranchColor.header,
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 6),
-          child: Row(children: [
-            SizedBox(
-              width: 40,
-              child: Checkbox(
-                value: state.allFilteredSelected,
-                onChanged: (_) => notifier.toggleSelectAll(),
-                activeColor: BranchColor.accent,
-                side: const BorderSide(color: BranchColor.onHeader, width: 2),
-              ),
-            ),
-            const _TH('#', flex: 1),
-            const _TH('Product', flex: 4),
-            if (state.categories.isNotEmpty) const _TH('Category', flex: 2),
-            const _TH('Sale Price', flex: 2, right: true),
-            const _TH('Purchase Price', flex: 2, right: true),
-            const _TH('Inventory Stock', flex: 2, center: true),
-            const _TH('Sold Qty', flex: 2, center: true),
-            const _TH('Return Qty', flex: 2, center: true),
-            const _TH('Net Sold', flex: 2, center: true),
-            const _TH('Profit / Loss', flex: 3, right: true),
-          ]),
-        ),
-        const Divider(height: 1, color: _kBorder),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
-            itemCount: items.length,
-            separatorBuilder: (_, __) =>
-                const Divider(height: 1, color: Color(0xFFF0F0F0)),
-            itemBuilder: (_, i) => _Row(
-              index: i + 1,
-              item: items[i],
-              showCategory: state.categories.isNotEmpty,
-              selected: state.selectedIds.contains(items[i].productId),
-              onToggle: () => notifier.toggleSelect(items[i].productId),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
+    bool selected(ProductProfitLossModel p) =>
+        state.selectedIds.contains(p.productId);
 
-class _TH extends StatelessWidget {
-  final String label;
-  final int flex;
-  final bool right, center;
-  const _TH(this.label, {this.flex = 1, this.right = false, this.center = false});
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-        flex: flex,
-        child: Text(
-          label,
-          textAlign: right
-              ? TextAlign.right
-              : center
-                  ? TextAlign.center
-                  : TextAlign.left,
-          style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: BranchColor.onHeader,
-              letterSpacing: 0.3),
-        ),
-      );
-}
-
-class _Row extends StatelessWidget {
-  final int index;
-  final ProductProfitLossModel item;
-  final bool showCategory;
-  final bool selected;
-  final VoidCallback onToggle;
-  const _Row({
-    required this.index,
-    required this.item,
-    required this.showCategory,
-    required this.selected,
-    required this.onToggle,
-  });
-
-  Widget _cell(int flex, String text,
-          {TextAlign align = TextAlign.left,
-          Color color = AppColor.textSecondary,
-          FontWeight weight = FontWeight.w500,
-          double size = 12}) =>
-      Expanded(
-        flex: flex,
-        child: Text(text,
-            textAlign: align,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: size, fontWeight: weight, color: color)),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onToggle,
-      child: Container(
-        color: selected ? BranchColor.navy.withOpacity(0.05) : Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(children: [
-          SizedBox(
-            width: 40,
+    return ReportDataTable<ProductProfitLossModel>(
+      minWidth: 1000,
+      items: state.filtered,
+      onTap: (p) => notifier.toggleSelect(p.productId),
+      isSelected: selected,
+      columns: [
+        ReportColumn(
+          '',
+          (p, _) => SizedBox(
+            height: 20,
             child: Checkbox(
-              value: selected,
-              onChanged: (_) => onToggle(),
+              value: selected(p),
+              onChanged: (_) => notifier.toggleSelect(p.productId),
               activeColor: BranchColor.navy,
             ),
           ),
-          _cell(1, '$index', color: AppColor.textHint),
-          _cell(4, item.productName,
-              color: _kInk, weight: FontWeight.w600, size: 13),
-          if (showCategory) _cell(2, item.categoryName, size: 11),
-          _cell(2, _fmtAmt(item.salePrice),
-              align: TextAlign.right, color: BranchColor.navy, weight: FontWeight.w600),
-          _cell(2, _fmtAmt(item.purchasePrice),
-              align: TextAlign.right, color: _kPurple, weight: FontWeight.w600),
-          _cell(2, _fmtQty(item.inventoryStock),
-              align: TextAlign.center,
-              color: item.inventoryStock <= 0 ? AppColor.error : _kInk,
-              weight: FontWeight.w700),
-          _cell(2, _fmtQty(item.soldQty),
-              align: TextAlign.center, color: _kBlue, weight: FontWeight.w700),
-          _cell(2, _fmtQty(item.returnQty),
-              align: TextAlign.center,
-              color: item.returnQty > 0 ? AppColor.warningDark : AppColor.textHint,
-              weight: FontWeight.w700),
-          _cell(2, _fmtQty(item.netSoldQty),
-              align: TextAlign.center, color: _kInk, weight: FontWeight.w700),
-          Expanded(
-            flex: 3,
-            child: Text(
-              _fmtAmt(item.netProfit),
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: _pnlColor(item.netProfit)),
+          flex: 1,
+          header: SizedBox(
+            height: 18,
+            child: Checkbox(
+              value: state.allFilteredSelected,
+              onChanged: (_) => notifier.toggleSelectAll(),
+              activeColor: BranchColor.accent,
+              side: const BorderSide(color: BranchColor.onHeader, width: 2),
             ),
           ),
-        ]),
-      ),
+        ),
+        ReportColumn(
+            'Product',
+            (p, _) => ReportTitleCell(p.productName,
+                state.categories.isNotEmpty ? p.categoryName : ''),
+            flex: 6),
+        ReportColumn('Sale price', (p, _) => ReportCell(_fmtAmt(p.salePrice)),
+            right: true),
+        ReportColumn('Purchase price',
+            (p, _) => ReportCell(_fmtAmt(p.purchasePrice), muted: true),
+            right: true),
+        ReportColumn(
+            'Stock',
+            (p, _) => ReportCell(_fmtQty(p.inventoryStock),
+                color: p.inventoryStock <= 0 ? kpiRed : null),
+            flex: 2,
+            right: true),
+        ReportColumn('Sold', (p, _) => ReportCell(_fmtQty(p.soldQty)),
+            flex: 2, right: true),
+        ReportColumn('Returned',
+            (p, _) => ReportCell(_fmtQty(p.returnQty), muted: true),
+            flex: 2, right: true),
+        ReportColumn('Net sold', (p, _) => ReportCell(_fmtQty(p.netSoldQty)),
+            flex: 2, right: true),
+        ReportColumn(
+            'Profit / loss',
+            (p, _) => ReportCell(_fmtAmt(p.netProfit),
+                strong: true, color: p.netProfit < 0 ? kpiRed : null),
+            right: true),
+      ],
     );
   }
 }

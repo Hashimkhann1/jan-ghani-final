@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import '../../../common/action/report_action_style.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
@@ -238,45 +239,11 @@ class _DesktopLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          color:   Colors.white,
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_rounded,
-                    color: Color(0xFF1A1D23)),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF7F8FC),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(width: 16),
-              const Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize:       MainAxisSize.min,
-                children: [
-                  Text(
-                    'Discount Wise Sale Report',
-                    style: TextStyle(
-                      fontSize:   22,
-                      fontWeight: FontWeight.w700,
-                      color:      Color(0xFF1A1D23),
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Jis product per discount laga uski detail',
-                    style: TextStyle(fontSize: 13, color: AppColor.textHint),
-                  ),
-                ],
-              )),
-              
+        ReportAppBar(
+          title: 'Discount Wise Sale Report',
+          actions: [
               ReportFilterButton(range: (state.fromDate, state.toDate), 
                 onPressed:   onFilters,
                 activeCount: activeFilterCount,
@@ -308,107 +275,80 @@ class _DesktopLayout extends StatelessWidget {
                 },
               ),
               ReportRefreshButton(onPressed: notifier.load),
-            ],
-          ),
+          ],
         ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-        Container(
-          color:   Colors.white,
-          padding: const EdgeInsets.fromLTRB(28, 12, 28, 16),
-          child: Row(
-            children: [
-              _SummaryCard(
-                label: 'Discounted Products',
-                value: '${summary.totalProducts}',
-                icon:  'ic_total_products',
-                color: BranchColor.navy,
-              ),
-              const SizedBox(width: 12),
-              _SummaryCard(
-                label: 'Total Discount',
-                value: fmtAmt(summary.totalDiscountAmount),
-                icon:  'ic_purchase_price',
-                color: AppColor.error,
-              ),
-              const SizedBox(width: 12),
-              _SummaryCard(
-                label: 'Total Qty',
-                value: fmtQty(summary.totalQuantity),
-                icon:  'ic_total_quantity',
-                color: AppColor.warning,
-              ),
-              const SizedBox(width: 12),
-              _SummaryCard(
-                label: 'Affected Invoices',
-                value: '${summary.totalInvoices}',
-                icon:  'ic_total_sale',
-                color: AppColor.success,
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
+        ReportKpiBar([
+          DashboardStatCard(
+              title: 'Discounted products',
+              value: '${summary.totalProducts}',
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Total discount',
+              value: fmtAmt(summary.totalDiscountAmount),
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Total quantity',
+              value: fmtQty(summary.totalQuantity),
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Affected invoices',
+              value: '${summary.totalInvoices}',
+              color: reportInk),
+        ]),
         Expanded(
-          child: state.isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : state.products.isEmpty
-              ? const _EmptyState()
-              : RefreshIndicator(
-            onRefresh: notifier.load,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFEEEEEE)),
-                ),
-                child: DataTable(
-                  headingRowColor:
-                  WidgetStateProperty.all(BranchColor.header),
-                  headingTextStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: BranchColor.onHeader),
-                  columns: const [
-                    DataColumn(label: Text('Product')),
-                    DataColumn(label: Text('SKU')),
-                    DataColumn(label: Text('Qty'), numeric: true),
-                    DataColumn(label: Text('Invoices'), numeric: true),
-                    DataColumn(label: Text('Avg Disc %'), numeric: true),
-                    DataColumn(label: Text('Total Discount'), numeric: true),
-                    DataColumn(label: Text('Net Sale'), numeric: true),
-                  ],
-                  rows: state.pagedProducts.map((p) {
-                    return DataRow(cells: [
-                      DataCell(Text(p.productName,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600))),
-                      DataCell(Text(p.sku ?? '—')),
-                      DataCell(Text(fmtQty(p.totalQuantity))),
-                      DataCell(Text('${p.invoiceCount}')),
-                      DataCell(Text('${p.avgDiscountPercent.toStringAsFixed(1)}%')),
-                      DataCell(Text(
-                        fmtAmt(p.totalDiscount),
-                        style: const TextStyle(
-                            color: AppColor.error,
-                            fontWeight: FontWeight.w700),
-                      )),
-                      DataCell(Text(fmtAmt(p.totalSaleAmount))),
-                    ]);
-                  }).toList(),
-                ),
+          child: ReportPanelCard(
+            child: Column(children: [
+              Expanded(
+                child: state.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : state.products.isEmpty
+                        ? const _EmptyState()
+                        : ReportDataTable<DiscountReportProduct>(
+                            items: state.pagedProducts,
+                            columns: [
+                              ReportColumn(
+                                  'Product',
+                                  (p, _) => ReportTitleCell(
+                                      p.productName, p.sku ?? ''),
+                                  flex: 6),
+                              ReportColumn(
+                                  'Quantity',
+                                  (p, _) =>
+                                      ReportCell(fmtQty(p.totalQuantity)),
+                                  flex: 2, right: true),
+                              ReportColumn('Invoices',
+                                  (p, _) => ReportCell('${p.invoiceCount}'),
+                                  flex: 2, right: true),
+                              ReportColumn(
+                                  'Avg discount',
+                                  (p, _) => ReportCell(
+                                      '${p.avgDiscountPercent.toStringAsFixed(1)}%',
+                                      muted: true),
+                                  flex: 2, right: true),
+                              ReportColumn(
+                                  'Total discount',
+                                  (p, _) => ReportCell(
+                                      fmtAmt(p.totalDiscount),
+                                      strong: true),
+                                  right: true),
+                              ReportColumn(
+                                  'Net sale',
+                                  (p, _) =>
+                                      ReportCell(fmtAmt(p.totalSaleAmount)),
+                                  right: true),
+                            ],
+                          ),
               ),
-            ),
+              if (!state.isLoading && state.products.isNotEmpty)
+                BranchReportPaginationControls(
+                  page:        state.pagination.page,
+                  hasNextPage: state.hasNextPage,
+                  onNext:      notifier.nextPage,
+                  onPrevious:  notifier.previousPage,
+                ),
+            ]),
           ),
         ),
-        if (!state.isLoading && state.products.isNotEmpty)
-          BranchReportPaginationControls(
-            page:        state.pagination.page,
-            hasNextPage: state.hasNextPage,
-            onNext:      notifier.nextPage,
-            onPrevious:  notifier.previousPage,
-          ),
       ],
     );
   }

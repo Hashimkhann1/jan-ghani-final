@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
@@ -169,18 +170,8 @@ class _CategorySaleReportScreenState extends ConsumerState<CategorySaleReportScr
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8FC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F8FC),
-        elevation:        0,
-        surfaceTintColor: Colors.transparent,
-        title: const Text(
-          'Category Sale Report',
-          style: TextStyle(
-            fontSize:   22,
-            fontWeight: FontWeight.w700,
-            color:      Color(0xFF1A1D23),
-          ),
-        ),
+      appBar: ReportAppBar(
+        title: 'Category Sale Report',
         actions: [
           ReportFilterButton(range: (state.fromDate, state.toDate), 
             onPressed:   _openFilters,
@@ -215,104 +206,83 @@ class _CategorySaleReportScreenState extends ConsumerState<CategorySaleReportScr
             },
             child: const Text('Today'),
           ),
-          const SizedBox(width: 4),
         ],
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          return Column(
-            children: [
-
-              // ── Summary Cards ─────────────────────────────────
-              Container(
-                width:   double.infinity,
-                color:   Colors.white,
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1200),
-                    child: Row(children: [
-                      _SummaryTile(
-                        label: 'Categories',
-                        value: '${summary.totalCategories}',
-                        icon:  'ic_top_products',
-                        color: BranchColor.navy,
-                      ),
-                      _divider(),
-                      _SummaryTile(
-                        label: 'Total Sale',
-                        value: _fmtAmt(summary.totalSales),
-                        icon:  'ic_cash_sale',
-                        color: AppColor.success,
-                      ),
-                      _divider(),
-                      _SummaryTile(
-                        label: 'Profit',
-                        value: _fmtAmt(summary.totalProfit),
-                        icon:  'ic_sale_price_trend',
-                        color: AppColor.warning,
-                      ),
-                      _divider(),
-                      _SummaryTile(
-                        label: 'Qty',
-                        value: _fmtQty(summary.totalQuantity),
-                        icon:  'ic_total_quantity',
-                        color: const Color(0xFF6366F1),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
-
-              Container(height: 1, color: const Color(0xFFE5E7EB)),
-              const SizedBox(height: 8),
-
-              // ── List ──────────────────────────────────────────
-              Expanded(
-                child: state.isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : state.visibleReports.isEmpty
-                    ? const _EmptyState()
-                    : Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1200),
-                    child: RefreshIndicator(
-                      onRefresh: notifier.load,
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                        children: [
-                          ReportTableCard(
-                            section: _section(
-                                state.visibleReports, _fmtAmt, _fmtQty),
-                            onRowTap: (i) => _openCategory(
-                              context,
-                              report:   state.visibleReports[i],
-                              branchId: widget.branchId,
-                              fromDate: state.fromDate,
-                              toDate:   state.toDate,
-                              fmtAmt:   _fmtAmt,
-                              fmtQty:   _fmtQty,
-                            ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ReportKpiBar([
+            DashboardStatCard(
+                title: 'Categories',
+                value: '${summary.totalCategories}',
+                color: reportInk),
+            DashboardStatCard(
+                title: 'Total sale',
+                value: _fmtAmt(summary.totalSales),
+                color: reportInk),
+            DashboardStatCard(
+                title: 'Profit',
+                value: _fmtAmt(summary.totalProfit),
+                color: summary.totalProfit >= 0 ? kpiGreen : kpiRed),
+            DashboardStatCard(
+                title: 'Quantity',
+                value: _fmtQty(summary.totalQuantity),
+                color: reportInk),
+          ]),
+          Expanded(
+            child: ReportPanelCard(
+              child: state.isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : state.visibleReports.isEmpty
+                      ? const _EmptyState()
+                      : ReportDataTable<CategorySaleReport>(
+                          items: state.visibleReports,
+                          onTap: (r) => _openCategory(
+                            context,
+                            report:   r,
+                            branchId: widget.branchId,
+                            fromDate: state.fromDate,
+                            toDate:   state.toDate,
+                            fmtAmt:   _fmtAmt,
+                            fmtQty:   _fmtQty,
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+                          columns: [
+                            ReportColumn('Category',
+                                (r, _) => ReportCell(r.categoryName),
+                                flex: 6),
+                            ReportColumn('Invoices',
+                                (r, _) => ReportCell('${r.invoiceCount}'),
+                                flex: 2, right: true),
+                            ReportColumn(
+                                'Quantity',
+                                (r, _) =>
+                                    ReportCell(_fmtQty(r.totalQuantity)),
+                                flex: 2, right: true),
+                            ReportColumn(
+                                'Sales',
+                                (r, _) => ReportCell(_fmtAmt(r.totalSales),
+                                    strong: true),
+                                right: true),
+                            ReportColumn(
+                                'Profit',
+                                (r, _) => ReportCell(_fmtAmt(r.totalProfit),
+                                    color:
+                                        r.totalProfit < 0 ? kpiRed : null),
+                                right: true),
+                            ReportColumn(
+                                'Margin',
+                                (r, _) => ReportCell(
+                                    '${(r.totalSales > 0 ? r.totalProfit / r.totalSales * 100 : 0).toStringAsFixed(1)}%',
+                                    muted: true),
+                                flex: 2, right: true),
+                          ],
+                        ),
+            ),
+          ),
+        ],
       ),
     );
   }
-
-  Widget _divider() => Container(
-    width:  1,
-    height: 36,
-    color:  const Color(0xFFE5E7EB),
-    margin: const EdgeInsets.symmetric(horizontal: 6),
-  );
 }
 
 
@@ -334,24 +304,6 @@ class _DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       ReportDateField(label: label, value: controller.text, onTap: onTap);
-}
-
-class _SummaryTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final String icon;
-  final Color  color;
-
-  const _SummaryTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) =>
-      Expanded(child: DashboardStatCard(showIcon: MediaQuery.sizeOf(context).width >= 500, title: label, value: value, color: color, iconAsset: icon));
 }
 
 class _EmptyState extends StatelessWidget {
@@ -378,32 +330,6 @@ class _EmptyState extends StatelessWidget {
     ),
   );
 }
-
-ReportSection _section(
-  List<CategorySaleReport> reports,
-  String Function(double) fmtAmt,
-  String Function(double) fmtQty,
-) =>
-    ReportSection(
-      name: 'Categories',
-      title: 'Category Wise Sale — ${reports.length} categories',
-      columns: const [
-        '#', 'Category', 'Invoices', 'Qty', 'Sales', 'Profit', 'Margin',
-      ],
-      rows: [
-        for (var i = 0; i < reports.length; i++)
-          [
-            '${i + 1}',
-            reports[i].categoryName,
-            '${reports[i].invoiceCount}',
-            fmtQty(reports[i].totalQuantity),
-            fmtAmt(reports[i].totalSales),
-            fmtAmt(reports[i].totalProfit),
-            '${(reports[i].totalSales > 0 ? reports[i].totalProfit / reports[i].totalSales * 100 : 0).toStringAsFixed(1)}%',
-          ],
-      ],
-      textCols: const {0, 1},
-    );
 
 void _openCategory(
   BuildContext context, {

@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import '../../../common/action/report_refresh_button.dart';
 import '../../../../authentication/presentation/providers/accoutant_session_provider.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
@@ -216,395 +217,103 @@ class _DesktopLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String money(double v) => 'Rs ${amtFmt.format(v.toInt())}';
+    final dateFmt = DateFormat('dd MMM yyyy, hh:mm a');
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ── Top bar ──────────────────────────────────────────────────────────
-        Container(
-          color: const Color(0xFFF7F8FC),
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_rounded,
-                    color: Color(0xFF1A1D23)),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF7F8FC),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Branch Transactions',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A1D23),
-                      )),
-                  const SizedBox(height: 2),
-                  Text(state.branchName,
-                      style: const TextStyle(
-                          fontSize: 13,
-                          color: BranchColor.navy,
-                          fontWeight: FontWeight.w500)),
-                ],
-              ),
-              const Spacer(),
-              ReportFilterButton(
-                onPressed: onFilters,
-                activeCount: hasFilter ? 1 : 0,
-              ),
-              ReportExportButton(
-                fileNamePrefix: 'branch_transactions',
-                filled: true,
-                enabled: state.transactions.isNotEmpty,
-                loadSheets: () async => BranchTransactionExportSheets.build(
-                  transactions: await notifier.fetchAllForExport(),
-                  branchName: state.branchName,
-                  startDate: state.startDate,
-                  endDate: state.endDate,
-                ),
-              ),
-              ReportRefreshButton(onPressed: notifier.load),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-        // ── Filters + Summary row ────────────────────────────────────────────
-        Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(28, 14, 28, 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Summary cards
-              _DeskStatCard(
-                label: 'Total Transactions',
-                value: '${state.totalCount}',
-                icon: 'ic_total_sale',
-                color: BranchColor.navy,
-              ),
-              const SizedBox(width: 10),
-              _DeskStatCard(
-                label: 'Total Amount',
-                value: 'Rs ${amtFmt.format(state.totalCashOut.toInt())}',
-                icon: 'ic_net_amount',
-                color: const Color(0xFFF97316),
-              ),
-              const SizedBox(width: 10),
-              _DeskStatCard(
-                label: 'Pending',
-                value: 'Rs ${amtFmt.format(state.pendingAmount.toInt())}',
-                icon: 'ic_net_amount',
-                color: const Color(0xFFEAB308),
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-        // ── Table ────────────────────────────────────────────────────────────
-        Expanded(
-          child: state.isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : state.transactions.isEmpty
-                  ? const _EmptyState()
-                  : _TransactionTable(
-                      items: state.transactions,
-                      branchName: state.branchName,
-                      amtFmt: amtFmt,
-                    ),
-        ),
-        if (!state.isLoading && state.transactions.isNotEmpty)
-          BranchReportPaginationControls(
-            page: state.pagination.page,
-            hasNextPage: state.pagination.hasNextPage,
-            isLoading: state.pagination.isLoadingPage,
-            onNext: notifier.nextPage,
-            onPrevious: notifier.previousPage,
-          ),
-      ],
-    );
-  }
-}
-
-// ── Desktop Stat Card ──────────────────────────────────────────────────────
-class _DeskStatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String icon;
-  final Color color;
-
-  const _DeskStatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) =>
-      DashboardStatCard(title: label, value: value, color: color, iconAsset: icon);
-}
-
-// ── Transaction Table ──────────────────────────────────────────────────────
-class _TransactionTable extends StatelessWidget {
-  final List<BranchTransactionModel> items;
-  final String branchName;
-  final NumberFormat amtFmt;
-
-  const _TransactionTable({
-    required this.items,
-    required this.branchName,
-    required this.amtFmt,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        // Header
-        Container(
-          color: BranchColor.header,
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-          child: Row(children: const [
-            SizedBox(width: 10),
-            _TH(label: '#', flex: 1),
-            _TH(label: 'Branch', flex: 4),
-            _TH(label: 'Assigned By', flex: 4),
-            _TH(label: 'Type', flex: 2, center: true),
-            _TH(label: 'Amount', flex: 3, right: true),
-            _TH(label: 'Date & Time', flex: 4),
-            _TH(label: 'Status', flex: 3, center: true),
-          ]),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-        // Rows
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
-            itemCount: items.length,
-            separatorBuilder: (_, __) =>
-                const Divider(height: 1, color: Color(0xFFF0F0F0)),
-            itemBuilder: (_, i) => _TransactionTableRow(
-              index: i + 1,
-              item: items[i],
-              branchName: branchName,
-              amtFmt: amtFmt,
+        ReportAppBar(
+          title: 'Branch Transactions',
+          subtitle: state.branchName,
+          actions: [
+            ReportFilterButton(
+              onPressed: onFilters,
+              activeCount: hasFilter ? 1 : 0,
             ),
+            ReportExportButton(
+              fileNamePrefix: 'branch_transactions',
+              filled: true,
+              enabled: state.transactions.isNotEmpty,
+              loadSheets: () async => BranchTransactionExportSheets.build(
+                transactions: await notifier.fetchAllForExport(),
+                branchName: state.branchName,
+                startDate: state.startDate,
+                endDate: state.endDate,
+              ),
+            ),
+            ReportRefreshButton(onPressed: notifier.load),
+          ],
+        ),
+        ReportKpiBar([
+          DashboardStatCard(
+              title: 'Transactions',
+              value: '${state.totalCount}',
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Total amount',
+              value: money(state.totalCashOut),
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Pending to receive',
+              value: money(state.pendingAmount),
+              color: reportInk),
+        ]),
+        Expanded(
+          child: ReportPanelCard(
+            child: Column(children: [
+              Expanded(
+                child: state.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : state.transactions.isEmpty
+                        ? const _EmptyState()
+                        : ReportDataTable<BranchTransactionModel>(
+                            items: state.transactions,
+                            columns: [
+                              ReportColumn(
+                                  'Date & time',
+                                  (t, _) => ReportCell(
+                                      dateFmt.format(t.createdAt.toLocal())),
+                                  flex: 4),
+                              ReportColumn(
+                                  'Assigned by',
+                                  (t, _) => ReportCell(t.assignByName),
+                                  flex: 4),
+                              ReportColumn(
+                                  'Type',
+                                  (t, _) => ReportCell(
+                                      t.isCashIn ? 'Cash in' : 'Cash out',
+                                      muted: true),
+                                  flex: 2),
+                              ReportColumn('Note',
+                                  (t, _) => ReportCell(t.note, muted: true),
+                                  flex: 5),
+                              ReportColumn(
+                                  'Amount',
+                                  (t, _) => ReportCell(money(t.payAmount),
+                                      strong: true),
+                                  right: true),
+                              ReportColumn(
+                                  'Status',
+                                  (t, _) => _ReceiveStatus(
+                                      key: ValueKey(t.id), item: t),
+                                  flex: 4,
+                                  right: true),
+                            ],
+                          ),
+              ),
+              if (!state.isLoading && state.transactions.isNotEmpty)
+                BranchReportPaginationControls(
+                  page: state.pagination.page,
+                  hasNextPage: state.pagination.hasNextPage,
+                  isLoading: state.pagination.isLoadingPage,
+                  onNext: notifier.nextPage,
+                  onPrevious: notifier.previousPage,
+                ),
+            ]),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _TH extends StatelessWidget {
-  final String label;
-  final int flex;
-  final bool right;
-  final bool center;
-
-  const _TH({
-    required this.label,
-    this.flex = 1,
-    this.right = false,
-    this.center = false,
-  });
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-        flex: flex,
-        child: Text(
-          label,
-          textAlign: right
-              ? TextAlign.right
-              : center
-                  ? TextAlign.center
-                  : TextAlign.left,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: BranchColor.onHeader,
-            letterSpacing: 0.3,
-          ),
-        ),
-      );
-}
-
-class _TransactionTableRow extends StatelessWidget {
-  final int index;
-  final BranchTransactionModel item;
-  final String branchName;
-  final NumberFormat amtFmt;
-
-  const _TransactionTableRow({
-    required this.index,
-    required this.item,
-    required this.branchName,
-    required this.amtFmt,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dateFmt = DateFormat('dd MMM yyyy  •  hh:mm a');
-    final isCashIn = item.isCashIn;
-    final color = isCashIn ? const Color(0xFF10B981) : const Color(0xFFF97316);
-    final typeLabel = isCashIn ? 'Cash In' : 'Cash Out';
-
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // #
-          Expanded(
-            flex: 1,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 10),
-              child: Text('$index',
-                  style:
-                      const TextStyle(fontSize: 12, color: AppColor.textHint)),
-            ),
-          ),
-
-          // Branch
-          Expanded(
-            flex: 4,
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: AppIcon(
-                    isCashIn ? 'ic_cash_in' : 'ic_cash_out',
-                    color: color,
-                    size: 15,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    branchName,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1A1D23),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Assigned By
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.assignByName.isNotEmpty ? item.assignByName : '—',
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColor.textSecondary),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (item.note.isNotEmpty)
-                  Tooltip(
-                    message: item.note,
-                    child: Text(
-                      item.note,
-                      style: const TextStyle(
-                          fontSize: 11, color: AppColor.textHint),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          // Type badge
-          Expanded(
-            flex: 2,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: color.withOpacity(0.3)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration:
-                          BoxDecoration(color: color, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(typeLabel,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: color,
-                        )),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Amount
-          Expanded(
-            flex: 3,
-            child: Text(
-              'Rs ${amtFmt.format(item.payAmount.toInt())}',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-          ),
-
-          // Date & Time
-          Expanded(
-            flex: 4,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 16),
-              child: Text(
-                dateFmt.format(item.createdAt.toLocal()),
-                style: const TextStyle(fontSize: 11, color: AppColor.textHint),
-              ),
-            ),
-          ),
-
-          // Status — Pending ho to Receive button
-          Expanded(
-            flex: 3,
-            child: Center(child: _ReceiveStatus(item: item)),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -983,7 +692,7 @@ class _TransactionCard extends StatelessWidget {
 class _ReceiveStatus extends ConsumerStatefulWidget {
   final BranchTransactionModel item;
 
-  const _ReceiveStatus({required this.item});
+  const _ReceiveStatus({super.key, required this.item});
 
   @override
   ConsumerState<_ReceiveStatus> createState() => _ReceiveStatusState();

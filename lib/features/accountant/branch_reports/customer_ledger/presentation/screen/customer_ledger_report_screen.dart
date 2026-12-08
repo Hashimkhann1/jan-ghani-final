@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -9,7 +10,6 @@ import '../../../common/pagination/branch_report_infinite_scroll.dart';
 import '../provider/customer_ledger_report_provider.dart';
 import '../../../common/filter/report_filter_dialog.dart';
 import '../../../graph_reports/presentation/widget/report_widgets.dart';
-import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class CustomerLedgerReportScreen extends ConsumerStatefulWidget {
   const CustomerLedgerReportScreen({super.key, required this.branchId});
@@ -86,7 +86,7 @@ class _CustomerLedgerReportScreenState
     final state = ref.watch(p);
     final n = ref.read(p.notifier);
     final wide = MediaQuery.of(context).size.width >= 800;
-    final pad = wide ? 24.0 : 16.0;
+    const pad = 16.0;
     final hasFilter = state.startDate != null || state.endDate != null;
 
     ref.listen<CustomerLedgerReportState>(p, (_, next) {
@@ -100,138 +100,82 @@ class _CustomerLedgerReportScreenState
       }
     });
 
-    final searchField = TextField(
+    final searchField = ReportSearchField(
       controller: _searchCtrl,
-      onSubmitted: n.setSearch,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        isDense: true,
-        hintText: 'Search customer…',
-        filled: true,
-        fillColor: Colors.white,
-        prefixIcon: const Icon(Icons.search_rounded, size: 18),
-        suffixIcon: state.search.isEmpty
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.close_rounded, size: 16),
-                onPressed: () {
-                  _searchCtrl.clear();
-                  n.setSearch('');
-                },
-              ),
-        border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide.none),
-      ),
+      onChanged: n.setSearch,
+      submitOnly: true,
+      hint: 'Search customer, press Enter',
+      width: wide ? 280 : double.infinity,
+    );
+
+    final list = BranchReportInfiniteScroll(
+      hasMore: state.pagination.hasNextPage,
+      isLoading: state.pagination.isLoadingPage,
+      onLoadMore: n.nextPage,
+      child: state.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : state.entries.isEmpty
+              ? const Center(
+                  child: Text('No ledger entries found',
+                      style: TextStyle(color: AppColor.textHint)))
+              : wide
+                  ? _LedgerTable(
+                      entries: state.entries,
+                      rs: _rs,
+                      dateFmt: _dateTimeFmt,
+                      loadingMore: state.pagination.isLoadingPage,
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(pad, 8, pad, 24),
+                      itemCount: state.entries.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (_, i) => _LedgerCard(
+                        e: state.entries[i],
+                        rs: _rs,
+                        dateFmt: _dateTimeFmt,
+                      ),
+                    ),
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FC),
+      backgroundColor: reportBackground,
+      appBar: ReportAppBar(
+        title: 'Customer Ledger',
+        actions: [
+          ReportFilterButton(
+            activeCount: hasFilter ? 1 : 0,
+            onPressed: () => _openFilters(state),
+          ),
+          ReportRefreshButton(onPressed: n.load),
+        ],
+      ),
       body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Header + filters ──────────────────────────────
-          Container(
-            color: const Color(0xFFF7F8FC),
-            padding: EdgeInsets.fromLTRB(pad, 16, pad, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Customer Ledger',
-                            style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF1A1D23))),
-                        SizedBox(height: 2),
-                        Text('Customer payments and balance entries',
-                            style: TextStyle(
-                                fontSize: 12, color: AppColor.textHint)),
-                      ],
-                    ),
-                  ),
-                  ReportFilterButton(
-                    activeCount: hasFilter ? 1 : 0,
-                    onPressed: () => _openFilters(state),
-                  ),
-                  ReportRefreshButton(onPressed: n.load),
-                ]),
-                const SizedBox(height: 14),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: searchField,
-                ),
-              ],
+          ReportKpiBar([
+            DashboardStatCard(
+                title: 'Entries',
+                value: '${state.totalCount}',
+                color: reportInk),
+            DashboardStatCard(
+                title: 'Total paid',
+                value: _rs(state.totalPaid),
+                color: reportInk),
+          ]),
+          if (!wide)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(pad, 12, pad, 0),
+              child: searchField,
             ),
-          ),
-          const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-          // ── Summary cards ─────────────────────────────────
-          Padding(
-            padding: EdgeInsets.fromLTRB(pad, 14, pad, 6),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: DashboardStatCard(
-                      title: 'Total Entries',
-                      value: '${state.totalCount}',
-                      iconAsset: 'ic_total_sale',
-                      color: BranchColor.navy,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DashboardStatCard(
-                      title: 'Total Paid',
-                      value: _rs(state.totalPaid),
-                      iconAsset: 'ic_cash_in',
-                      color: const Color(0xFF10B981),
-                    ),
-                  ),
-                  if (wide) const Expanded(flex: 1, child: SizedBox()),
-                ],
-              ),
-            ),
-          ),
-
-          // ── Table / list ──────────────────────────────────
           Expanded(
-            child: BranchReportInfiniteScroll(
-              hasMore: state.pagination.hasNextPage,
-              isLoading: state.pagination.isLoadingPage,
-              onLoadMore: n.nextPage,
-              child: state.isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : state.entries.isEmpty
-                      ? const Center(
-                          child: Text('No ledger entries found',
-                              style: TextStyle(color: AppColor.textHint)))
-                      : wide
-                          ? _LedgerTable(
-                              entries: state.entries,
-                              rs: _rs,
-                              dateFmt: _dateTimeFmt,
-                              pad: pad,
-                              loadingMore: state.pagination.isLoadingPage,
-                            )
-                          : ListView.separated(
-                              padding: EdgeInsets.fromLTRB(pad, 8, pad, 24),
-                              itemCount: state.entries.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 8),
-                              itemBuilder: (_, i) => _LedgerCard(
-                                e: state.entries[i],
-                                rs: _rs,
-                                dateFmt: _dateTimeFmt,
-                              ),
-                            ),
-            ),
+            child: wide
+                ? ReportPanelCard(
+                    child: Column(children: [
+                      ReportToolbar(trailing: [searchField]),
+                      Expanded(child: list),
+                    ]),
+                  )
+                : list,
           ),
         ],
       ),
@@ -244,141 +188,49 @@ class _LedgerTable extends StatelessWidget {
   final List<CustomerLedgerModel> entries;
   final String Function(double) rs;
   final DateFormat dateFmt;
-  final double pad;
   final bool loadingMore;
 
   const _LedgerTable({
     required this.entries,
     required this.rs,
     required this.dateFmt,
-    required this.pad,
     required this.loadingMore,
   });
 
-  static const _hint = TextStyle(
-      fontSize: 11,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0.4,
-      color: BranchColor.onHeader);
-
-  Widget _cell(int flex, Widget child, {Alignment a = Alignment.centerLeft}) =>
-      Expanded(flex: flex, child: Align(alignment: a, child: child));
-
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(pad, 8, pad, 16),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 8,
-                offset: const Offset(0, 2)),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(children: [
-          Container(
-            color: BranchColor.header,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(children: [
-              _cell(1, const Text('#', style: _hint)),
-              _cell(4, const Text('DATE & TIME', style: _hint)),
-              _cell(5, const Text('CUSTOMER', style: _hint)),
-              _cell(3, const Text('PREVIOUS', style: _hint),
-                  a: Alignment.centerRight),
-              _cell(3, const Text('PAID', style: _hint),
-                  a: Alignment.centerRight),
-              _cell(3, const Text('NEW BALANCE', style: _hint),
-                  a: Alignment.centerRight),
-              _cell(2, const Text('METHOD', style: _hint),
-                  a: Alignment.center),
-              _cell(4, const Text('NOTES', style: _hint)),
-            ]),
-          ),
-          const Divider(height: 1, color: Color(0xFFEEEEEE)),
-          Expanded(
-            child: ListView.separated(
-              itemCount: entries.length + (loadingMore ? 1 : 0),
-              separatorBuilder: (_, __) =>
-                  const Divider(height: 1, color: Color(0xFFF1F2F4)),
-              itemBuilder: (_, i) {
-                if (i >= entries.length) return const BranchReportLoadMoreStrip();
-                final e = entries[i];
-                final owes = e.newAmount > 0;
-                return Container(
-                  color: i.isOdd ? const Color(0xFFFCFCFD) : Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                  child: Row(children: [
-                    _cell(
-                        1,
-                        Text('${i + 1}',
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColor.textHint))),
-                    _cell(
-                        4,
-                        Text(dateFmt.format(e.createdAt.toLocal()),
-                            style: const TextStyle(
-                                fontSize: 12.5, color: Color(0xFF374151)))),
-                    _cell(
-                        5,
-                        Text(e.customerName.isEmpty ? '—' : e.customerName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF1A1D23)))),
-                    _cell(
-                        3,
-                        Text(rs(e.previousAmount),
-                            style: const TextStyle(
-                                fontSize: 13, color: Color(0xFF374151))),
-                        a: Alignment.centerRight),
-                    _cell(
-                        3,
-                        Text(rs(e.payAmount),
-                            style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF10B981))),
-                        a: Alignment.centerRight),
-                    _cell(
-                        3,
-                        Text(rs(e.newAmount),
-                            style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: owes
-                                    ? const Color(0xFFDC2626)
-                                    : const Color(0xFF1A1D23))),
-                        a: Alignment.centerRight),
-                    _cell(2, _MethodChip(e.paymentMethod), a: Alignment.center),
-                    _cell(
-                        4,
-                        Text(
-                            [
-                              if ((e.userFullName ?? '').isNotEmpty)
-                                e.userFullName!,
-                              if ((e.notes ?? '').isNotEmpty) e.notes!,
-                            ].join('  •  '),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColor.textHint))),
-                  ]),
-                );
-              },
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ReportDataTable<CustomerLedgerModel>(
+        minWidth: 900,
+        items: entries,
+        footer: loadingMore ? const BranchReportLoadMoreStrip() : null,
+        columns: [
+          ReportColumn('Customer', (e, _) => ReportCell(e.customerName),
+              flex: 5),
+          ReportColumn(
+              'Date & time',
+              (e, _) => ReportCell(dateFmt.format(e.createdAt.toLocal()),
+                  muted: true),
+              flex: 4),
+          ReportColumn('Previous',
+              (e, _) => ReportCell(rs(e.previousAmount), muted: true),
+              right: true),
+          ReportColumn(
+              'Paid', (e, _) => ReportCell(rs(e.payAmount), strong: true),
+              right: true),
+          ReportColumn('New balance', (e, _) => ReportCell(rs(e.newAmount)),
+              right: true),
+          ReportColumn(
+              'Method', (e, _) => _MethodChip(e.paymentMethod), flex: 2),
+          ReportColumn(
+              'User / notes',
+              (e, _) => ReportCell(
+                  [
+                    if ((e.userFullName ?? '').isNotEmpty) e.userFullName!,
+                    if ((e.notes ?? '').isNotEmpty) e.notes!,
+                  ].join(', '),
+                  muted: true),
+              flex: 4),
+        ],
+      );
 }
 
 class _MethodChip extends StatelessWidget {
@@ -386,20 +238,11 @@ class _MethodChip extends StatelessWidget {
   const _MethodChip(this.method);
 
   @override
-  Widget build(BuildContext context) {
-    final card = method.toLowerCase() == 'card';
-    final c = card ? const Color(0xFF0369A1) : const Color(0xFF8B5CF6);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-        color: c.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(method.toUpperCase(),
-          style:
-              TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: c)),
-    );
-  }
+  Widget build(BuildContext context) => ReportCell(
+      method.isEmpty
+          ? ''
+          : '${method[0].toUpperCase()}${method.substring(1).toLowerCase()}',
+      muted: true);
 }
 
 // ── Mobile card ──────────────────────────────────────────────────────────────

@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
@@ -37,18 +38,8 @@ class ParetoReportScreen extends ConsumerWidget {
       length: 3,
       child: Scaffold(
         backgroundColor: const Color(0xFFF7F8FC),
-        appBar: AppBar(
-          backgroundColor: const Color(0xFFF7F8FC),
-          elevation:        0,
-          surfaceTintColor: Colors.transparent,
-          title: const Text(
-            'Pareto Report (80/20)',
-            style: TextStyle(
-              fontSize:   22,
-              fontWeight: FontWeight.w700,
-              color:      Color(0xFF1A1D23),
-            ),
-          ),
+        appBar: ReportAppBar(
+          title: 'Pareto Report (80/20)',
           actions: [
             ReportFilterButton(
               onPressed: () => showReportFilterDialog(
@@ -74,7 +65,6 @@ class ParetoReportScreen extends ConsumerWidget {
               ),
             ),
             ReportRefreshButton(onPressed: notifier.load),
-            const SizedBox(width: 4),
           ],
           bottom: const _ParetoTabBar(),
         ),
@@ -141,105 +131,22 @@ const _paretoTabs = [
   _TabSpec('ic_net_amount', 'Balance', AppColor.error),
 ];
 
-class _ParetoTabBar extends StatefulWidget implements PreferredSizeWidget {
+class _ParetoTabBar extends StatelessWidget implements PreferredSizeWidget {
   const _ParetoTabBar();
 
   @override
-  Size get preferredSize => const Size.fromHeight(62);
+  Size get preferredSize => const Size.fromHeight(40);
 
   @override
-  State<_ParetoTabBar> createState() => _ParetoTabBarState();
-}
-
-class _ParetoTabBarState extends State<_ParetoTabBar> {
-  TabController? _controller;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final c = DefaultTabController.of(context);
-    if (c != _controller) {
-      _controller?.removeListener(_onTick);
-      _controller = c..addListener(_onTick);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller?.removeListener(_onTick);
-    super.dispose();
-  }
-
-  void _onTick() => setState(() {});
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = _controller!;
-    return Container(
-      color:   Colors.white,
-      height:  62,
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color:        AppColor.grey100,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: List.generate(_paretoTabs.length, (i) {
-            final spec     = _paretoTabs[i];
-            final selected = controller.index == i;
-            return Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap:    () => controller.animateTo(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve:    Curves.easeOut,
-                  margin:   const EdgeInsets.symmetric(horizontal: 2),
-                  padding:  const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color:        selected ? spec.color : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: selected
-                        ? [
-                      BoxShadow(
-                        color:      spec.color.withOpacity(0.35),
-                        blurRadius: 8,
-                        offset:     const Offset(0, 3),
-                      ),
-                    ]
-                        : null,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AppIcon(spec.icon,
-                          size:  15,
-                          color: selected ? Colors.white : AppColor.textSecondary),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          spec.label,
-                          maxLines:  1,
-                          overflow:  TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize:   12,
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                            color:      selected ? Colors.white : AppColor.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => TabBar(
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        indicatorColor: BranchColor.navy,
+        labelColor: reportInk,
+        unselectedLabelColor: reportMuted,
+        dividerHeight: 0,
+        tabs: [for (final t in _paretoTabs) Tab(height: 40, text: t.label)],
+      );
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -469,67 +376,41 @@ class _ProductWebTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFEEEEEE)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            Container(
-              color: BranchColor.header,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: const Row(children: [
-                _Th('#',        flex: 1),
-                _Th('Product',  flex: 5),
-                _Th('SKU',      flex: 3),
-                _Th('Revenue',  flex: 3, align: TextAlign.right),
-                _Th('Rev %',    flex: 2, align: TextAlign.right),
-                _Th('Profit',   flex: 3, align: TextAlign.right),
-                _Th('Profit %', flex: 2, align: TextAlign.right),
-                _Th('Qty',      flex: 2, align: TextAlign.right),
-              ]),
-            ),
-            ...products.asMap().entries.map((entry) {
-              final i      = entry.key;
-              final p      = entry.value;
-              final revPct = summary.totalRevenue > 0
-                  ? p.totalRevenue / summary.totalRevenue * 100 : 0.0;
-              final profPct = summary.totalProfit > 0
-                  ? p.totalProfit / summary.totalProfit * 100 : 0.0;
-
-              return Container(
-                decoration: BoxDecoration(
-                  color: i.isEven ? const Color(0xFFF9FAFB) : Colors.white,
-                  border: const Border(
-                    top: BorderSide(color: Color(0xFFF1F2F5)),
-                    left: BorderSide(color: BranchColor.navy, width: 3),
-                  ),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                child: Row(children: [
-                  _Td('${i + 1}', flex: 1, bold: true, color: BranchColor.navy),
-                  _Td(p.productName, flex: 5, bold: true),
-                  _Td(p.sku, flex: 3, color: AppColor.textSecondary, fontSize: 12),
-                  _Td(_fmt(p.totalRevenue), flex: 3, align: TextAlign.right,
-                      bold: true, color: AppColor.success),
-                  _Td('${revPct.toStringAsFixed(1)}%', flex: 2,
-                      align: TextAlign.right, color: AppColor.textSecondary, fontSize: 12),
-                  _Td(_fmt(p.totalProfit), flex: 3, align: TextAlign.right,
-                      bold: true,
-                      color: p.totalProfit >= 0 ? AppColor.success : AppColor.error),
-                  _Td('${profPct.toStringAsFixed(1)}%', flex: 2,
-                      align: TextAlign.right, color: AppColor.textSecondary, fontSize: 12),
-                  _Td(p.totalQty.toInt().toString(), flex: 2, align: TextAlign.right),
-                ]),
-              );
-            }),
-          ],
-        ),
+    String share(double v, double total) =>
+        '${(total > 0 ? v / total * 100 : 0).toStringAsFixed(1)}%';
+    return ReportPanelCard(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      child: ReportDataTable<ParetoProductModel>(
+        items: products,
+        columns: [
+          ReportColumn('#', (p, i) => ReportCell('${i + 1}', muted: true),
+              flex: 1),
+          ReportColumn(
+              'Product', (p, _) => ReportTitleCell(p.productName, p.sku),
+              flex: 6),
+          ReportColumn('Revenue',
+              (p, _) => ReportCell(_fmt(p.totalRevenue), strong: true),
+              right: true),
+          ReportColumn(
+              'Rev %',
+              (p, _) => ReportCell(
+                  share(p.totalRevenue, summary.totalRevenue),
+                  muted: true),
+              flex: 2, right: true),
+          ReportColumn(
+              'Profit',
+              (p, _) => ReportCell(_fmt(p.totalProfit),
+                  color: p.totalProfit < 0 ? kpiRed : null),
+              right: true),
+          ReportColumn(
+              'Profit %',
+              (p, _) => ReportCell(share(p.totalProfit, summary.totalProfit),
+                  muted: true),
+              flex: 2, right: true),
+          ReportColumn(
+              'Qty', (p, _) => ReportCell('${p.totalQty.toInt()}'),
+              flex: 2, right: true),
+        ],
       ),
     );
   }
@@ -623,61 +504,29 @@ class _CustSalesWebTable extends StatelessWidget {
   const _CustSalesWebTable({required this.customers, required this.summary});
 
   @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFEEEEEE)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            Container(
-              color: BranchColor.header,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: const Row(children: [
-                _Th('#',           flex: 1),
-                _Th('Customer',    flex: 5),
-                _Th('Phone',       flex: 3),
-                _Th('Total Sales', flex: 4, align: TextAlign.right),
-                _Th('Share %',     flex: 2, align: TextAlign.right),
-              ]),
-            ),
-            ...customers.asMap().entries.map((entry) {
-              final i   = entry.key;
-              final c   = entry.value;
-              final pct = summary.totalSalesAmount > 0
-                  ? c.totalSales / summary.totalSalesAmount * 100 : 0.0;
-
-              return Container(
-                decoration: BoxDecoration(
-                  color: i.isEven ? const Color(0xFFF9FAFB) : Colors.white,
-                  border: const Border(
-                    top: BorderSide(color: Color(0xFFF1F2F5)),
-                    left: BorderSide(color: AppColor.success, width: 3),
-                  ),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                child: Row(children: [
-                  _Td('${i + 1}', flex: 1, bold: true, color: AppColor.success),
-                  _Td(c.customerName, flex: 5, bold: true),
-                  _Td(c.phone.isEmpty ? '—' : c.phone, flex: 3,
-                      color: AppColor.textSecondary, fontSize: 12),
-                  _Td(_fmt(c.totalSales), flex: 4, align: TextAlign.right,
-                      bold: true, color: AppColor.success),
-                  _Td('${pct.toStringAsFixed(1)}%', flex: 2,
-                      align: TextAlign.right, color: AppColor.textSecondary, fontSize: 12),
-                ]),
-              );
-            }),
+  Widget build(BuildContext context) => ReportPanelCard(
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: ReportDataTable<ParetoCustomerSalesModel>(
+          minWidth: 640,
+          items: customers,
+          columns: [
+            ReportColumn('#', (c, i) => ReportCell('${i + 1}', muted: true),
+                flex: 1),
+            ReportColumn('Customer', (c, _) => ReportCell(c.customerName),
+                flex: 6),
+            ReportColumn('Phone', (c, _) => ReportCell(c.phone, muted: true)),
+            ReportColumn('Total sales',
+                (c, _) => ReportCell(_fmt(c.totalSales), strong: true),
+                right: true),
+            ReportColumn(
+                'Share',
+                (c, _) => ReportCell(
+                    '${(summary.totalSalesAmount > 0 ? c.totalSales / summary.totalSalesAmount * 100 : 0).toStringAsFixed(1)}%',
+                    muted: true),
+                flex: 2, right: true),
           ],
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _CustSalesMobileList extends StatelessWidget {
@@ -766,106 +615,47 @@ class _CustBalWebTable extends StatelessWidget {
   const _CustBalWebTable({required this.customers, required this.summary});
 
   @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFEEEEEE)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            Container(
-              color: BranchColor.header,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: const Row(children: [
-                _Th('#',            flex: 1),
-                _Th('Customer',     flex: 5),
-                _Th('Phone',        flex: 3),
-                _Th('Type',         flex: 2, align: TextAlign.center),
-                _Th('Balance',      flex: 3, align: TextAlign.right),
-                _Th('Credit Limit', flex: 3, align: TextAlign.right),
-                _Th('Share %',      flex: 2, align: TextAlign.right),
-                _Th('',             flex: 2),
-              ]),
-            ),
-            ...customers.asMap().entries.map((entry) {
-              final i   = entry.key;
-              final c   = entry.value;
-              final pct = summary.totalBalanceAmount > 0
-                  ? c.balance / summary.totalBalanceAmount * 100 : 0.0;
-
-              return Container(
-                decoration: BoxDecoration(
-                  color: i.isEven ? const Color(0xFFF9FAFB) : Colors.white,
-                  border: const Border(
-                    top: BorderSide(color: Color(0xFFF1F2F5)),
-                    left: BorderSide(color: AppColor.error, width: 3),
-                  ),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                child: Row(children: [
-                  _Td('${i + 1}', flex: 1, bold: true, color: AppColor.error),
-                  _Td(c.customerName, flex: 5, bold: true),
-                  _Td(c.phone.isEmpty ? '—' : c.phone, flex: 3,
-                      color: AppColor.textSecondary, fontSize: 12),
-                  Expanded(
-                    flex: 2,
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: c.customerType == 'credit'
-                              ? AppColor.info.withOpacity(0.1)
-                              : AppColor.grey100,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(c.customerType.toUpperCase(),
-                            style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: c.customerType == 'credit'
-                                    ? AppColor.info
-                                    : AppColor.textSecondary)),
-                      ),
-                    ),
-                  ),
-                  _Td(_fmt(c.balance), flex: 3, align: TextAlign.right,
-                      bold: true, color: AppColor.error),
-                  _Td(c.creditLimit > 0 ? _fmt(c.creditLimit) : '—', flex: 3,
-                      align: TextAlign.right, color: AppColor.textSecondary),
-                  _Td('${pct.toStringAsFixed(1)}%', flex: 2,
-                      align: TextAlign.right, color: AppColor.textSecondary, fontSize: 12),
-                  Expanded(
-                    flex: 2,
-                    child: c.isCreditLimitExceeded
-                        ? Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColor.error,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text('LIMIT ×',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold)),
-                      ),
-                    )
-                        : const SizedBox(),
-                  ),
-                ]),
-              );
-            }),
+  Widget build(BuildContext context) => ReportPanelCard(
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: ReportDataTable<ParetoCustomerBalanceModel>(
+          minWidth: 800,
+          items: customers,
+          columns: [
+            ReportColumn('#', (c, i) => ReportCell('${i + 1}', muted: true),
+                flex: 1),
+            ReportColumn('Customer', (c, _) => ReportCell(c.customerName),
+                flex: 6),
+            ReportColumn('Phone', (c, _) => ReportCell(c.phone, muted: true)),
+            ReportColumn(
+                'Type',
+                (c, _) => ReportCell(
+                    c.customerType.isEmpty
+                        ? ''
+                        : '${c.customerType[0].toUpperCase()}${c.customerType.substring(1)}',
+                    muted: true),
+                flex: 2),
+            // Limit se upar ho to balance laal.
+            ReportColumn(
+                'Balance',
+                (c, _) => ReportCell(_fmt(c.balance),
+                    strong: true,
+                    color: c.isCreditLimitExceeded ? kpiRed : null),
+                right: true),
+            ReportColumn(
+                'Credit limit',
+                (c, _) => ReportCell(
+                    c.creditLimit > 0 ? _fmt(c.creditLimit) : '',
+                    muted: true),
+                right: true),
+            ReportColumn(
+                'Share',
+                (c, _) => ReportCell(
+                    '${(summary.totalBalanceAmount > 0 ? c.balance / summary.totalBalanceAmount * 100 : 0).toStringAsFixed(1)}%',
+                    muted: true),
+                flex: 2, right: true),
           ],
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _CustBalMobileList extends StatelessWidget {
@@ -950,27 +740,11 @@ class _SimpleStatsBar extends StatelessWidget {
   const _SimpleStatsBar({required this.items});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xFFF7F8FC),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      child: Row(
-        children: items.map((item) {
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: DashboardStatCard(
-                title:   item.label,
-                value:   item.value,
-                color:   item.color,
-                compact: true,
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ReportKpiBar([
+        for (final item in items)
+          DashboardStatCard(
+              title: item.label, value: item.value, color: reportInk),
+      ], padding: const EdgeInsets.fromLTRB(16, 16, 16, 8));
 }
 
 // Mobile reusable card
@@ -1119,54 +893,6 @@ class _MobileCard extends StatelessWidget {
       ),
     );
   }
-}
-
-// Web table helpers
-class _Th extends StatelessWidget {
-  final String    text;
-  final int       flex;
-  final TextAlign align;
-  const _Th(this.text, {required this.flex, this.align = TextAlign.left});
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    flex: flex,
-    child: Text(text,
-        textAlign: align,
-        style: const TextStyle(
-            color:         BranchColor.onHeader,
-            fontSize:      12,
-            fontWeight:    FontWeight.w700,
-            letterSpacing: 0.3)),
-  );
-}
-
-class _Td extends StatelessWidget {
-  final String    text;
-  final int       flex;
-  final TextAlign align;
-  final bool      bold;
-  final Color?    color;
-  final double    fontSize;
-
-  const _Td(this.text, {
-    required this.flex,
-    this.align    = TextAlign.left,
-    this.bold     = false,
-    this.color,
-    this.fontSize = 13,
-  });
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    flex: flex,
-    child: Text(text,
-        textAlign: align,
-        style: TextStyle(
-            fontSize:   fontSize,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.normal,
-            color:      color ?? const Color(0xFF1A1D23))),
-  );
 }
 
 class _EmptyState extends StatelessWidget {

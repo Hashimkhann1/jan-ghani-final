@@ -7,7 +7,7 @@ import '../../data/datasource/graph_report_datasource.dart';
 import '../../data/model/graph_report_model.dart';
 import '../provider/graph_report_provider.dart';
 import '../widget/report_widgets.dart';
-import '../../../accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
+import '../../../common/layout/report_layout.dart';
 import '../../../common/filter/report_filter_dialog.dart';
 
 /// "Filter" button, cards, search, table
@@ -34,6 +34,13 @@ class _SimpleReportScreenState extends ConsumerState<SimpleReportScreen> {
   late DateTime _to = _today();
   String _search = '';
   int _page = 0;
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   ReportQuery get _query => (
         branchId: widget.branchId,
@@ -141,16 +148,9 @@ class _SimpleReportScreenState extends ConsumerState<SimpleReportScreen> {
 
     return Scaffold(
       backgroundColor: reportBackground,
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Row(children: [
-            if (Navigator.canPop(context)) const BackButton(),
-            Expanded(
-              child: Text(widget.report.title,
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.bold)),
-            ),
+      appBar: ReportAppBar(
+        title: widget.report.title,
+        actions: [
             ReportFilterButton(
               range: (_from, _to),
               onPressed: _openFilters,
@@ -164,20 +164,16 @@ class _SimpleReportScreenState extends ConsumerState<SimpleReportScreen> {
               ],
             ),
             ReportRefreshButton(onPressed: refresh),
-          ]),
-          const SizedBox(height: 10),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: TextField(
-              decoration: InputDecoration(
-                isDense: true,
-                filled: true,
-                fillColor: Colors.white,
-                hintText: widget.report.searchHint,
-                prefixIcon: const Icon(Icons.search, size: 18),
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10)),
-              ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ReportSearchField(
+              controller: _searchCtrl,
+              hint: widget.report.searchHint,
               onChanged: (v) => setState(() {
                 _search = v;
                 _page = 0;
@@ -195,28 +191,7 @@ class _SimpleReportScreenState extends ConsumerState<SimpleReportScreen> {
             error: (e, _) =>
                 [ReportError(message: 'Error: $e', onRetry: refresh)],
             data: (d) => [
-              LayoutBuilder(builder: (_, c) {
-                final cols = c.maxWidth >= 700 ? 4 : 2;
-                final width = (c.maxWidth - 14 * (cols - 1)) / cols;
-                return Wrap(
-                  spacing: 14,
-                  runSpacing: 14,
-                  children: [
-                    for (final k in _kpis(d))
-                      SizedBox(
-                        width: width,
-                        child: DashboardStatCard(
-                          title: k.label,
-                          value: k.value,
-                          color: k.color,
-                          icon: widget.report == SimpleReport.expense
-                              ? Icons.payments_outlined
-                              : Icons.inventory_2_outlined,
-                        ),
-                      ),
-                  ],
-                );
-              }),
+              KpiRow(_kpis(d)),
               const SizedBox(height: 14),
               ReportTableCard(
                 section: _section(shown),

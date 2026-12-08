@@ -1,3 +1,5 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
+import 'package:jan_ghani_final/features/accountant/branch_reports/graph_reports/presentation/widget/report_widgets.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
@@ -287,201 +289,90 @@ class _DesktopLayout extends StatelessWidget {
     required this.onFilters,
   });
 
-  void _toggle(StockStatus s) =>
-      notifier.setStockFilter(state.stockFilter == s ? null : s);
-
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Top bar
-        Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(bottom: BorderSide(color: Color(0xFFEEEEEE))),
-          ),
-          padding: const EdgeInsets.fromLTRB(28, 18, 28, 18),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1A1D23)),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF7F8FC),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(width: 16),
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Inventory Report',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF1A1D23))),
-                  SizedBox(height: 2),
-                  Text('Complete branch stock details',
-                      style: TextStyle(fontSize: 13, color: AppColor.textHint)),
-                ],
-              ),
-              const Spacer(),
-              ReportFilterButton(
-                onPressed:   onFilters,
-                activeCount: _activeFilterCount(state),
-              ),
-              _exportButton(context, state, notifier, filled: true),
-              ReportRefreshButton(onPressed: notifier.load),
-            ],
+        ReportAppBar(
+          title: 'Inventory Report',
+          actions: [
+            ReportFilterButton(
+              onPressed:   onFilters,
+              activeCount: _activeFilterCount(state),
+            ),
+            _exportButton(context, state, notifier, filled: true),
+            ReportRefreshButton(onPressed: notifier.load),
+          ],
+        ),
+        // Values hamesha filtered list se
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: _ValuesRow(
+            items: state.filtered,
+            stockFilter: state.stockFilter,
+            deadStockOnly: state.deadStockOnly,
+            categoryFilter: state.categoryFilter,
+            fmtAmt: fmtAmt,
+            fmtQty: fmtQty,
           ),
         ),
-
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 20, 28, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-
-                // Values row — hamesha filtered list se
-                _ValuesRow(
-                  items: state.filtered,
-                  stockFilter: state.stockFilter,
-                  deadStockOnly: state.deadStockOnly,
-                  categoryFilter: state.categoryFilter,
-                  fmtAmt: fmtAmt,
-                  fmtQty: fmtQty,
-                ),
-                const SizedBox(height: 16),
-
-                // Table card
-                Expanded(
-                  child: Container(
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFEEEEEE)),
-                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 8, offset: const Offset(0, 2))],
+          child: ReportPanelCard(
+            child: Column(children: [
+              ReportToolbar(
+                leading: [
+                  for (final t in const [
+                    (null, 'All'),
+                    (StockStatus.inStock, 'In stock'),
+                    (StockStatus.lowStock, 'Low stock'),
+                    (StockStatus.outOfStock, 'Out of stock'),
+                  ])
+                    ReportTab(
+                      label: t.$2,
+                      selected: state.stockFilter == t.$1,
+                      onTap: () => notifier.setStockFilter(t.$1),
                     ),
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                          child: Row(children: [
-                            SizedBox(
-                              width: 340,
-                              child: _InventorySearchField(
-                                controller: searchCtrl,
-                                query: state.searchQuery,
-                                onChanged: notifier.search,
-                              ),
-                            ),
-                            const Spacer(),
-                            Text('${state.filtered.length} products',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColor.textHint)),
-                          ]),
-                        ),
-                        Expanded(
-                          child: state.isLoading
-                              ? const Center(child: CircularProgressIndicator())
-                              : state.filtered.isEmpty
-                              ? const _EmptyState()
-                              : _InventoryTable(items: state.pageItems, fmtAmt: fmtAmt, fmtQty: fmtQty),
-                        ),
-                      ],
-                    ),
+                  ReportTab(
+                    label: 'Diet product',
+                    selected: state.deadStockOnly,
+                    onTap: notifier.toggleDeadStockOnly,
                   ),
+                ],
+                trailing: [
+                  Text('${state.filtered.length} products',
+                      style: const TextStyle(
+                          fontSize: 12, color: reportMuted)),
+                  ReportSearchField(
+                    controller: searchCtrl,
+                    onChanged: notifier.search,
+                    hint: 'Search product, SKU or barcode',
+                  ),
+                ],
+              ),
+              Expanded(
+                child: state.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : state.filtered.isEmpty
+                        ? const _EmptyState()
+                        : _InventoryTable(
+                            items: state.pageItems,
+                            fmtAmt: fmtAmt,
+                            fmtQty: fmtQty),
+              ),
+              if (!state.isLoading && state.filtered.isNotEmpty)
+                BranchReportPaginationControls(
+                  page:        state.pagination.page,
+                  hasNextPage: state.hasNextPage,
+                  onNext:      notifier.nextPage,
+                  onPrevious:  notifier.previousPage,
                 ),
-                if (!state.isLoading && state.filtered.isNotEmpty)
-                  BranchReportPaginationControls(
-                    page:        state.pagination.page,
-                    hasNextPage: state.hasNextPage,
-                    onNext:      notifier.nextPage,
-                    onPrevious:  notifier.previousPage,
-                  )
-                else
-                  const SizedBox(height: 16),
-              ],
-            ),
+            ]),
           ),
         ),
       ],
     );
   }
-}
-
-class _InventorySearchField extends StatelessWidget {
-  final TextEditingController controller;
-  final String query;
-  final ValueChanged<String> onChanged;
-
-  const _InventorySearchField({
-    required this.controller,
-    required this.query,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    onChanged: onChanged,
-    style: const TextStyle(fontSize: 13),
-    cursorHeight: 16,
-    decoration: InputDecoration(
-      isDense: true,
-      hintText: 'Search product, SKU or barcode...',
-      hintStyle: const TextStyle(fontSize: 13, color: AppColor.textHint),
-      prefixIcon: const AppIcon('ic_search', size: 18, color: BranchColor.navy),
-      suffixIcon: query.isNotEmpty
-          ? IconButton(
-              icon: const AppIcon('ic_clear', size: 16, color: AppColor.textHint),
-              onPressed: () {
-                controller.clear();
-                onChanged('');
-              },
-            )
-          : null,
-      filled: true,
-      fillColor: const Color(0xFFF7F8FC),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: BranchColor.navy, width: 1.5)),
-    ),
-  );
-}
-
-class _DeskSummaryCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String icon;
-  final Color color;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  const _DeskSummaryCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    this.selected = false,
-    this.onTap,
-  });
-
-  // Row ke andar use hota hai — available width barabar taqseem hoti hai.
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: DashboardStatCard(
-      title:     label,
-      value:     value,
-      iconAsset: icon,
-      color:     color,
-      selected:  selected,
-      onTap:     onTap,
-    ),
-  );
 }
 
 class _InventoryTable extends StatelessWidget {
@@ -489,208 +380,48 @@ class _InventoryTable extends StatelessWidget {
   final String Function(double) fmtAmt;
   final String Function(double) fmtQty;
 
-  const _InventoryTable({required this.items, required this.fmtAmt, required this.fmtQty});
+  const _InventoryTable(
+      {required this.items, required this.fmtAmt, required this.fmtQty});
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          color: BranchColor.header,
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          child: const Row(children: [
-            SizedBox(width: 16),
-            _TH(label: '#', flex: 1),
-            _TH(label: 'PRODUCT', flex: 6),
-            _TH(label: 'SKU', flex: 3),
-            _TH(label: 'STOCK', flex: 3, center: true),
-            _TH(label: 'MIN / MAX', flex: 3, center: true),
-            _TH(label: 'PURCHASE', flex: 3, right: true),
-            _TH(label: 'SALE', flex: 3, right: true),
-            _TH(label: 'WHOLESALE', flex: 3, right: true),
-            _TH(label: 'STATUS', flex: 3, center: true),
-            SizedBox(width: 16),
-          ]),
-        ),
-        const Divider(height: 1, color: Color(0xFFEEEEEE)),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.only(bottom: 8),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFF2F3F7)),
-            itemBuilder: (_, i) => _TableRow(index: i + 1, item: items[i], fmtAmt: fmtAmt, fmtQty: fmtQty),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TH extends StatelessWidget {
-  final String label;
-  final int flex;
-  final bool right;
-  final bool center;
-
-  const _TH({required this.label, this.flex = 1, this.right = false, this.center = false});
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    flex: flex,
-    child: Text(
-      label,
-      textAlign: right ? TextAlign.right : center ? TextAlign.center : TextAlign.left,
-      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: BranchColor.onHeader, letterSpacing: 0.6),
-    ),
-  );
-}
-
-class _TableRow extends StatelessWidget {
-  final int index;
-  final AccountantBranchInventoryModel item;
-  final String Function(double) fmtAmt;
-  final String Function(double) fmtQty;
-
-  const _TableRow({required this.index, required this.item, required this.fmtAmt, required this.fmtQty});
-
-  Color get _statusColor {
-    switch (item.stockStatus) {
-      case StockStatus.inStock: return AppColor.success;
-      case StockStatus.lowStock: return AppColor.warning;
-      case StockStatus.outOfStock: return AppColor.error;
-    }
-  }
-
-  String get _statusLabel {
-    switch (item.stockStatus) {
-      case StockStatus.inStock: return 'In Stock';
-      case StockStatus.lowStock: return 'Low Stock';
-      case StockStatus.outOfStock: return 'Out of Stock';
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: item.isDeadStock ? const Color(0xFF8B5CF6).withOpacity(0.03) : Colors.white,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const SizedBox(width: 16),
-          Expanded(
-            flex: 1,
-            child: Text('$index', style: const TextStyle(fontSize: 12, color: AppColor.textHint)),
-          ),
-          Expanded(
-            flex: 6,
-            child: Row(
-              children: [
-                Container(
-                  width: 34, height: 34,
-                  decoration: BoxDecoration(
-                    color: _statusColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: AppIcon('ic_total_products', size: 16, color: _statusColor),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        if (item.isDeadStock) ...[
-                          const AppIcon('ic_sale_price_trend', size: 13, color: Color(0xFF8B5CF6)),
-                          const SizedBox(width: 4),
-                        ],
-                        Expanded(
-                          child: Text(item.productName,
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1A1D23)),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis),
-                        ),
-                      ]),
-                      const SizedBox(height: 2),
-                      Text(item.categoryName,
-                          style: const TextStyle(fontSize: 11, color: AppColor.textHint),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(item.sku,
-                style: const TextStyle(fontSize: 12, color: AppColor.textSecondary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
-          ),
-          Expanded(
-            flex: 3,
-            child: Column(
-              children: [
-                Text(fmtQty(item.stock),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _statusColor)),
-                Text(item.unit, style: const TextStyle(fontSize: 10, color: AppColor.textHint)),
-              ],
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text('${fmtQty(item.minStock)} / ${fmtQty(item.maxStock)}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 11, color: AppColor.textHint)),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(fmtAmt(item.purchasePrice),
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF8B5CF6))),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(fmtAmt(item.salePrice),
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: BranchColor.navy)),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(fmtAmt(item.wholesalePrice),
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0EA5E9))),
-          ),
-          Expanded(
-            flex: 3,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _statusColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _statusColor.withOpacity(0.35)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(width: 6, height: 6, decoration: BoxDecoration(color: _statusColor, shape: BoxShape.circle)),
-                    const SizedBox(width: 5),
-                    Text(_statusLabel,
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _statusColor)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
+  Widget build(BuildContext context) =>
+      ReportDataTable<AccountantBranchInventoryModel>(
+        minWidth: 900,
+        items: items,
+        columns: [
+          ReportColumn('Product',
+              (p, _) => ReportTitleCell(p.productName, p.categoryName),
+              flex: 6),
+          ReportColumn('SKU', (p, _) => ReportCell(p.sku, muted: true)),
+          ReportColumn(
+              'Stock',
+              (p, _) => ReportCell('${fmtQty(p.stock)} ${p.unit}',
+                  strong: true),
+              right: true),
+          ReportColumn(
+              'Min / max',
+              (p, _) => ReportCell(
+                  '${fmtQty(p.minStock)} / ${fmtQty(p.maxStock)}',
+                  muted: true),
+              right: true),
+          ReportColumn('Purchase',
+              (p, _) => ReportCell(fmtAmt(p.purchasePrice)), right: true),
+          ReportColumn(
+              'Sale', (p, _) => ReportCell(fmtAmt(p.salePrice)), right: true),
+          ReportColumn('Wholesale',
+              (p, _) => ReportCell(fmtAmt(p.wholesalePrice)), right: true),
+          ReportColumn(
+              'Status',
+              (p, _) => switch (p.stockStatus) {
+                    StockStatus.inStock =>
+                      const ReportCell('In stock', muted: true),
+                    StockStatus.lowStock =>
+                      const ReportCell('Low stock', color: kpiAmber),
+                    StockStatus.outOfStock =>
+                      const ReportCell('Out of stock', color: kpiRed),
+                  }),
         ],
-      ),
-    );
-  }
+      );
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1231,4 +962,24 @@ class _EmptyState extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _InventorySearchField extends StatelessWidget {
+  final TextEditingController controller;
+  final String query;
+  final ValueChanged<String> onChanged;
+
+  const _InventorySearchField({
+    required this.controller,
+    required this.query,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => ReportSearchField(
+        controller: controller,
+        onChanged: onChanged,
+        hint: 'Search product, SKU or barcode',
+        width: double.infinity,
+      );
 }
