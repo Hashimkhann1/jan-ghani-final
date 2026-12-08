@@ -240,7 +240,15 @@ class ReportSearchField extends StatelessWidget {
 
 class ReportColumn<T> {
   const ReportColumn(this.label, this.cell,
-      {this.flex = 3, this.right = false, this.header});
+      {this.flex = 3,
+      this.right = false,
+      this.header,
+      this.mobileMain = false,
+      this.mobileTag = false});
+
+  /// Phone par: tile ke daayen bari raqam / us ke neeche chhota status.
+  final bool mobileMain;
+  final bool mobileTag;
 
   /// Header mein text ki jagah widget (jaise select-all checkbox).
   final Widget? header;
@@ -293,8 +301,59 @@ class ReportDataTable<T> extends StatelessWidget {
           ),
       ]);
 
+  Widget _tiles() {
+    final visible = [
+      for (final c in columns)
+        if (c.label != '#' && c.header == null) c,
+    ];
+    final check = columns.where((c) => c.header != null).firstOrNull;
+    final title = visible.first;
+    final second = visible.length > 1 ? visible[1] : null;
+    final subtitle =
+        second != null && !second.right && !second.mobileTag ? second : null;
+    final tag = visible.where((c) => c.mobileTag).firstOrNull;
+    final main = visible.where((c) => c.mobileMain).firstOrNull ??
+        visible.where((c) => c.right && !c.mobileTag).lastOrNull;
+
+    return ListView.separated(
+      controller: controller,
+      itemCount: items.length + (footer == null ? 0 : 1),
+      separatorBuilder: (_, __) =>
+          const Divider(height: 1, color: reportBorder),
+      itemBuilder: (_, i) {
+        if (i >= items.length) return footer!;
+        final item = items[i];
+        return ReportExpandTile(
+          key: PageStorageKey<Object?>(item),
+          leading: check?.cell(item, i),
+          title: subtitle == null
+              ? title.cell(item, i)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [title.cell(item, i), subtitle.cell(item, i)],
+                ),
+          details: [
+            for (final c in visible)
+              if (c != title && c != subtitle && c != main && c != tag)
+                (c.label, c.cell(item, i)),
+          ],
+          value: main?.cell(item, i),
+          caption: tag != null
+              ? tag.cell(item, i)
+              : main == null
+                  ? null
+                  : Text(main.label,
+                      style:
+                          const TextStyle(fontSize: 11, color: reportMuted)),
+          onView: onTap == null ? null : () => onTap!(item),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
+        if (isNarrowReport(context)) return _tiles();
         final width = c.maxWidth < minWidth ? minWidth : c.maxWidth;
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,

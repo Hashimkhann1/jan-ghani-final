@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/graph_reports/presentation/widget/report_widgets.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -53,7 +54,6 @@ class _InvoicePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final inv       = invoice;
     final subTotal  = inv.items.fold<double>(0, (s, i) => s + i.totalAmount);
-    const hint      = TextStyle(fontSize: 11, color: AppColor.textHint);
     const headerStyle = TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w700,
@@ -122,6 +122,17 @@ class _InvoicePanel extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF1A1D23))),
                 const SizedBox(height: 8),
+                if (isNarrowReport(context))
+                  for (final item in inv.items) ...[
+                    ReportItemLine(
+                      name: item.productName,
+                      detail:
+                          '${_qty(item.quantity)} × ${fmtAmt(item.salePrice)}',
+                      total: fmtAmt(item.totalAmount),
+                    ),
+                    const Divider(height: 1, color: Color(0xFFF0F0F0)),
+                  ]
+                else ...[
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -183,6 +194,7 @@ class _InvoicePanel extends StatelessWidget {
                     ),
                   ),
                   const Divider(height: 1, color: Color(0xFFF0F0F0)),
+                ],
                 ],
                 const SizedBox(height: 20),
 

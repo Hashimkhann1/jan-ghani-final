@@ -98,6 +98,7 @@ class _SimpleReportScreenState extends ConsumerState<SimpleReportScreen> {
             ],
       rows: [for (final r in rows) _cells(r)],
       textCols: isExpense ? const {0, 1, 3} : const {0, 1, 2},
+      mainCol: isExpense ? 2 : null,
     );
   }
 

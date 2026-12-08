@@ -419,10 +419,6 @@ class _InvoiceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final inv = invoice;
     const hint = TextStyle(fontSize: 11, color: AppColor.textHint);
-    const headerStyle = TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        color: BranchColor.onHeader);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
@@ -474,54 +470,12 @@ class _InvoiceTile extends StatelessWidget {
             ],
           ),
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color:        BranchColor.header,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Row(children: [
-                Expanded(flex: 4, child: Text('Product', style: headerStyle)),
-                Expanded(flex: 2, child: Text('Qty', style: headerStyle, textAlign: TextAlign.center)),
-                Expanded(flex: 2, child: Text('Price', style: headerStyle, textAlign: TextAlign.center)),
-                Expanded(flex: 2, child: Text('Total', style: headerStyle, textAlign: TextAlign.right)),
-              ]),
-            ),
             for (final item in inv.items)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                child: Row(children: [
-                  Expanded(
-                    flex: 4,
-                    child: Text(item.productName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12)),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      item.quantity % 1 == 0
-                          ? item.quantity.toInt().toString()
-                          : item.quantity.toStringAsFixed(2),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text(fmtAmt(item.salePrice),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12)),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text(fmtAmt(item.totalAmount),
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600)),
-                  ),
-                ]),
+              ReportItemLine(
+                name: item.productName,
+                detail: '${item.quantity % 1 == 0 ? item.quantity.toInt() : item.quantity.toStringAsFixed(2)}'
+                    ' × ${fmtAmt(item.salePrice)}',
+                total: fmtAmt(item.totalAmount),
               ),
             const Divider(height: 16, color: Color(0xFFEEEEEE)),
             Row(children: [

@@ -1,3 +1,7 @@
+### 2026-12-08 — Mobile: tables ki jagah ExpansionTile
+- 600px se tang screen par `ReportDataTable` aur `ReportTableCard` expansion tiles banate hain (`ReportExpandTile`).
+- Invoice items (Sale Summary list + detail panel) bhi table ke baghair. Push nahi hua.
+
 ### 2026-12-08 — Mobile: Customer Report
 - Compact customer card (navy initial, balance, limit, Remind); search aur tabs screen par, filter dialog hataya.
 - WhatsApp "Rs Rs" bug abhi baqi. Push nahi hua.

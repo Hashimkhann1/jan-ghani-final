@@ -242,6 +242,7 @@ class _GraphReportScreenState extends ConsumerState<GraphReportScreen> {
             ],
             footer: ['Total', '', ...cells(p.totals)],
             textCols: const {0, 1},
+            mainCol: 8,
           ),
         ],
       );
@@ -285,6 +286,7 @@ class _GraphReportScreenState extends ConsumerState<GraphReportScreen> {
               total <= 0 ? '' : '100%',
             ],
             textCols: const {0},
+            mainCol: 2,
           ),
         ],
       );
@@ -324,6 +326,7 @@ class _GraphReportScreenState extends ConsumerState<GraphReportScreen> {
               rs(sold <= 0 ? 0 : amount / sold), p.total == 0 ? '' : '100%',
             ],
             textCols: const {0, 1},
+            mainCol: 3,
           ),
         ],
       );
@@ -416,6 +419,7 @@ class _GraphReportScreenState extends ConsumerState<GraphReportScreen> {
               p.total == 0 ? '' : '100%',
             ],
             textCols: const {0, 1},
+            mainCol: 3,
           ),
         ],
       );

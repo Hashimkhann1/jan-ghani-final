@@ -182,7 +182,8 @@ class _AssignedStockReportScreenState
                                     'Status',
                                     (t, _) => ReportCell(
                                         _statusLabel(t.status),
-                                        color: _statusColor(t.status))),
+                                        color: _statusColor(t.status)),
+                                    mobileTag: true),
                                 ReportColumn('Products',
                                     (t, _) => ReportCell('${t.items.length}'),
                                     flex: 2, right: true),

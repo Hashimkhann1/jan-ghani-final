@@ -46,7 +46,11 @@ class ReportSection {
     required this.textCols,
     this.footer,
     this.cellColor,
+    this.mainCol,
   });
+
+  /// Phone par tile ke daayen dikhne wala column (null = aakhri number).
+  final int? mainCol;
 
   /// Kisi cell ka text rang (profit / loss, status).
   final Color? Function(int row, int col)? cellColor;
@@ -145,6 +149,8 @@ class ReportTableCard extends StatelessWidget {
       );
     }
 
+    final narrow = isNarrowReport(context);
+
     return Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
@@ -175,6 +181,8 @@ class ReportTableCard extends StatelessWidget {
                   child:
                       Text('No data', style: TextStyle(color: reportMuted))),
             )
+          else if (narrow)
+            ..._tiles()
           else
             LayoutBuilder(
               builder: (_, c) => SingleChildScrollView(
@@ -200,6 +208,70 @@ class ReportTableCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  List<Widget> _tiles() {
+    final cols = section.columns;
+    final visible = [
+      for (var i = 0; i < cols.length; i++)
+        if (cols[i] != '#') i,
+    ];
+    final title = visible.first;
+    final second = visible.length > 1 ? visible[1] : null;
+    final subtitle =
+        second != null && section.textCols.contains(second) ? second : null;
+    final numbers = visible.where((i) => !section.textCols.contains(i));
+    final main = section.mainCol ?? (numbers.isEmpty ? null : numbers.last);
+
+    Widget text(List<String> cells, int col, int? row, {bool strong = false}) =>
+        Text(cells[col],
+            style: TextStyle(
+              fontSize: 13,
+              fontFeatures: reportFigures,
+              fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+              color:
+                  (row == null ? null : section.cellColor?.call(row, col)) ??
+                      reportInk,
+            ));
+
+    Widget tile(List<String> cells, int? row) => ReportExpandTile(
+          key: PageStorageKey<String>('${section.name}-${row ?? 'total'}'),
+          title: row == null
+              ? const Text('Total',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: reportInk))
+              : text(cells, title, row),
+          subtitle: row == null || subtitle == null ? null : cells[subtitle],
+          value: main == null ? null : text(cells, main, row, strong: true),
+          caption: main == null
+              ? null
+              : Text(cols[main],
+                  style: const TextStyle(fontSize: 11, color: reportMuted)),
+          details: [
+            for (final i in visible)
+              if (i != title &&
+                  i != main &&
+                  (row == null || i != subtitle) &&
+                  cells[i].isNotEmpty &&
+                  !(row == null && cells[i] == 'Total'))
+                (cols[i], text(cells, i, row)),
+          ],
+          onView:
+              row != null && onRowTap != null ? () => onRowTap!(row) : null,
+        );
+
+    return [
+      for (var i = 0; i < section.rows.length; i++) ...[
+        const Divider(height: 1, color: reportBorder),
+        tile(section.rows[i], i),
+      ],
+      if (section.footer != null) ...[
+        const Divider(height: 1, color: reportBorder),
+        ColoredBox(color: reportBackground, child: tile(section.footer!, null)),
+      ],
+    ];
   }
 }
 
@@ -500,4 +572,129 @@ Future<void> showRangeFilter(
       );
     }),
   );
+}
+
+/// Is se tang screen par tables ki jagah expansion tiles.
+bool isNarrowReport(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < 600;
+
+/// Phone par table ki ek row: band ho to naam aur ahem raqam, kholne par
+/// baqi columns.
+class ReportExpandTile extends StatelessWidget {
+  const ReportExpandTile({
+    super.key,
+    required this.title,
+    required this.details,
+    this.subtitle,
+    this.value,
+    this.caption,
+    this.leading,
+    this.onView,
+  });
+
+  final Widget title;
+  final String? subtitle;
+  final Widget? value;
+  final Widget? caption;
+  final Widget? leading;
+  final List<(String, Widget)> details;
+  final VoidCallback? onView;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: Material(
+          type: MaterialType.transparency,
+          child: ExpansionTile(
+            leading: leading,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            iconColor: reportInk,
+            collapsedIconColor: reportMuted,
+            title: Row(children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    title,
+                    if ((subtitle ?? '').isNotEmpty)
+                      Text(subtitle!,
+                          style: const TextStyle(
+                              fontSize: 12, color: reportMuted)),
+                  ],
+                ),
+              ),
+              if (value != null) ...[
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [value!, if (caption != null) caption!],
+                ),
+              ],
+            ]),
+            children: [
+              for (final (label, child) in details)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(children: [
+                    Text(label,
+                        style: const TextStyle(
+                            fontSize: 12, color: reportMuted)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Align(
+                          alignment: Alignment.centerRight, child: child),
+                    ),
+                  ]),
+                ),
+              if (onView != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                      onPressed: onView, child: const Text('View details')),
+                ),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Invoice ka ek item: naam, "qty × price", aur total. Table ke baghair.
+class ReportItemLine extends StatelessWidget {
+  const ReportItemLine(
+      {super.key,
+      required this.name,
+      required this.detail,
+      required this.total});
+  final String name;
+  final String detail;
+  final String total;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    style: const TextStyle(fontSize: 13, color: reportInk)),
+                Text(detail,
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontFeatures: reportFigures,
+                        color: reportMuted)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(total,
+              style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: reportFigures,
+                  color: reportInk)),
+        ]),
+      );
 }

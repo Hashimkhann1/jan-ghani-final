@@ -262,7 +262,7 @@ class _CategorySaleReportScreenState extends ConsumerState<CategorySaleReportScr
                                 'Sales',
                                 (r, _) => ReportCell(_fmtAmt(r.totalSales),
                                     strong: true),
-                                right: true),
+                                right: true, mobileMain: true),
                             ReportColumn(
                                 'Profit',
                                 (r, _) => ReportCell(_fmtAmt(r.totalProfit),
