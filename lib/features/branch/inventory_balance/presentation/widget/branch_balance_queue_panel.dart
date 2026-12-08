@@ -5,6 +5,9 @@
 // DELTA to live branch stock (§7.4).
 // =============================================================
 
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,13 +49,7 @@ class BranchBalanceQueuePanel extends ConsumerWidget {
 
     ref.listen<BranchBalanceQueueState>(branchBalanceQueueProvider, (prev, next) {
       if (next.errorMessage != null && prev?.errorMessage != next.errorMessage) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            content: Text(next.errorMessage!),
-            backgroundColor: AppColor.error,
-            behavior: SnackBarBehavior.floating,
-          ));
+        AppToast.error(next.errorMessage!);
       }
     });
 
@@ -107,20 +104,21 @@ class _Toolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         _StatChip(
           icon:  Icons.pending_actions_rounded,
           label: '$count pending',
           color: AppColor.warning,
         ),
-        const SizedBox(width: 8),
         _StatChip(
           icon:  Icons.payments_outlined,
           label: 'Impact Rs ${totalImpact.pkrFormat}',
           color: BranchColor.navy,
         ),
-        const Spacer(),
         InkWell(
           onTap: onRefresh,
           borderRadius: BorderRadius.circular(8),
@@ -180,6 +178,18 @@ class _QueueTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.isMobileWidth) {
+      return ListView.builder(
+        padding: EdgeInsets.zero,
+        itemCount: items.length,
+        itemBuilder: (_, i) => _QueueRow(
+          item:   items[i],
+          batch:  batchById[items[i].batchId],
+          acting: acting.contains(items[i].id),
+        ),
+      );
+    }
+
     return LayoutBuilder(builder: (context, constraints) {
       final tableWidth = _kTableWidth.clamp(constraints.maxWidth, double.infinity);
 
@@ -283,6 +293,57 @@ class _QueueRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(branchBalanceQueueProvider.notifier);
 
+    final Widget actions = Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _ActionButton(
+                  icon: Icons.close_rounded,
+                  label: 'Reject',
+                  color: AppColor.error,
+                  enabled: !acting,
+                  onTap: () async {
+                    final reason = await RejectReasonDialog.show(
+                      context,
+                      title: 'Item Reject',
+                      productName: item.productName,
+                    );
+                    if (reason != null) {
+                      await notifier.rejectItem(item, reason);
+                    }
+                  },
+                ),
+                const SizedBox(width: 8),
+                _ActionButton(
+                  icon: Icons.check_rounded,
+                  label: 'Accept',
+                  color: AppColor.success,
+                  enabled: !acting,
+                  loading: acting,
+                  onTap: () async {
+                    final ok = await _confirmApply(context);
+                    if (ok) await notifier.acceptItem(item);
+                  },
+                ),
+              ],
+            );
+
+    if (context.isMobileWidth) {
+      return MobileRecordCard(
+        title: Text(item.productName),
+        trailing: item.isHighVariance ? const _HighBadge() : null,
+        actions: actions,
+        fields: [
+          RecordField('SKU', Text(item.productSku ?? '—')),
+          RecordField('Batch', Text(batch?.batchNumber ?? '—')),
+          RecordField('Counted', Text(batch?.createdAt.timeAgo ?? '—')),
+          RecordField('System', Text(_fmtNum(item.systemStockAtCount))),
+          RecordField('Physical', Text(_fmtNum(item.physicalStock))),
+          RecordField('Delta', DeltaText(delta: item.delta, fontSize: 13)),
+          RecordField('Impact', Text('Rs ${item.rupeeImpact.pkrFormat}')),
+        ],
+      );
+    }
+
     return Container(
       height: _kRowH,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -361,39 +422,7 @@ class _QueueRow extends ConsumerWidget {
           // Actions
           SizedBox(
             width: _kWidths[6],
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _ActionButton(
-                  icon: Icons.close_rounded,
-                  label: 'Reject',
-                  color: AppColor.error,
-                  enabled: !acting,
-                  onTap: () async {
-                    final reason = await RejectReasonDialog.show(
-                      context,
-                      title: 'Item Reject',
-                      productName: item.productName,
-                    );
-                    if (reason != null) {
-                      await notifier.rejectItem(item, reason);
-                    }
-                  },
-                ),
-                const SizedBox(width: 8),
-                _ActionButton(
-                  icon: Icons.check_rounded,
-                  label: 'Accept',
-                  color: AppColor.success,
-                  enabled: !acting,
-                  loading: acting,
-                  onTap: () async {
-                    final ok = await _confirmApply(context);
-                    if (ok) await notifier.acceptItem(item);
-                  },
-                ),
-              ],
-            ),
+            child: actions,
           ),
         ],
       ),

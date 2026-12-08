@@ -4,10 +4,12 @@ import 'package:intl/intl.dart';
 import '../../../../../../core/color/app_color.dart';
 import '../../../../../branch/customer_ledger/data/model/customer_ledger_model.dart';
 import '../../../accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
-import '../../../common/action/report_action_style.dart';
 import '../../../common/action/report_refresh_button.dart';
 import '../../../common/pagination/branch_report_infinite_scroll.dart';
 import '../provider/customer_ledger_report_provider.dart';
+import '../../../common/filter/report_filter_dialog.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class CustomerLedgerReportScreen extends ConsumerStatefulWidget {
   const CustomerLedgerReportScreen({super.key, required this.branchId});
@@ -26,8 +28,6 @@ class _CustomerLedgerReportScreenState
   final _dateTimeFmt = DateFormat('dd MMM yyyy, hh:mm a');
 
   // Draft dates — "Apply" dabane par hi data load hota hai.
-  DateTime? _dStart, _dEnd;
-  bool _draftInit = false;
 
   @override
   void dispose() {
@@ -38,21 +38,46 @@ class _CustomerLedgerReportScreenState
   String _rs(double v) =>
       '${v < 0 ? '- ' : ''}Rs ${_amt.format(v.abs())}';
 
-  Future<void> _pick(bool isStart) async {
-    final init = (isStart ? _dStart : _dEnd) ?? DateTime.now();
-    final picked = await showDatePicker(
+
+  Future<void> _openFilters(CustomerLedgerReportState state) async {
+    var start = state.startDate;
+    var end = state.endDate;
+    final notifier =
+        ref.read(customerLedgerReportProvider(widget.branchId).notifier);
+
+    await showReportFilterDialog(
       context: context,
-      initialDate: init,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 1)),
-      builder: (ctx, child) => Theme(
-        data: Theme.of(ctx).copyWith(
-            colorScheme: const ColorScheme.light(primary: AppColor.primary)),
-        child: child!,
-      ),
+      onApply: () => notifier.applyDateFilter(start, end),
+      content: StatefulBuilder(builder: (ctx, setLocal) {
+        Widget field(String label, DateTime? value, bool isStart) =>
+            ReportDateField(
+              label: label,
+              value: value == null ? '' : _dateFmt.format(value),
+              onClear: () =>
+                  setLocal(() => isStart ? start = null : end = null),
+              onTap: () async {
+                final picked = await showDatePicker(
+                  context: ctx,
+                  initialDate: value ?? DateTime.now(),
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime.now(),
+                );
+                if (picked != null) {
+                  setLocal(() => isStart ? start = picked : end = picked);
+                }
+              },
+            );
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            field('Start date', start, true),
+            const SizedBox(height: 14),
+            field('End date', end, false),
+          ],
+        );
+      }),
     );
-    if (picked == null) return;
-    setState(() => isStart ? _dStart = picked : _dEnd = picked);
   }
 
   @override
@@ -63,13 +88,6 @@ class _CustomerLedgerReportScreenState
     final wide = MediaQuery.of(context).size.width >= 800;
     final pad = wide ? 24.0 : 16.0;
     final hasFilter = state.startDate != null || state.endDate != null;
-
-    if (!_draftInit) {
-      _dStart = state.startDate;
-      _dEnd = state.endDate;
-      _draftInit = true;
-    }
-    final dirty = _dStart != state.startDate || _dEnd != state.endDate;
 
     ref.listen<CustomerLedgerReportState>(p, (_, next) {
       if (next.errorMessage != null) {
@@ -82,48 +100,6 @@ class _CustomerLedgerReportScreenState
       }
     });
 
-    Widget dateField(String label, DateTime? v, bool isStart) => SizedBox(
-          width: wide ? 170 : double.infinity,
-          child: InkWell(
-            onTap: () => _pick(isStart),
-            borderRadius: BorderRadius.circular(10),
-            child: InputDecorator(
-              decoration: InputDecoration(
-                isDense: true,
-                labelText: label,
-                prefixIcon: const Icon(Icons.calendar_today_rounded, size: 16),
-                filled: true,
-                fillColor: const Color(0xFFF5F6FA),
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide.none),
-              ),
-              child: Text(v == null ? 'Select' : _dateFmt.format(v),
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: v == null
-                          ? AppColor.textHint
-                          : const Color(0xFF1A1D23))),
-            ),
-          ),
-        );
-
-    final applyBtn = ElevatedButton(
-      onPressed: dirty ? () => n.applyDateFilter(_dStart, _dEnd) : null,
-      style: ReportActionStyle.filled(),
-      child: const Text('Apply'),
-    );
-    final clearBtn = hasFilter || _dStart != null || _dEnd != null
-        ? TextButton(
-            onPressed: () {
-              setState(() => _dStart = _dEnd = null);
-              n.applyDateFilter(null, null);
-            },
-            child: const Text('Clear'),
-          )
-        : const SizedBox.shrink();
-
     final searchField = TextField(
       controller: _searchCtrl,
       onSubmitted: n.setSearch,
@@ -132,7 +108,7 @@ class _CustomerLedgerReportScreenState
         isDense: true,
         hintText: 'Search customer…',
         filled: true,
-        fillColor: const Color(0xFFF5F6FA),
+        fillColor: Colors.white,
         prefixIcon: const Icon(Icons.search_rounded, size: 18),
         suffixIcon: state.search.isEmpty
             ? null
@@ -150,13 +126,13 @@ class _CustomerLedgerReportScreenState
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ── Header + filters ──────────────────────────────
           Container(
-            color: Colors.white,
+            color: const Color(0xFFF7F8FC),
             padding: EdgeInsets.fromLTRB(pad, 16, pad, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,7 +144,7 @@ class _CustomerLedgerReportScreenState
                       children: [
                         Text('Customer Ledger',
                             style: TextStyle(
-                                fontSize: 20,
+                                fontSize: 22,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF1A1D23))),
                         SizedBox(height: 2),
@@ -178,34 +154,17 @@ class _CustomerLedgerReportScreenState
                       ],
                     ),
                   ),
+                  ReportFilterButton(
+                    activeCount: hasFilter ? 1 : 0,
+                    onPressed: () => _openFilters(state),
+                  ),
                   ReportRefreshButton(onPressed: n.load),
                 ]),
                 const SizedBox(height: 14),
-                if (wide)
-                  Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                    Expanded(child: searchField),
-                    const SizedBox(width: 12),
-                    dateField('Start Date', _dStart, true),
-                    const SizedBox(width: 10),
-                    dateField('End Date', _dEnd, false),
-                    const SizedBox(width: 10),
-                    applyBtn,
-                    clearBtn,
-                  ])
-                else ...[
-                  searchField,
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(child: dateField('Start Date', _dStart, true)),
-                    const SizedBox(width: 10),
-                    Expanded(child: dateField('End Date', _dEnd, false)),
-                  ]),
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(child: applyBtn),
-                    clearBtn,
-                  ]),
-                ],
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: searchField,
+                ),
               ],
             ),
           ),
@@ -223,7 +182,7 @@ class _CustomerLedgerReportScreenState
                       title: 'Total Entries',
                       value: '${state.totalCount}',
                       iconAsset: 'ic_total_sale',
-                      color: AppColor.primary,
+                      color: BranchColor.navy,
                     ),
                   ),
                   const SizedBox(width: 12),

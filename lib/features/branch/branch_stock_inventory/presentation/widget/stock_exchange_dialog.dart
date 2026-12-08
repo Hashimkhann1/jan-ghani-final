@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,7 +85,6 @@ class _StockExchangeDialogState extends ConsumerState<StockExchangeDialog> {
   Future<void> _save() async {
     if (_saving || _validation != null) return;
     final auth      = ref.read(authProvider);
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final stock     = ref.read(branchStockProvider.notifier);
     final page      = ref.read(inventoryPageProvider.notifier);
@@ -106,11 +106,7 @@ class _StockExchangeDialogState extends ConsumerState<StockExchangeDialog> {
       stock.load();
       page.refresh();
       navigator.pop();
-      messenger.showSnackBar(const SnackBar(
-        content:         Text('Stock exchanged successfully'),
-        backgroundColor: AppColor.success,
-        behavior:        SnackBarBehavior.floating,
-      ));
+      AppToast.success('Stock exchanged successfully');
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -399,7 +395,10 @@ class _DialogTab extends StatelessWidget {
             // rang TabBar ke label colors se aata hai
             Icon(icon, size: 17),
             const SizedBox(width: 6),
-            Text(label),
+            Flexible(
+              child: Text(label,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
           ],
         ),
       );

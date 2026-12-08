@@ -113,7 +113,7 @@ class _AddCashTransactionDialogState
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Column(
+                    const Expanded(child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Cash Count',
@@ -125,8 +125,7 @@ class _AddCashTransactionDialogState
                                 fontSize: 12,
                                 color:    AppColor.textSecondary)),
                       ],
-                    ),
-                    const Spacer(),
+                    )),
                     IconButton(
                       onPressed: isSaving
                           ? null

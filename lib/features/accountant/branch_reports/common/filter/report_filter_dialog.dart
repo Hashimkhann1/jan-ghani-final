@@ -2,69 +2,71 @@ import 'package:flutter/material.dart';
 import '../../../../../core/color/app_color.dart';
 import '../../../../../core/widget/app_icon.dart';
 import '../action/report_action_style.dart';
+import 'package:intl/intl.dart';
+import '../../../../../core/color/branch_color.dart';
 
-/// Filters button shared by every branch report — wide screen par labelled
-/// outlined button, narrow par AppBar icon; dono mein active-filter count.
+/// Har report ka "Filter" button (Safi Shoes jaisa) — saare filters isi ke
+/// dialog mein. [range] diya ho to button ke saath chuni hui dates dikhti hain.
 class ReportFilterButton extends StatelessWidget {
   final VoidCallback onPressed;
-  final int          activeCount;
+  final int activeCount;
+  final (DateTime, DateTime)? range;
 
   /// null = screen width se tay hota hai; true = hamesha labelled button.
-  final bool?        labeled;
+  final bool? labeled;
 
   const ReportFilterButton({
     super.key,
     required this.onPressed,
     this.activeCount = 0,
+    this.range,
     this.labeled,
   });
+
+  String _rangeText((DateTime, DateTime) r) {
+    final fmt = DateFormat('d MMM yyyy');
+    final from = fmt.format(r.$1), to = fmt.format(r.$2);
+    return from == to ? from : '$from – $to';
+  }
 
   @override
   Widget build(BuildContext context) {
     if (labeled ?? ReportActionStyle.isWide(context)) {
       return Padding(
         padding: ReportActionStyle.wideGap,
-        child: OutlinedButton.icon(
-          onPressed: onPressed,
-          icon: const AppIcon('ic_filter', size: 18, color: AppColor.primary),
-          label: Text(activeCount > 0 ? 'Filters ($activeCount)' : 'Filters'),
-          style: ReportActionStyle.outlined(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Tang header mein range chhupa do, button rahe.
+            if (range != null && MediaQuery.of(context).size.width >= 1200) ...[
+              Text(_rangeText(range!),
+                  style:
+                      const TextStyle(fontSize: 13, color: Color(0xFF8A8FA3))),
+              const SizedBox(width: 10),
+            ],
+            Flexible(
+              child: OutlinedButton.icon(
+                onPressed: onPressed,
+                icon: const AppIcon('ic_filter',
+                    size: 18, color: BranchColor.navy),
+                label:
+                    Text(activeCount > 0 ? 'Filter ($activeCount)' : 'Filter'),
+                style: ReportActionStyle.outlined(),
+              ),
+            ),
+          ],
         ),
       );
     }
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        IconButton(
-          onPressed: onPressed,
-          icon: const AppIcon('ic_filter',
-              size: 22, color: AppColor.textSecondary),
-          tooltip: 'Filters',
-        ),
-        if (activeCount > 0)
-          Positioned(
-            right: 6,
-            top:   6,
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: const BoxDecoration(
-                color: AppColor.primary,
-                shape: BoxShape.circle,
-              ),
-              constraints:
-                  const BoxConstraints(minWidth: 16, minHeight: 16),
-              child: Text(
-                '$activeCount',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize:   9,
-                  color:      Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-      ],
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: 'Filter',
+      icon: Badge(
+        isLabelVisible: activeCount > 0,
+        label: Text('$activeCount'),
+        child:
+            const AppIcon('ic_filter', size: 22, color: AppColor.textSecondary),
+      ),
     );
   }
 }
@@ -78,73 +80,47 @@ class ReportFilterButton extends StatelessWidget {
 /// once, when "Apply" is pressed (closing with X discards the draft).
 Future<void> showReportFilterDialog({
   required BuildContext context,
-  required Widget       content,
-  VoidCallback?         onReset,
-  VoidCallback?         onApply,
+  required Widget content,
+  VoidCallback? onReset,
+  VoidCallback? onApply,
 }) {
   return showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      titlePadding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
-      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-      title: Row(
-        children: [
-          const Expanded(
-            child: Text(
-              'Filters',
-              style: TextStyle(
-                fontSize:   17,
-                fontWeight: FontWeight.w700,
-                color:      Color(0xFF1A1D23),
-              ),
+    builder: (ctx) => Theme(
+      data: BranchColor.theme(Theme.of(ctx)),
+      child: AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        title: const Text('Filter'),
+        content: SizedBox(
+          width: 360,
+          child: SingleChildScrollView(
+            child: Padding(
+              // Pehle field ka floating label na kate.
+              padding: const EdgeInsets.only(top: 6),
+              child: content,
             ),
           ),
-          if (onReset != null)
-            TextButton(
-              onPressed: onReset,
-              style: TextButton.styleFrom(foregroundColor: AppColor.primary),
-              child: const Text('Reset'),
-            ),
-          IconButton(
-            onPressed: () => Navigator.pop(ctx),
-            icon: const AppIcon('ic_clear',
-                size: 18, color: AppColor.textSecondary),
-          ),
-        ],
-      ),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(child: content),
         ),
-      ),
-      actionsPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-      actions: [
-        SizedBox(
-          width: double.infinity,
-          height: 44,
-          child: ElevatedButton(
+        actions: [
+          if (onReset != null)
+            TextButton(onPressed: onReset, child: const Text('Clear all')),
+          // Jahan filter foran lagte hain wahan Cancel ka koi matlab nahi.
+          if (onApply != null)
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(90, 40)),
             onPressed: () {
               Navigator.pop(ctx);
               onApply?.call();
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.primary,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('Apply',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            child: const Text('Apply'),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

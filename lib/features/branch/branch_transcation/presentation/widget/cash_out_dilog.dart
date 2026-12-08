@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -54,12 +55,7 @@ class _CashOutDialogState extends ConsumerState<CashOutDialog> {
     final state = ref.read(branchTransactionProvider);
     if (state.isSuccess) {
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:          Text('Cash out successfully ho gaya'),
-          backgroundColor:  Colors.green,
-        ),
-      );
+      AppToast.success('Cash out successfully ho gaya');
     }
   }
 
@@ -69,12 +65,7 @@ class _CashOutDialogState extends ConsumerState<CashOutDialog> {
 
     ref.listen(branchTransactionProvider, (_, next) {
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content:         Text(next.errorMessage!),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppToast.error(next.errorMessage!);
         ref.read(branchTransactionProvider.notifier).clearError();
       }
     });
@@ -114,7 +105,8 @@ class _CashOutDialogState extends ConsumerState<CashOutDialog> {
                           color: Colors.red.shade400, size: 20),
                     ),
                     const SizedBox(width: 12),
-                    const Column(
+                    Expanded(
+                      child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Cash Out',
@@ -124,8 +116,7 @@ class _CashOutDialogState extends ConsumerState<CashOutDialog> {
                             style: TextStyle(
                                 fontSize: 12, color: Colors.grey)),
                       ],
-                    ),
-                    const Spacer(),
+                    )),
                     IconButton(
                       onPressed: state.isSubmitting
                           ? null

@@ -781,6 +781,8 @@
 //   }
 // }
 
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import '../../../../../core/widget/responsive.dart';
 import '../../../../../core/color/branch_color.dart';
 import 'dart:math';
 
@@ -1037,13 +1039,11 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   }
 
   void _showSnack(String msg, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content:         Text(msg, style: const TextStyle(fontSize: 14)),
-      backgroundColor: color,
-      behavior:        SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      duration: const Duration(seconds: 2),
-    ));
+    color == AppColor.success
+        ? AppToast.success(msg)
+        : color == AppColor.error
+            ? AppToast.error(msg)
+            : AppToast.warning(msg);
   }
 
   Future<void> _print(
@@ -1280,6 +1280,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
       const Expanded(
         child: Text('Payment', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       ),
+      if (!isMobilePlatform)
       GestureDetector(
         onTap: _confirm,
         child: Container(
@@ -1293,6 +1294,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
         ),
       ),
       const SizedBox(width: 6),
+      if (!isMobilePlatform)
       GestureDetector(
         onTap: () => Navigator.of(context).pop(false),
         child: Container(
@@ -1461,12 +1463,14 @@ class _InfoField extends StatelessWidget {
               children: [
                 Icon(icon, size: 20, color: BranchColor.navy),
                 const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize:   13,
-                    fontWeight: FontWeight.w500,
-                    color:      AppColor.textSecondary,
+                Flexible(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize:   13,
+                      fontWeight: FontWeight.w500,
+                      color:      AppColor.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -1697,11 +1701,7 @@ class _DigitalConfirmDialogState extends ConsumerState<_DigitalConfirmDialog> {
     } catch (e) {
       debugPrint('❌ Digital print error: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Print failed but invoice saved'),
-          backgroundColor: AppColor.warning,
-          behavior: SnackBarBehavior.floating,
-        ));
+        AppToast.warning('Print failed but invoice saved');
       }
     }
   }

@@ -1,3 +1,5 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -134,15 +136,7 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
     if (mounted) {
       Navigator.pop(context);
       if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(
-            '${widget.product.name} updated successfully',
-          ),
-          backgroundColor: AppColor.success,
-          behavior:        SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10)),
-        ));
+        AppToast.success('${widget.product.name} updated successfully');
       }
     }
   }
@@ -221,7 +215,8 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  SizedBox(
+                  Flexible(
+                    child: SizedBox(
                     width: 100,
                     child: OutlinedButton(
                       onPressed:
@@ -236,9 +231,10 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
                       ),
                       child: const Text('Cancel'),
                     ),
-                  ),
+                  )),
                   const SizedBox(width: 12),
-                  SizedBox(
+                  Flexible(
+                    child: SizedBox(
                     width: 150,
                     child: ElevatedButton.icon(
                       onPressed: isSaving ? null : _save,
@@ -259,7 +255,7 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
                           : const Icon(Icons.save_rounded, size: 18),
                       label: Text(isSaving ? 'Saving...' : 'Save Changes'),
                     ),
-                  ),
+                  )),
                 ],
               ),
             ),
@@ -302,7 +298,7 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
           hint:  'e.g. A1, Row 3, Aisle 2...',
         ),
         const SizedBox(height: 16),
-        Row(children: [
+        ResponsiveRow(childrenAreExpanded: true, crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
             child: _Field(
               label:    'Min Stock Level',
@@ -311,7 +307,6 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               isInt:    true,
             ),
           ),
-          const SizedBox(width: 12),
           Expanded(
             child: _Field(
               label:    'Max Stock Level',
@@ -333,7 +328,7 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
 
         _SectionLabel('Basic Information'),
         const SizedBox(height: 12),
-        Row(children: [
+        ResponsiveRow(childrenAreExpanded: true, crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
             flex: 3,
             child: _Field(
@@ -344,17 +339,15 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               (v == null || v.trim().isEmpty) ? 'Name required' : null,
             ),
           ),
-          const SizedBox(width: 12),
           Expanded(
               flex: 2,
               child: _Field(label: 'SKU', ctrl: _skuCtrl)),
-          const SizedBox(width: 12),
           Expanded(
               flex: 2,
               child: _Field(label: 'Barcode', ctrl: _barcodeCtrl)),
         ]),
         const SizedBox(height: 12),
-        Row(children: [
+        ResponsiveRow(childrenAreExpanded: true, crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
             child: _Field(
               label:    'Description',
@@ -362,7 +355,6 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               maxLines: 2,
             ),
           ),
-          const SizedBox(width: 12),
           SizedBox(
             width: 130,
             child: _DropdownField(
@@ -372,7 +364,6 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               onChanged: (v) => setState(() => _selectedUnit = v!),
             ),
           ),
-          const SizedBox(width: 12),
           // ✅ Shelf Name — owner ke form mein bhi
           Expanded(
             child: _Field(
@@ -389,7 +380,7 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
 
         _SectionLabel('Pricing'),
         const SizedBox(height: 12),
-        Row(children: [
+        ResponsiveRow(childrenAreExpanded: true, crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
             child: _Field(
               label:    'Cost Price (Rs) *',
@@ -399,7 +390,6 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               (v == null || v.trim().isEmpty) ? 'Required' : null,
             ),
           ),
-          const SizedBox(width: 12),
           Expanded(
             child: _Field(
               label:    'Sale Price (Rs) *',
@@ -409,7 +399,6 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               (v == null || v.trim().isEmpty) ? 'Required' : null,
             ),
           ),
-          const SizedBox(width: 12),
           Expanded(
             child: _Field(
               label:    'Wholesale Price (Rs)',
@@ -417,7 +406,6 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               isNumber: true,
             ),
           ),
-          const SizedBox(width: 12),
           Expanded(
             child: _Field(
               label:    'Tax Rate (%)',
@@ -425,7 +413,6 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               isNumber: true,
             ),
           ),
-          const SizedBox(width: 12),
           Expanded(
             child: _Field(
               label:    'Discount (%)',
@@ -441,7 +428,7 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
 
         _SectionLabel('Stock'),
         const SizedBox(height: 12),
-        Row(children: [
+        ResponsiveRow(childrenAreExpanded: true, crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
             child: _Field(
               label:    'Quantity *',
@@ -451,7 +438,6 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               (v == null || v.trim().isEmpty) ? 'Required' : null,
             ),
           ),
-          const SizedBox(width: 12),
           Expanded(
             child: _Field(
               label:    'Min Stock Level',
@@ -460,7 +446,6 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
               isInt:    true,
             ),
           ),
-          const SizedBox(width: 12),
           Expanded(
             child: _Field(
               label:    'Max Stock Level',

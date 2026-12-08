@@ -1,3 +1,5 @@
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:jan_ghani_final/core/color/app_color.dart';
@@ -81,14 +83,44 @@ class _ReportTableState extends State<ReportTable> {
     final pageCount = _maxPage + 1;
 
     return Container(
-      decoration: BoxDecoration(
-        color:        AppColor.white,
-        borderRadius: BorderRadius.circular(12),
-        border:       Border.all(color: AppColor.grey200),
-      ),
-      clipBehavior: Clip.antiAlias,
+      decoration: context.isMobileWidth
+          ? null
+          : BoxDecoration(
+              color:        AppColor.white,
+              borderRadius: BorderRadius.circular(12),
+              border:       Border.all(color: AppColor.grey200),
+            ),
+      clipBehavior: context.isMobileWidth ? Clip.none : Clip.antiAlias,
       child: Column(
         children: [
+          if (context.isMobileWidth)
+            Expanded(
+              child: ListView.builder(
+                padding: EdgeInsets.zero,
+                itemCount: endIdx - startIdx,
+                itemBuilder: (_, i) {
+                  final absolute = startIdx + i;
+                  final cells    = widget.cellsBuilder(absolute);
+                  final isSelected = absolute == widget.selectedIndex;
+                  return MobileRecordCard(
+                    key: isSelected ? _selectedKey : null,
+                    selected: isSelected,
+                    onTap: () => widget.onView(absolute),
+                    title: cells.first,
+                    trailing: const Icon(Icons.chevron_right_rounded,
+                        color: AppColor.grey400),
+                    fields: [
+                      for (var c = 1; c < widget.columns.length; c++)
+                        RecordField(widget.columns[c].label, cells[c]),
+                    ],
+                  );
+                },
+              ),
+            )
+          else
+          Expanded(
+            child: Column(
+                children: [
           // ── Header row ──────────────────────────────────────
           Container(
             color: BranchColor.header,
@@ -186,6 +218,9 @@ class _ReportTableState extends State<ReportTable> {
               ),
             ),
           ),
+              ],
+            ),
+          ),
 
           // ── Pagination bar ──────────────────────────────────
           if (total > widget.rowsPerPage) ...[
@@ -194,10 +229,13 @@ class _ReportTableState extends State<ReportTable> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 children: [
-                  Text('${startIdx + 1}–$endIdx of $total',
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColor.textSecondary)),
-                  const Spacer(),
+                  Expanded(
+                    child: Text('${startIdx + 1}–$endIdx of $total',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColor.textSecondary)),
+                  ),
                   IconButton(
                     icon: const Icon(Icons.chevron_left_rounded, size: 22),
                     tooltip: 'Previous',
@@ -249,7 +287,9 @@ class ReportSlideOver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxW   = MediaQuery.of(context).size.width - 40;
+    // Phone par panel poori screen leta hai.
+    final maxW   = MediaQuery.of(context).size.width -
+        (context.isMobileWidth ? 0 : 40);
     final panelW = width > maxW ? maxW : width;
 
     return IgnorePointer(

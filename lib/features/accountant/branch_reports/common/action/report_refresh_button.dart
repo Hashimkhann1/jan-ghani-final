@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/color/app_color.dart';
 import '../../../../../core/widget/app_icon.dart';
-import 'report_action_style.dart';
 
 /// Refresh control shared by every branch report.
 class ReportRefreshButton extends StatelessWidget {
@@ -12,23 +11,10 @@ class ReportRefreshButton extends StatelessWidget {
       {super.key, required this.onPressed, this.labeled});
 
   @override
-  Widget build(BuildContext context) {
-    if (!(labeled ?? ReportActionStyle.isWide(context))) {
-      return IconButton(
+  Widget build(BuildContext context) => IconButton(
         onPressed: onPressed,
         icon: const AppIcon('ic_refresh',
-            size: 22, color: AppColor.textSecondary),
+            size: 20, color: AppColor.textSecondary),
         tooltip: 'Refresh',
       );
-    }
-    return Padding(
-      padding: ReportActionStyle.wideGap,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        icon: const AppIcon('ic_refresh', size: 18, color: AppColor.primary),
-        label: const Text('Refresh'),
-        style: ReportActionStyle.outlined(),
-      ),
-    );
-  }
 }

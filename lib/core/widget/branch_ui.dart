@@ -1,5 +1,6 @@
 // Branch screens ke mushtarka UI hisse: heading, stat card, table box,
 // raqam ka format. Sab screens ek jaisi dikhein is liye yahan se lein.
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:jan_ghani_final/core/color/app_color.dart';
@@ -91,7 +92,23 @@ class BranchActionButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => context.isMobileWidth
+      // Phone: sirf icon wala button, taake title kat na jaye.
+      ? Center(
+          child: IconButton.filled(
+            onPressed: onPressed,
+            tooltip: label,
+            style: IconButton.styleFrom(
+              backgroundColor: color,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+            ),
+            icon: AppIcon(iconAsset,
+                size: 20,
+                color: onPressed == null ? Colors.white : iconColor),
+          ),
+        )
+      : Center(
         child: ElevatedButton.icon(
           onPressed: onPressed,
           style: ElevatedButton.styleFrom(
@@ -130,7 +147,9 @@ class BranchStatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: context.isMobileWidth
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 7)
+            : const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color:        Colors.white,
           borderRadius: BorderRadius.circular(12),
@@ -139,8 +158,8 @@ class BranchStatCard extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width:  42,
-              height: 42,
+              width:  context.isMobileWidth ? 34 : 42,
+              height: context.isMobileWidth ? 34 : 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color:        color.withValues(alpha: 0.12),
@@ -148,7 +167,7 @@ class BranchStatCard extends StatelessWidget {
               ),
               child: AppIcon(iconAsset, color: color, size: 20),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: context.isMobileWidth ? 8 : 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,14 +179,14 @@ class BranchStatCard extends StatelessWidget {
                           fontSize:   12,
                           fontWeight: FontWeight.w500,
                           color:      AppColor.textSecondary)),
-                  const SizedBox(height: 3),
+                  SizedBox(height: context.isMobileWidth ? 0 : 3),
                   // Badi raqam chhoti screen par kat'ne ke bajaye sikur jaye.
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(value,
-                        style: const TextStyle(
-                            fontSize:   20,
+                        style: TextStyle(
+                            fontSize:   context.isMobileWidth ? 16 : 20,
                             fontWeight: FontWeight.w800,
                             color:      BranchColor.navy)),
                   ),
@@ -187,7 +206,10 @@ class BranchTableCard extends StatelessWidget {
   const BranchTableCard({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => context.isMobileWidth
+      // Phone par andar cards hain, bahar box ki zaroorat nahi.
+      ? SizedBox(width: double.infinity, child: child)
+      : Container(
         width: double.infinity,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(

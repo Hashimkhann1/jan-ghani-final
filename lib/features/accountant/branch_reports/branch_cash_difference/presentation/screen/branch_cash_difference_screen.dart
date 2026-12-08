@@ -11,6 +11,8 @@ import '../../../../../../core/widget/app_icon.dart';
 import '../../../common/pagination/branch_report_pagination_controls.dart';
 import '../../data/model/branch_cash_difference_model.dart';
 import '../provider/branch_cash_difference_provider.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class BranchCashDifferenceScreen extends ConsumerStatefulWidget {
   const BranchCashDifferenceScreen({super.key, required this.branchId});
@@ -78,7 +80,7 @@ class _BranchCashDifferenceScreenState
   Widget _dateTheme(BuildContext ctx, Widget? child) => Theme(
     data: Theme.of(ctx).copyWith(
       colorScheme: const ColorScheme.light(
-        primary:   AppColor.primary,
+        primary:   BranchColor.navy,
         onPrimary: Colors.white,
         onSurface: Color(0xFF1A1D23),
       ),
@@ -175,7 +177,7 @@ class _BranchCashDifferenceScreenState
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       body: desktop
           ? _DesktopLayout(
         state:      state,
@@ -221,7 +223,7 @@ class _DesktopLayout extends StatelessWidget {
 
         // ── Top bar ──────────────────────────────────────────────────────────
         Container(
-          color:   Colors.white,
+          color:   const Color(0xFFF7F8FC),
           padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
           child: Row(
             children: [
@@ -230,19 +232,19 @@ class _DesktopLayout extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back_rounded,
                     color: Color(0xFF1A1D23)),
                 style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF5F6FA),
+                  backgroundColor: const Color(0xFFF7F8FC),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
               ),
               const SizedBox(width: 16),
-              const Text('Cash Difference Report',
+              const Expanded(child: Text('Cash Difference Report',
                   style: TextStyle(
                     fontSize:   22,
                     fontWeight: FontWeight.w700,
                     color:      Color(0xFF1A1D23),
-                  )),
-              const Spacer(),
+                  ))),
+              
               ReportFilterButton(
                 onPressed:   onFilters,
                 activeCount: hasFilter ? 1 : 0,
@@ -267,7 +269,7 @@ class _DesktopLayout extends StatelessWidget {
         Container(
           color:   Colors.white,
           padding: const EdgeInsets.fromLTRB(28, 14, 28, 14),
-          child: Row(
+          child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(width: 24),
@@ -281,7 +283,7 @@ class _DesktopLayout extends StatelessWidget {
                 label: 'Total Entries',
                 value: '${state.totalCount}',
                 icon:  'ic_total_sale',
-                color: AppColor.primary,
+                color: BranchColor.navy,
               ),
               const SizedBox(width: 10),
               _DeskStatCard(
@@ -307,7 +309,7 @@ class _DesktopLayout extends StatelessWidget {
                     : AppColor.error,
               ),
             ],
-          ),
+          )),
         ),
         const Divider(height: 1, color: Color(0xFFEEEEEE)),
 
@@ -347,15 +349,8 @@ class _DeskStatCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 190,
-    child: DashboardStatCard(
-      title:     label,
-      value:     value,
-      iconAsset: icon,
-      color:     color,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      DashboardStatCard(title: label, value: value, color: color, iconAsset: icon);
 }
 
 // ── Entry Table ───────────────────────────────────────────────────────────
@@ -370,7 +365,7 @@ class _EntryTable extends StatelessWidget {
     return Column(
       children: [
         Container(
-          color:   Colors.white,
+          color:   const Color(0xFFF1F2F8),
           padding: const EdgeInsets.symmetric(
               horizontal: 28, vertical: 12),
           child: Row(children: const [
@@ -427,9 +422,9 @@ class _TH extends StatelessWidget {
           ? TextAlign.center
           : TextAlign.left,
       style: const TextStyle(
-        fontSize:      11,
+        fontSize:      12,
         fontWeight:    FontWeight.w700,
-        color:         AppColor.textHint,
+        color:         const Color(0xFF4B5160),
         letterSpacing: 0.3,
       ),
     ),
@@ -589,14 +584,14 @@ class _MobileLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor:  Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation:        0,
         surfaceTintColor: Colors.transparent,
         title: const Text('Cash Difference Report',
             style: TextStyle(
-              fontSize:   17,
+              fontSize:   22,
               fontWeight: FontWeight.w800,
               color:      Color(0xFF1A1D23),
             )),
@@ -617,10 +612,6 @@ class _MobileLayout extends StatelessWidget {
           ReportRefreshButton(onPressed: notifier.load),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: Column(
         children: [
@@ -639,7 +630,7 @@ class _MobileLayout extends StatelessWidget {
                         label: 'Entries',
                         value: '${state.totalCount}',
                         icon:  'ic_total_sale',
-                        color: AppColor.primary,
+                        color: BranchColor.navy,
                       ),
                       const SizedBox(width: 10),
                       _MobileSummaryCard(
@@ -677,7 +668,7 @@ class _MobileLayout extends StatelessWidget {
               ),
             ),
 
-          Container(height: 6, color: const Color(0xFFF5F6FA)),
+          Container(height: 6, color: const Color(0xFFF7F8FC)),
 
           if (!state.isLoading && state.entries.isNotEmpty)
             Padding(
@@ -957,51 +948,8 @@ class _DateField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: AbsorbPointer(
-      child: TextField(
-        controller:   controller,
-        readOnly:     true,
-        cursorHeight: 14,
-        style: const TextStyle(
-            fontSize: 12, fontWeight: FontWeight.w600),
-        decoration: InputDecoration(
-          hintText:  hint,
-          hintStyle: const TextStyle(
-              fontSize: 12, color: AppColor.textHint),
-          prefixIcon: AppIcon(icon,
-              size: 16, color: AppColor.primary),
-          suffixIcon: onClear != null
-              ? GestureDetector(
-            onTap: onClear,
-            child: const AppIcon('ic_clear',
-                size: 14, color: AppColor.textHint),
-          )
-              : null,
-          filled:    true,
-          fillColor: AppColor.grey100,
-          isDense:   true,
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10, vertical: 10),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide:   BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide:
-            const BorderSide(color: AppColor.grey200),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(
-                color: AppColor.primary, width: 1.5),
-          ),
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      ReportDateField(label: hint, value: controller.text, onTap: onTap, onClear: onClear);
 }
 
 class _EmptyState extends StatelessWidget {

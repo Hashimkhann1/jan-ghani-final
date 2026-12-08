@@ -11,6 +11,8 @@ import '../../../common/export/report_excel_export.dart';
 import '../../../common/export/report_export_button.dart';
 import '../../data/service/branch_cash_counter_excel_service.dart';
 import '../provider/branch_cash_counter_provider.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class BranchCashCounterReportScreen extends ConsumerStatefulWidget {
   const BranchCashCounterReportScreen(
@@ -76,7 +78,7 @@ class _BranchCashCounterReportScreenState
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
           colorScheme:
-          const ColorScheme.light(primary: AppColor.primary),
+          const ColorScheme.light(primary: BranchColor.navy),
         ),
         child: child!,
       ),
@@ -153,21 +155,21 @@ class _BranchCashCounterReportScreenState
     });
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor:  Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation:        0,
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'Cash Counter Report',
           style: TextStyle(
-            fontSize:   17,
+            fontSize:   22,
             fontWeight: FontWeight.w700,
             color:      Color(0xFF1A1D23),
           ),
         ),
         actions: [
-          ReportFilterButton(onPressed: _openFilters),
+          ReportFilterButton(range: (state.fromDate, state.toDate), onPressed: _openFilters),
           ReportExportButton(
             fileNamePrefix: 'cash_counter_report',
             loadSheets: _exportSheets,
@@ -196,11 +198,6 @@ class _BranchCashCounterReportScreenState
           ),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child:
-          Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: Column(
         children: [
@@ -249,50 +246,31 @@ class _CounterBody extends StatelessWidget {
 
         const SizedBox(height: 16),
 
-        // ── Section title ─────────────────────────────────────────────
-        Row(children: [
-          Container(
-            width:  3,
-            height: 16,
-            decoration: BoxDecoration(
-              color:        AppColor.primary,
-              borderRadius: BorderRadius.circular(2),
-            ),
+        ReportTableCard(
+          section: ReportSection(
+            name: 'Daily',
+            title: 'Daily Breakdown — ${summary.days.length} days',
+            columns: const [
+              'Date', 'Cash Sale', 'Card Sale', 'Credit Sale', 'Installment',
+              'Cash In', 'Cash Out', 'Total Sale', 'Total Amount',
+            ],
+            rows: [
+              for (final d in summary.days)
+                [
+                  dayFmt.format(d.date),
+                  fmtAmt(d.cashSale),
+                  fmtAmt(d.cardSale),
+                  fmtAmt(d.creditSale),
+                  fmtAmt(d.installment),
+                  fmtAmt(d.cashIn),
+                  fmtAmt(d.cashOut),
+                  fmtAmt(d.totalSale),
+                  fmtAmt(d.totalAmount),
+                ],
+            ],
+            textCols: const {0},
           ),
-          const SizedBox(width: 8),
-          const Text(
-            'Daily Breakdown',
-            style: TextStyle(
-              fontSize:   14,
-              fontWeight: FontWeight.w700,
-              color:      Color(0xFF1A1D23),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(
-                horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color:        AppColor.primary.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              '${summary.days.length} days',
-              style: const TextStyle(
-                fontSize:   11,
-                fontWeight: FontWeight.w600,
-                color:      AppColor.primary,
-              ),
-            ),
-          ),
-        ]),
-        const SizedBox(height: 10),
-
-        // ── Day Cards ─────────────────────────────────────────────────
-        ...summary.days.map((d) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: _DayCard(day: d, dayFmt: dayFmt, fmtAmt: fmtAmt),
-        )),
+        ),
       ],
     );
   }
@@ -333,7 +311,7 @@ class _PeriodSummaryCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(
                 horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: AppColor.primary.withOpacity(0.06),
+              color: BranchColor.navy.withOpacity(0.06),
               borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(14)),
             ),
@@ -341,11 +319,11 @@ class _PeriodSummaryCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color:        AppColor.primary.withOpacity(0.12),
+                  color:        BranchColor.navy.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const AppIcon('ic_cash_registration',
-                    size: 16, color: AppColor.primary),
+                    size: 16, color: BranchColor.navy),
               ),
               const SizedBox(width: 10),
               const Text(
@@ -353,7 +331,7 @@ class _PeriodSummaryCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize:   14,
                   fontWeight: FontWeight.w700,
-                  color:      AppColor.primary,
+                  color:      BranchColor.navy,
                 ),
               ),
             ]),
@@ -400,7 +378,7 @@ class _PeriodSummaryCard extends StatelessWidget {
                       icon:  'ic_installment',
                       label: 'Installment',
                       value: fmtAmt(summary.totalInstallment),
-                      color: AppColor.primary,
+                      color: BranchColor.navy,
                     ),
                   ),
                 ]),
@@ -442,7 +420,7 @@ class _PeriodSummaryCard extends StatelessWidget {
                       icon:  'ic_cash_registration',
                       label: 'Total Sale',
                       value: fmtAmt(summary.totalSale),
-                      color: AppColor.primary,
+                      color: BranchColor.navy,
                       large: true,
                     ),
                   ),
@@ -485,336 +463,10 @@ class _SummaryGridCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => DashboardStatCard(
-    title:     label,
-    value:     '$prefix$value',
-    iconAsset: icon,
-    color:     color,
-    compact:   true,
-  );
+  Widget build(BuildContext context) =>
+      DashboardStatCard(title: label, value: '$prefix$value', color: color, iconAsset: icon, compact: !large);
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// Day Card
-// ══════════════════════════════════════════════════════════════════════════════
-class _DayCard extends StatefulWidget {
-  final BranchCashCounterDay    day;
-  final DateFormat              dayFmt;
-  final String Function(double) fmtAmt;
-
-  const _DayCard({
-    required this.day,
-    required this.dayFmt,
-    required this.fmtAmt,
-  });
-
-  @override
-  State<_DayCard> createState() => _DayCardState();
-}
-
-class _DayCardState extends State<_DayCard> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final d = widget.day;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      decoration: BoxDecoration(
-        color:        Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: _expanded
-              ? AppColor.primary.withOpacity(0.25)
-              : const Color(0xFFEEEEEE),
-        ),
-        boxShadow: _expanded
-            ? [
-          BoxShadow(
-            color:      AppColor.primary.withOpacity(0.06),
-            blurRadius: 12,
-            offset:     const Offset(0, 4),
-          )
-        ]
-            : [
-          BoxShadow(
-            color:      Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset:     const Offset(0, 2),
-          )
-        ],
-      ),
-      child: Column(
-        children: [
-
-          // ── Collapsed Header ──────────────────────────────────────────
-          InkWell(
-            onTap:        () => setState(() => _expanded = !_expanded),
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 14, vertical: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-
-                  // Date badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColor.primary.withOpacity(0.12),
-                          AppColor.primary.withOpacity(0.05),
-                        ],
-                        begin: Alignment.topLeft,
-                        end:   Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      widget.dayFmt.format(d.date),
-                      style: const TextStyle(
-                        fontSize:   11,
-                        fontWeight: FontWeight.w700,
-                        color:      AppColor.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-
-                  // Mini chips
-                  Expanded(
-                    child: Wrap(
-                      spacing:    4,
-                      runSpacing: 4,
-                      children: [
-                        if (d.cashSale > 0)
-                          _MiniChip(
-                              label:
-                              'Cash: ${widget.fmtAmt(d.cashSale)}',
-                              color: AppColor.success),
-                        if (d.cardSale > 0)
-                          _MiniChip(
-                              label:
-                              'Card: ${widget.fmtAmt(d.cardSale)}',
-                              color: AppColor.info),
-                        if (d.creditSale > 0)
-                          _MiniChip(
-                              label:
-                              'Credit: ${widget.fmtAmt(d.creditSale)}',
-                              color: AppColor.warning),
-                        if (d.installment > 0)
-                          _MiniChip(
-                              label:
-                              'Install: ${widget.fmtAmt(d.installment)}',
-                              color: AppColor.primary),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Total + expand arrow
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        widget.fmtAmt(d.totalSale),
-                        style: const TextStyle(
-                          fontSize:   13,
-                          fontWeight: FontWeight.w800,
-                          color:      AppColor.primary,
-                        ),
-                      ),
-                      const Text(
-                        'Total Sale',
-                        style: TextStyle(
-                            fontSize: 9,
-                            color:    AppColor.textHint),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 4),
-                  AnimatedRotation(
-                    turns:    _expanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: const Icon(Icons.keyboard_arrow_down,
-                        size: 18, color: AppColor.grey400),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ── Expanded Detail ───────────────────────────────────────────
-          if (_expanded) ...[
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 14),
-              height: 1,
-              color:  const Color(0xFFE5E7EB),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Column(
-                children: [
-
-                  // Sales grid
-                  Row(children: [
-                    Expanded(
-                      child: _DetailGridCard(
-                        icon:  'ic_cash_sale',
-                        label: 'Cash Sale',
-                        value: widget.fmtAmt(d.cashSale),
-                        color: AppColor.success,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _DetailGridCard(
-                        icon:  'ic_card_sale',
-                        label: 'Card Sale',
-                        value: widget.fmtAmt(d.cardSale),
-                        color: AppColor.info,
-                      ),
-                    ),
-                  ]),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    Expanded(
-                      child: _DetailGridCard(
-                        icon:  'ic_credit_sale',
-                        label: 'Credit Sale',
-                        value: widget.fmtAmt(d.creditSale),
-                        color: AppColor.warning,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _DetailGridCard(
-                        icon:  'ic_installment',
-                        label: 'Installment',
-                        value: widget.fmtAmt(d.installment),
-                        color: AppColor.primary,
-                      ),
-                    ),
-                  ]),
-
-                  const SizedBox(height: 10),
-                  const Divider(height: 1, color: Color(0xFFE5E7EB)),
-                  const SizedBox(height: 10),
-
-                  // Cash movements
-                  Row(children: [
-                    Expanded(
-                      child: _DetailGridCard(
-                        icon:  'ic_cash_in',
-                        label: 'Cash In',
-                        value: widget.fmtAmt(d.cashIn),
-                        color: AppColor.success,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _DetailGridCard(
-                        icon:  'ic_cash_out',
-                        label: 'Cash Out',
-                        value: widget.fmtAmt(d.cashOut),
-                        color: AppColor.error,
-                      ),
-                    ),
-                  ]),
-
-                  const SizedBox(height: 10),
-                  const Divider(height: 1, color: Color(0xFFE5E7EB)),
-                  const SizedBox(height: 10),
-
-                  // Totals
-                  Row(children: [
-                    Expanded(
-                      child: _DetailGridCard(
-                        icon:  'ic_cash_registration',
-                        label: 'Total Sale',
-                        value: widget.fmtAmt(d.totalSale),
-                        color: AppColor.primary,
-                        bold:  true,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _DetailGridCard(
-                        icon:  'ic_bank_net',
-                        label: 'Total Amount',
-                        value: widget.fmtAmt(d.totalAmount),
-                        color: const Color(0xFF8B5CF6),
-                        bold:  true,
-                      ),
-                    ),
-                  ]),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-// ── Detail Grid Card (inside expanded day) ────────────────────────────────
-class _DetailGridCard extends StatelessWidget {
-  final String   icon;
-  final String   label;
-  final String   value;
-  final Color    color;
-  final bool     bold;
-
-  const _DetailGridCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-    this.bold = false,
-  });
-
-  @override
-  Widget build(BuildContext context) => DashboardStatCard(
-    title:     label,
-    value:     value,
-    iconAsset: icon,
-    color:     color,
-    compact:   true,
-  );
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// Shared Widgets
-// ══════════════════════════════════════════════════════════════════════════════
-class _MiniChip extends StatelessWidget {
-  final String label;
-  final Color  color;
-  const _MiniChip({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-        horizontal: 7, vertical: 3),
-    decoration: BoxDecoration(
-      color:        color.withOpacity(0.1),
-      borderRadius: BorderRadius.circular(5),
-      border:       Border.all(color: color.withOpacity(0.2)),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(
-        fontSize:   9,
-        fontWeight: FontWeight.w600,
-        color:      color,
-      ),
-    ),
-  );
-}
 
 class _DateField extends StatelessWidget {
   final String                label;
@@ -828,47 +480,8 @@ class _DateField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(
-          fontSize:   11,
-          fontWeight: FontWeight.w600,
-          color:      AppColor.textSecondary,
-        ),
-      ),
-      const SizedBox(height: 4),
-      TextField(
-        controller:   controller,
-        readOnly:     true,
-        onTap:        onTap,
-        cursorHeight: 14,
-        style: const TextStyle(
-            fontSize: 13, fontWeight: FontWeight.w600),
-        decoration: InputDecoration(
-          prefixIcon: const AppIcon('ic_calendar',
-              size: 16, color: AppColor.primary),
-          filled:    true,
-          fillColor: AppColor.grey100,
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10, vertical: 12),
-          border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide:   BorderSide.none),
-          enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide:
-              const BorderSide(color: AppColor.grey200)),
-          focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(
-                  color: AppColor.primary, width: 1.5)),
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      ReportDateField(label: label, value: controller.text, onTap: onTap);
 }
 
 class _EmptyState extends StatelessWidget {

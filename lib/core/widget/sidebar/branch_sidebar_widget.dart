@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +18,10 @@ import 'package:jan_ghani_final/features/branch/reports/presentation/screen/pnl_
 import 'package:jan_ghani_final/features/branch/reports/presentation/screen/product_profit_loss_screen.dart';
 import 'package:jan_ghani_final/features/branch/reports/presentation/screen/sale_return_report_screen.dart';
 import 'package:jan_ghani_final/features/branch/sale_invoice/presentation/screen/sale_invoice_screen.dart';
+import '../db_host_dialog.dart';
+import '../../../features/branch/database_export/presentation/screen/database_export_screen.dart';
+import '../../../features/branch/printer_settings/presentation/printer_settings_screen.dart';
+import '../responsive.dart';
 import '../../../features/branch/assign_stock_to_branch/presentation/provider/pending_transfer_badge_provider.dart';
 import '../../../features/branch/assign_stock_to_branch/presentation/screen/branch_transfer_list_screen.dart';
 import '../../../features/branch/return_stock_to_warehouse/presentation/screen/return_stock_screen.dart';
@@ -208,6 +213,12 @@ final _stockOfficerItems = <NavItem>[
     group: 'Reports',
     permKey: 'report_product_pnl',
   ),
+  NavItem(
+    icon: Icons.print_outlined, label: 'Printer Settings',
+    screen: const PrinterSettingsScreen(),
+    section: 'Shop',
+    permKey: 'printer_settings',
+  ),
 ];
 
 // ── Manager Items ──────────────────────────────────────────────
@@ -357,6 +368,20 @@ final _managerItems = <NavItem>[
     section: 'Shop',
     permKey: 'permissions',
   ),
+  NavItem(
+    icon: Icons.print_outlined, label: 'Printer Settings',
+    screen: const PrinterSettingsScreen(),
+    section: 'Shop',
+    permKey: 'printer_settings',
+  ),
+  // Phone par pg_dump nahi hota — Backup sirf branch PC par.
+  if (!isMobilePlatform)
+  NavItem(
+    icon: Icons.backup_outlined, label: 'Backup',
+    screen: const DatabaseExportScreen(),
+    section: 'Shop',
+    permKey: 'backup',
+  ),
 ];
 
 // ── BranchSideBar ──────────────────────────────────────────────
@@ -369,6 +394,7 @@ class BranchSideBar extends ConsumerStatefulWidget {
 
 class _SideBarState extends ConsumerState<BranchSideBar> {
   final _navigatorKey = GlobalKey<NavigatorState>();
+  final _scaffoldKey  = GlobalKey<ScaffoldState>();
   int   _index        = 0;
   bool  _collapsed    = false;
   bool  _showTooltip  = false;
@@ -413,7 +439,11 @@ class _SideBarState extends ConsumerState<BranchSideBar> {
 
       // Sidebar ke permission-based filtering ke liye zaroori — is user
       // ne agar apni koi customization save ki hai to woh yahan load ho.
-      ref.read(permissionsProvider.notifier).loadForStore(auth.storeId);
+      // force: har login par DB se taaza, warna dusre PC se badli hui
+      // permissions app band kiye baghair lagti hi nahi.
+      ref
+          .read(permissionsProvider.notifier)
+          .loadForStore(auth.storeId, force: true);
 
       // App open hote hi — agar is user ke saath ek counter assign hai — us
       // counter ka aaj ka row khud-ba-khud ban jaye (opening = kal ka net
@@ -499,6 +529,8 @@ class _SideBarState extends ConsumerState<BranchSideBar> {
     // Shortcut / snackbar se khula item apne group ke andar nazar aaye.
     final group = items[i].group;
     if (group != null) setState(() => _openGroups.add(group));
+    // Phone: item chunte hi drawer band.
+    _scaffoldKey.currentState?.closeDrawer();
     if (_index == i) return;
     setState(() => _index = i);
     _navigatorKey.currentState?.pushAndRemoveUntil(
@@ -552,42 +584,17 @@ class _SideBarState extends ConsumerState<BranchSideBar> {
 
   void _showIncomingTransfer(PendingTransferState t, List<NavItem> items) {
     final idx = items.indexWhere((i) => i.screen is BranchTransferListScreen);
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      width: 420,
-      duration: const Duration(seconds: 8),
-      backgroundColor: const Color(0xFF1F2937),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      content: Row(children: [
-        const Icon(Icons.local_shipping_rounded, color: Colors.white, size: 22),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('New stock assigned',
-                  style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w700)),
-              Text(
-                '${t.incomingUnits} units'
-                '${t.incomingNumber != null ? ' • ${t.incomingNumber}' : ''}',
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      ]),
-      action: idx < 0
-          ? null
-          : SnackBarAction(
-              label: 'VIEW',
-              textColor: const Color(0xFF93C5FD),
-              onPressed: () => _onTap(idx, items),
-            ),
-    ));
+    AppToast.info(
+      '${t.incomingUnits} units'
+      '${t.incomingNumber != null ? ' • ${t.incomingNumber}' : ''}',
+      title: 'New stock assigned',
+      icon: Icons.local_shipping_rounded,
+      seconds: 8,
+      actionLabel: idx == -1 ? null : 'View',
+      onAction: () {
+        if (mounted) _onTap(idx, items);
+      },
+    );
   }
 
   @override
@@ -602,7 +609,25 @@ class _SideBarState extends ConsumerState<BranchSideBar> {
       _showIncomingTransfer(next, items);
     });
 
+    // Navigator ki GlobalKey dono layouts mein ek hi hai, is liye screen
+    // rotate / window chhoti-badi karne par khuli screen wahi rehti hai.
+    final body = NavigatorPopHandler(
+      onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
+      child: Navigator(
+        key: _navigatorKey,
+        onGenerateRoute: (_) => MaterialPageRoute(
+          builder: (_) => items[safeIndex].screen,
+        ),
+      ),
+    );
+
+    if (context.isMobileWidth) {
+      return _mobileScaffold(auth, items, safeIndex, body);
+    }
+
+    final collapsed = _collapsed;
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: _kBg,
       body: Row(
         children: [
@@ -610,7 +635,7 @@ class _SideBarState extends ConsumerState<BranchSideBar> {
           AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             curve:    Curves.easeInOut,
-            width:    _collapsed ? _kCollapsedW : _kExpandedW,
+            width:    collapsed ? _kCollapsedW : _kExpandedW,
             color:    _kSideBg,
             // Width animate hone ke doraan content ko uski FINAL width par
             // hi layout do (OverflowBox) aur bahar nikla hissa clip kar do —
@@ -618,40 +643,94 @@ class _SideBarState extends ConsumerState<BranchSideBar> {
             child: ClipRect(
               child: OverflowBox(
                 alignment: Alignment.centerLeft,
-                minWidth:  _collapsed ? _kCollapsedW : _kExpandedW,
-                maxWidth:  _collapsed ? _kCollapsedW : _kExpandedW,
-                child: Column(
-              children: [
-                // ── Header: shop + counter + collapse toggle ────
-                _header(auth),
-
-                // ── Nav Items ──────────────────────────────────
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    children: _buildNavRows(items, safeIndex),
-                  ),
-                ),
-
-                // ── Footer: user + logout ──────────────────────
-                _footer(auth),
-              ],
-                ),
+                minWidth:  collapsed ? _kCollapsedW : _kExpandedW,
+                maxWidth:  collapsed ? _kCollapsedW : _kExpandedW,
+                child: _sideColumn(auth, items, safeIndex),
               ),
             ),
           ),
 
           // ── Body ──────────────────────────────────────────────
-          Expanded(
-            child: Navigator(
-              key: _navigatorKey,
-              onGenerateRoute: (_) => MaterialPageRoute(
-                builder: (_) => items[safeIndex].screen,
-              ),
-            ),
-          ),
+          Expanded(child: body),
         ],
       ),
+    );
+  }
+
+  Widget _sideColumn(AuthState auth, List<NavItem> items, int safeIndex) =>
+      Column(
+        children: [
+          // ── Header: shop + counter + collapse toggle ────
+          _header(auth),
+
+          // ── Nav Items ──────────────────────────────────
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: _buildNavRows(items, safeIndex),
+            ),
+          ),
+
+          // ── Footer: user + logout ──────────────────────
+          _footer(auth),
+        ],
+      );
+
+  // ── Phone: upar patli navy bar + drawer ────────────────────────
+  Widget _mobileScaffold(
+      AuthState auth, List<NavItem> items, int safeIndex, Widget body) {
+    // Phone par sidebar hamesha poori (icons + naam).
+    _collapsed = false;
+    final pending = ref.watch(pendingTransferBadgeProvider).count;
+
+    return Scaffold(
+      key: _scaffoldKey,
+      backgroundColor: _kBg,
+      appBar: AppBar(
+        toolbarHeight:   48,
+        titleSpacing:    0,
+        centerTitle:     false,
+        backgroundColor: _kSideBg,
+        foregroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        leading: IconButton(
+          tooltip: 'Menu',
+          onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+          icon: Badge(
+            isLabelVisible: pending > 0,
+            label: Text(pending > 99 ? '99+' : '$pending'),
+            child: const Icon(Icons.menu_rounded, color: Colors.white),
+          ),
+        ),
+        title: Text(StoreConfig.storeName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Colors.white)),
+        actions: [
+          if (isMobilePlatform)
+            IconButton(
+              tooltip: 'Branch PC ka IP',
+              icon: const Icon(Icons.lan_outlined,
+                  size: 20, color: Colors.white),
+              onPressed: () async {
+                if (await showDbHostDialog(context)) {
+                  ref.read(authProvider.notifier).retryInit();
+                }
+              },
+            ),
+        ],
+      ),
+      drawer: Drawer(
+        width: _kExpandedW + 24,
+        backgroundColor: _kSideBg,
+        shape: const RoundedRectangleBorder(),
+        child: SafeArea(child: _sideColumn(auth, items, safeIndex)),
+      ),
+      body: SafeArea(top: false, child: body),
     );
   }
 
@@ -695,8 +774,10 @@ class _SideBarState extends ConsumerState<BranchSideBar> {
                         fontWeight: FontWeight.w800,
                         color:      Colors.white)),
               ),
-              _sideButton(Icons.chevron_left_rounded, 'Sidebar chhota karein',
-                  () => setState(() => _collapsed = true)),
+              if (!context.isMobileWidth)
+                _sideButton(Icons.chevron_left_rounded,
+                    'Sidebar chhota karein',
+                    () => setState(() => _collapsed = true)),
             ],
           ),
           const SizedBox(height: 6),

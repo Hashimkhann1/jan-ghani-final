@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:jan_ghani_final/core/widget/app_icon.dart';
@@ -10,69 +11,68 @@ class SummaryCardsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cards = <Widget>[
+      SummaryCard(
+        title:     'Cash Sale',
+        value:     _fmt(data.cashSale),
+        icon:      Icons.payments_outlined,
+        iconAsset: 'ic_cash_sale',
+        color:     const Color(0xFF3B9A5E),
+        bgColor:   const Color(0xFFEAF3DE),
+      ),
+      SummaryCard(
+        title:     'Card Sale',
+        value:     _fmt(data.cardSale),
+        icon:      Icons.credit_card_outlined,
+        iconAsset: 'ic_card_sale',
+        color:     BranchColor.navy,
+        bgColor:   const Color(0xFFE8EAF0),
+      ),
+      SummaryCard(
+        title:     'Udhar Sale',
+        value:     _fmt(data.creditSale),
+        icon:      Icons.receipt_long_outlined,
+        iconAsset: 'ic_credit_sale',
+        color:     const Color(0xFF854F0B),
+        bgColor:   const Color(0xFFFAEEDA),
+      ),
+      SummaryCard(
+        title:     'Customer Recovery',
+        value:     _fmt(data.installment),
+        icon:      Icons.calendar_month_outlined,
+        iconAsset: 'ic_installment',
+        color:     const Color(0xFF993556),
+        bgColor:   const Color(0xFFFBEAF0),
+      ),
+      SummaryCard(
+        title:     'Total Sale',
+        value:     _fmt(data.totalSale),
+        icon:      Icons.bar_chart_rounded,
+        iconAsset: 'ic_total_sale',
+        color:     BranchColor.navy,
+        bgColor:   const Color(0xFFE8EAF0),
+      ),
+      SummaryCard(
+        title:     'Overall Amount',
+        value:     _fmt(data.totalAmount),
+        icon:      Icons.account_balance_wallet_outlined,
+        iconAsset: 'ic_net_amount',
+        color:     const Color(0xFF0F6E56),
+        bgColor:   const Color(0xFFE1F5EE),
+      ),
+    ];
+
+    // Phone: 6 cards 2-2 ki lines mein; desktop: 3-3 ki do lines.
+    if (context.isMobileWidth) {
+      return ResponsiveRow(
+          childrenAreExpanded: true, spacing: 10, children: cards);
+    }
     return Column(
       children: [
-        Row(
-          children: [
-            SummaryCard(
-              title:     'Cash Sale',
-              value:     _fmt(data.cashSale),
-              icon:      Icons.payments_outlined,
-              iconAsset: 'ic_cash_sale',
-              color:     const Color(0xFF3B9A5E),
-              bgColor:   const Color(0xFFEAF3DE),
-            ),
-            const SizedBox(width: 12),
-            SummaryCard(
-              title:     'Card Sale',
-              value:     _fmt(data.cardSale),
-              icon:      Icons.credit_card_outlined,
-              iconAsset: 'ic_card_sale',
-              color:     BranchColor.navy,
-              bgColor:   const Color(0xFFE8EAF0),
-            ),
-            const SizedBox(width: 12),
-            SummaryCard(
-              title:     'Udhar Sale',
-              value:     _fmt(data.creditSale),
-              icon:      Icons.receipt_long_outlined,
-              iconAsset: 'ic_credit_sale',
-              color:     const Color(0xFF854F0B),
-              bgColor:   const Color(0xFFFAEEDA),
-            ),
-          ],
-        ),
+        ResponsiveRow(
+            childrenAreExpanded: true, children: cards.sublist(0, 3)),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            SummaryCard(
-              title:     'Customer Recovery',
-              value:     _fmt(data.installment),
-              icon:      Icons.calendar_month_outlined,
-              iconAsset: 'ic_installment',
-              color:     const Color(0xFF993556),
-              bgColor:   const Color(0xFFFBEAF0),
-            ),
-            const SizedBox(width: 12),
-            SummaryCard(
-              title:     'Total Sale',
-              value:     _fmt(data.totalSale),
-              icon:      Icons.bar_chart_rounded,
-              iconAsset: 'ic_total_sale',
-              color:     BranchColor.navy,
-              bgColor:   const Color(0xFFE8EAF0),
-            ),
-            const SizedBox(width: 12),
-            SummaryCard(
-              title:     'Overall Amount',
-              value:     _fmt(data.totalAmount),
-              icon:      Icons.account_balance_wallet_outlined,
-              iconAsset: 'ic_net_amount',
-              color:     const Color(0xFF0F6E56),
-              bgColor:   const Color(0xFFE1F5EE),
-            ),
-          ],
-        ),
+        ResponsiveRow(childrenAreExpanded: true, children: cards.sublist(3)),
       ],
     );
   }

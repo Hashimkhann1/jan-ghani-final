@@ -502,6 +502,8 @@
 //   );
 // }
 
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import '../../../../../core/widget/responsive.dart';
 import '../../../../../core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -670,7 +672,6 @@ class _ReturnPaymentDialogState extends ConsumerState<_ReturnPaymentDialog> {
     if (_hasCustomer) notifier.updatePayment('credit', _credit);
 
     final navigator         = Navigator.of(context);
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
 
     final ok = await notifier.saveReturn(
       previousAmount: capturedPreviousAmount,
@@ -683,12 +684,7 @@ class _ReturnPaymentDialogState extends ConsumerState<_ReturnPaymentDialog> {
     setState(() => _saving = false);
 
     if (ok) {
-      scaffoldMessenger.showSnackBar(SnackBar(
-        content:         const Text('Sale Return saved!', style: TextStyle(fontSize: 14)),
-        backgroundColor: AppColor.success,
-        behavior:        SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ));
+      AppToast.success('Sale Return saved!');
       if (_printReceipt) {
         final dominant = payments.isEmpty
             ? 'cash'

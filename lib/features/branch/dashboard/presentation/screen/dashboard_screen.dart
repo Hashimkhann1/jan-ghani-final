@@ -1,3 +1,5 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jan_ghani_final/core/widget/app_icon.dart';
@@ -31,17 +33,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     ref.listen<DashboardState>(dashboardProvider, (_, next) {
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:         Text(next.errorMessage!),
-          backgroundColor: const Color(0xFFEF4444),
-          behavior:        SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          action: SnackBarAction(
-            label:     'OK',
-            textColor: Colors.white,
-            onPressed: () => ref.read(dashboardProvider.notifier).clearError(),
-          ),
-        ));
+        AppToast.error(next.errorMessage!, onClose: () => ref.read(dashboardProvider.notifier).clearError());
       }
     });
 
@@ -84,37 +76,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
               // ── Charts Row ────────────────────────
               if (data.weeklySales.any((s) => s.amount > 0)) ...[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                ResponsiveRow(
+                  mobileColumns: 1,
                   children: [
-                    Expanded(
-                        child: WeeklySalesChart(
-                            data: data.weeklySales)),
-                    const SizedBox(width: 12),
+                    WeeklySalesChart(data: data.weeklySales),
                     if (data.topProducts.length >= 2)
-                      Expanded(
-                          child: TopProductsLineChart(
-                              products: data.topProducts)),
+                      TopProductsLineChart(products: data.topProducts),
                   ],
                 ),
                 const SizedBox(height: 16),
               ],
 
               // ── Top Lists ─────────────────────────
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              ResponsiveRow(
+                mobileColumns: 1,
                 children: [
                   if (data.topProducts.isNotEmpty)
-                    Expanded(
-                        child: TopProductsList(
-                            products: data.topProducts)),
-                  if (data.topProducts.isNotEmpty &&
-                      data.topCustomers.isNotEmpty)
-                    const SizedBox(width: 12),
+                    TopProductsList(products: data.topProducts),
                   if (data.topCustomers.isNotEmpty)
-                    Expanded(
-                        child: TopCustomersList(
-                            customers: data.topCustomers)),
+                    TopCustomersList(customers: data.topCustomers),
                 ],
               ),
 

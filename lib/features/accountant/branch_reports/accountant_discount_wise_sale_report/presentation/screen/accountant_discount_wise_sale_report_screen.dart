@@ -13,6 +13,8 @@ import '../../../../../../core/widget/dropwdown/app_drop_down.dart';
 import '../../../common/pagination/branch_report_pagination_controls.dart';
 import '../../data/model/accountant_discount_wise_sale_report_model.dart';
 import '../provider/accountant_discount_wise_sale_report_provider.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 
 class DiscountWiseSaleReportScreen extends ConsumerStatefulWidget {
@@ -64,7 +66,7 @@ class _DiscountWiseSaleReportScreenState
       lastDate:    DateTime.now(),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(primary: AppColor.primary),
+          colorScheme: const ColorScheme.light(primary: BranchColor.navy),
         ),
         child: child!,
       ),
@@ -179,7 +181,7 @@ class _DiscountWiseSaleReportScreenState
     final activeFilterCount = state.selectedCustomerId != null ? 1 : 0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       body: desktop
           ? _DesktopLayout(
         state:         state,
@@ -249,13 +251,13 @@ class _DesktopLayout extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back_rounded,
                     color: Color(0xFF1A1D23)),
                 style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF5F6FA),
+                  backgroundColor: const Color(0xFFF7F8FC),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
               ),
               const SizedBox(width: 16),
-              const Column(
+              const Expanded(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize:       MainAxisSize.min,
                 children: [
@@ -273,9 +275,9 @@ class _DesktopLayout extends StatelessWidget {
                     style: TextStyle(fontSize: 13, color: AppColor.textHint),
                   ),
                 ],
-              ),
-              const Spacer(),
-              ReportFilterButton(
+              )),
+              
+              ReportFilterButton(range: (state.fromDate, state.toDate), 
                 onPressed:   onFilters,
                 activeCount: activeFilterCount,
               ),
@@ -319,7 +321,7 @@ class _DesktopLayout extends StatelessWidget {
                 label: 'Discounted Products',
                 value: '${summary.totalProducts}',
                 icon:  'ic_total_products',
-                color: AppColor.primary,
+                color: BranchColor.navy,
               ),
               const SizedBox(width: 12),
               _SummaryCard(
@@ -363,7 +365,7 @@ class _DesktopLayout extends StatelessWidget {
                 ),
                 child: DataTable(
                   headingRowColor:
-                  WidgetStateProperty.all(const Color(0xFFF5F6FA)),
+                  WidgetStateProperty.all(const Color(0xFFF7F8FC)),
                   columns: const [
                     DataColumn(label: Text('Product')),
                     DataColumn(label: Text('SKU')),
@@ -437,53 +439,23 @@ class _MobileLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor:  Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation:        0,
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'Discount Wise Sale Report',
           style: TextStyle(
-            fontSize:   17,
+            fontSize:   22,
             fontWeight: FontWeight.w700,
             color:      Color(0xFF1A1D23),
           ),
         ),
         actions: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              IconButton(
-                onPressed: onOpenFilters,
-                icon: const AppIcon('ic_filter',
-                    size: 22, color: AppColor.textSecondary),
-                tooltip: 'Filters',
-              ),
-              if (activeFilterCount > 0)
-                Positioned(
-                  right: 6,
-                  top:   6,
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(
-                      color: AppColor.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    constraints:
-                    const BoxConstraints(minWidth: 16, minHeight: 16),
-                    child: Text(
-                      '$activeFilterCount',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize:   9,
-                        color:      Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          ReportFilterButton(
+            onPressed:   onOpenFilters,
+            activeCount: activeFilterCount,
           ),
           ReportExportButton(
             fileNamePrefix: 'discount_sale_report',
@@ -509,10 +481,6 @@ class _MobileLayout extends StatelessWidget {
           ),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: Column(
         children: [
@@ -525,7 +493,7 @@ class _MobileLayout extends StatelessWidget {
                   label: 'Products',
                   value: '${summary.totalProducts}',
                   icon:  'ic_total_products',
-                  color: AppColor.primary,
+                  color: BranchColor.navy,
                 ),
                 const SizedBox(width: 8),
                 _SummaryCard(
@@ -551,7 +519,7 @@ class _MobileLayout extends StatelessWidget {
               ],
             ),
           ),
-          Container(height: 6, color: const Color(0xFFF5F6FA)),
+          Container(height: 6, color: const Color(0xFFF7F8FC)),
           Expanded(
             child: state.isLoading
                 ? const Center(child: CircularProgressIndicator())
@@ -603,15 +571,8 @@ class _SummaryCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: DashboardStatCard(
-      title:     label,
-      value:     value,
-      iconAsset: icon,
-      color:     color,
-      compact:   true,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Expanded(child: DashboardStatCard(showIcon: MediaQuery.sizeOf(context).width >= 500, title: label, value: value, color: color, iconAsset: icon, compact: true));
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -648,7 +609,7 @@ class _ProductCardState extends State<_ProductCard> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: _expanded
-              ? AppColor.primary.withOpacity(0.25)
+              ? BranchColor.navy.withOpacity(0.25)
               : const Color(0xFFEEEEEE),
         ),
         boxShadow: [
@@ -794,7 +755,7 @@ class _ProductCardState extends State<_ProductCard> {
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: AppColor.primary,
+                              color: BranchColor.navy,
                             ),
                           ),
                           Text(
@@ -855,47 +816,8 @@ class _DateField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(
-          fontSize:   11,
-          fontWeight: FontWeight.w600,
-          color:      AppColor.textSecondary,
-        ),
-      ),
-      const SizedBox(height: 4),
-      TextField(
-        controller:   controller,
-        readOnly:     true,
-        onTap:        onTap,
-        cursorHeight: 14,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        decoration: InputDecoration(
-          prefixIcon: const AppIcon('ic_calendar',
-              size: 16, color: AppColor.primary),
-          filled:     true,
-          fillColor:  AppColor.grey100,
-          contentPadding:
-          const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide:   BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: AppColor.grey200),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
-          ),
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      ReportDateField(label: label, value: controller.text, onTap: onTap);
 }
 
 class _EmptyState extends StatelessWidget {

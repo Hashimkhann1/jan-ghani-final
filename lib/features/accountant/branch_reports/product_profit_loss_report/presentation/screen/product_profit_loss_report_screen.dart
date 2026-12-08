@@ -13,8 +13,9 @@ import '../../data/model/product_profit_loss_model.dart';
 import '../../data/service/product_profit_loss_excel_service.dart';
 import '../../data/service/product_profit_loss_pdf_service.dart';
 import '../provider/product_profit_loss_provider.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
-const _kBg      = Color(0xFFF5F6FA);
+const _kBg      = Color(0xFFF7F8FC);
 const _kInk     = Color(0xFF1A1D23);
 const _kBorder  = Color(0xFFEEEEEE);
 const _kPurple  = Color(0xFF8B5CF6);
@@ -210,7 +211,7 @@ class _ProductProfitLossReportScreenState
                     ),
                     const SizedBox(width: 16),
                   ],
-                  const Column(
+                  const Expanded(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -224,8 +225,8 @@ class _ProductProfitLossReportScreenState
                           style: TextStyle(
                               fontSize: 13, color: AppColor.textHint)),
                     ],
-                  ),
-                  const Spacer(),
+                  )),
+                  
                   if (selCount > 0) ...[
                     TextButton(
                       onPressed: notifier.clearSelection,
@@ -253,12 +254,12 @@ class _ProductProfitLossReportScreenState
     return Scaffold(
       backgroundColor: _kBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         title: const Text('Product Profit & Loss',
             style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w700, color: _kInk)),
+                fontSize: 22, fontWeight: FontWeight.w700, color: _kInk)),
         actions: [
           ReportFilterButton(
             onPressed:   _openFilters,
@@ -273,10 +274,6 @@ class _ProductProfitLossReportScreenState
           ReportRefreshButton(onPressed: notifier.load),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: body,
     );
@@ -307,7 +304,7 @@ class _Filters extends StatelessWidget {
       lastDate: DateTime.now(),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-            colorScheme: const ColorScheme.light(primary: AppColor.primary)),
+            colorScheme: const ColorScheme.light(primary: BranchColor.navy)),
         child: child!,
       ),
     );
@@ -364,7 +361,7 @@ class _Filters extends StatelessWidget {
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.calendar_today_rounded,
-                size: 15, color: AppColor.primary),
+                size: 15, color: BranchColor.navy),
             const SizedBox(width: 8),
             Text('$label: ${_dateFmt.format(d)}',
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
@@ -384,9 +381,9 @@ class _Filters extends StatelessWidget {
                   label: Text(c.$2,
                       style: const TextStyle(
                           fontSize: 11, fontWeight: FontWeight.w600)),
-                  backgroundColor: AppColor.primary.withOpacity(0.06),
-                  side: BorderSide(color: AppColor.primary.withOpacity(0.3)),
-                  labelStyle: const TextStyle(color: AppColor.primary),
+                  backgroundColor: BranchColor.navy.withOpacity(0.06),
+                  side: BorderSide(color: BranchColor.navy.withOpacity(0.3)),
+                  labelStyle: const TextStyle(color: BranchColor.navy),
                   onPressed: () => _quick(c.$1),
                 ),
               ))
@@ -401,7 +398,7 @@ class _Filters extends StatelessWidget {
           decoration: InputDecoration(
             hintText: 'Product name or SKU...',
             hintStyle: const TextStyle(fontSize: 13, color: AppColor.textHint),
-            prefixIcon: const AppIcon('ic_search', size: 18, color: AppColor.primary),
+            prefixIcon: const AppIcon('ic_search', size: 18, color: BranchColor.navy),
             suffixIcon: state.searchQuery.isNotEmpty
                 ? IconButton(
                     icon: const AppIcon('ic_clear', size: 16, color: AppColor.textHint),
@@ -422,7 +419,7 @@ class _Filters extends StatelessWidget {
                 borderSide: const BorderSide(color: AppColor.grey200)),
             focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColor.primary, width: 1.5)),
+                borderSide: const BorderSide(color: BranchColor.navy, width: 1.5)),
           ),
         ),
       );
@@ -432,8 +429,8 @@ class _Filters extends StatelessWidget {
             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
         selected: state.onlyWithActivity,
         onSelected: (_) => notifier.toggleOnlyWithActivity(),
-        selectedColor: AppColor.primary.withOpacity(0.15),
-        checkmarkColor: AppColor.primary,
+        selectedColor: BranchColor.navy.withOpacity(0.15),
+        checkmarkColor: BranchColor.navy,
       );
 
   @override
@@ -525,7 +522,7 @@ class _SummaryRow extends StatelessWidget {
       _StatCard(
           label: isSelection ? 'Selected' : 'Products',
           value: '${s.products}',
-          color: AppColor.primary),
+          color: BranchColor.navy),
       _StatCard(label: 'Inventory Stock', value: _fmtQty(s.inventoryStock), color: _kPurple),
       _StatCard(label: 'Sold Qty', value: _fmtQty(s.soldQty), color: _kBlue),
       _StatCard(label: 'Return Qty', value: _fmtQty(s.returnQty), color: AppColor.warningDark),
@@ -570,12 +567,8 @@ class _StatCard extends StatelessWidget {
   const _StatCard({required this.label, required this.value, required this.color});
 
   @override
-  Widget build(BuildContext context) => DashboardStatCard(
-        title:   label,
-        value:   value,
-        color:   color,
-        compact: true,
-      );
+  Widget build(BuildContext context) =>
+      DashboardStatCard(title: label, value: value, color: color, compact: true);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -600,7 +593,7 @@ class _Table extends StatelessWidget {
               child: Checkbox(
                 value: state.allFilteredSelected,
                 onChanged: (_) => notifier.toggleSelectAll(),
-                activeColor: AppColor.primary,
+                activeColor: BranchColor.navy,
               ),
             ),
             const _TH('#', flex: 1),
@@ -653,9 +646,9 @@ class _TH extends StatelessWidget {
                   ? TextAlign.center
                   : TextAlign.left,
           style: const TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColor.textHint,
+              color: const Color(0xFF4B5160),
               letterSpacing: 0.3),
         ),
       );
@@ -694,7 +687,7 @@ class _Row extends StatelessWidget {
     return InkWell(
       onTap: onToggle,
       child: Container(
-        color: selected ? AppColor.primary.withOpacity(0.05) : Colors.white,
+        color: selected ? BranchColor.navy.withOpacity(0.05) : Colors.white,
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
           SizedBox(
@@ -702,7 +695,7 @@ class _Row extends StatelessWidget {
             child: Checkbox(
               value: selected,
               onChanged: (_) => onToggle(),
-              activeColor: AppColor.primary,
+              activeColor: BranchColor.navy,
             ),
           ),
           _cell(1, '$index', color: AppColor.textHint),
@@ -710,7 +703,7 @@ class _Row extends StatelessWidget {
               color: _kInk, weight: FontWeight.w600, size: 13),
           if (showCategory) _cell(2, item.categoryName, size: 11),
           _cell(2, _fmtAmt(item.salePrice),
-              align: TextAlign.right, color: AppColor.primary, weight: FontWeight.w600),
+              align: TextAlign.right, color: BranchColor.navy, weight: FontWeight.w600),
           _cell(2, _fmtAmt(item.purchasePrice),
               align: TextAlign.right, color: _kPurple, weight: FontWeight.w600),
           _cell(2, _fmtQty(item.inventoryStock),
@@ -762,7 +755,7 @@ class _CardList extends StatelessWidget {
             Checkbox(
               value: state.allFilteredSelected,
               onChanged: (_) => notifier.toggleSelectAll(),
-              activeColor: AppColor.primary,
+              activeColor: BranchColor.navy,
             ),
             Text(
               state.selectedIds.isEmpty
@@ -829,10 +822,10 @@ class _Card extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: Container(
         decoration: BoxDecoration(
-          color: selected ? AppColor.primary.withOpacity(0.05) : Colors.white,
+          color: selected ? BranchColor.navy.withOpacity(0.05) : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-              color: selected ? AppColor.primary.withOpacity(0.5) : _kBorder),
+              color: selected ? BranchColor.navy.withOpacity(0.5) : _kBorder),
         ),
         padding: const EdgeInsets.fromLTRB(4, 10, 14, 12),
         child: Column(
@@ -841,7 +834,7 @@ class _Card extends StatelessWidget {
               Checkbox(
                 value: selected,
                 onChanged: (_) => onToggle(),
-                activeColor: AppColor.primary,
+                activeColor: BranchColor.navy,
               ),
               Expanded(
                 child: Column(
@@ -875,7 +868,7 @@ class _Card extends StatelessWidget {
                   color: _kBg, borderRadius: BorderRadius.circular(10)),
               child: Column(children: [
                 Row(children: [
-                  _kv('Sale Price', _fmtAmt(item.salePrice), AppColor.primary),
+                  _kv('Sale Price', _fmtAmt(item.salePrice), BranchColor.navy),
                   _kv('Purchase Price', _fmtAmt(item.purchasePrice), _kPurple),
                   _kv('Inventory', _fmtQty(item.inventoryStock),
                       item.inventoryStock <= 0 ? AppColor.error : _kInk),

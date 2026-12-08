@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../../../../../core/color/app_color.dart';
 import '../../data/model/sale_summary_model.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 /// AppBar ke graph icon se khulta hai — selected date range ka
 /// Sale / Return / Customer Collection line graph.
@@ -91,7 +92,7 @@ class _SaleTrendDialogState extends State<_SaleTrendDialog> {
                       height: 360,
                       child: Center(
                           child: CircularProgressIndicator(
-                              color: AppColor.primary)),
+                              color: BranchColor.navy)),
                     );
                   }
                   if (snap.hasError) {

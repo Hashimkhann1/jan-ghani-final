@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:jan_ghani_final/core/widget/app_icon.dart';
 
@@ -24,7 +25,9 @@ class SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: context.isMobileWidth
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 7)
+            : const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
@@ -49,27 +52,35 @@ class SummaryCard extends StatelessWidget {
                   ? AppIcon(iconAsset!, color: color, size: 20)
                   : Icon(icon, color: color, size: 20),
             ),
-           Column(
-             children: [
-               Text(
-                 value,
-                 style: TextStyle(
-                   fontSize: 22,
-                   fontWeight: FontWeight.w800,
-                   color: const Color(0xFF1A1D23),
-                 ),
-               ),
-               // const SizedBox(height: 2),
-               Text(
-                 title,
-                 style: const TextStyle(
-                   fontSize: 11,
-                   color: Color(0xFF9CA3AF),
-                   fontWeight: FontWeight.w500,
-                 ),
-               ),
-             ],
-           )
+            const SizedBox(width: 8),
+            Flexible(
+              child: Column(
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: context.isMobileWidth ? 16 : 22,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1A1D23),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    maxLines: context.isMobileWidth ? 1 : 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF9CA3AF),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

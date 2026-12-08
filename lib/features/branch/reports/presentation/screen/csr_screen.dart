@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,13 +145,11 @@ class _CsrScreenState extends ConsumerState<CsrScreen> {
   }
 
   void _showSnack(String msg, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: color,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      duration: const Duration(seconds: 2),
-    ));
+    color == AppColor.success
+        ? AppToast.success(msg)
+        : color == AppColor.error
+            ? AppToast.error(msg)
+            : AppToast.warning(msg);
   }
 
   Widget _dateField({
@@ -202,18 +203,7 @@ class _CsrScreenState extends ConsumerState<CsrScreen> {
 
     ref.listen<CsrState>(csrProvider, (_, next) {
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(next.errorMessage!),
-          backgroundColor: AppColor.error,
-          behavior: SnackBarBehavior.floating,
-          shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          action: SnackBarAction(
-            label: 'OK',
-            textColor: Colors.white,
-            onPressed: () => ref.read(csrProvider.notifier).clearError(),
-          ),
-        ));
+        AppToast.error(next.errorMessage!, onClose: () => ref.read(csrProvider.notifier).clearError());
       }
       _startDateCtrl.text = _inputFmt.format(next.fromDate);
       _endDateCtrl.text = _inputFmt.format(next.toDate);
@@ -250,7 +240,7 @@ class _CsrScreenState extends ConsumerState<CsrScreen> {
         children: [
           Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ── Summary Banner ───────────────────────────────
@@ -540,7 +530,7 @@ class _CsrSummaryBanner extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
+        ResponsiveRow(childrenAreExpanded: true, 
           children: [
             SummaryCard(
               title: 'Total Sale',
@@ -548,28 +538,24 @@ class _CsrSummaryBanner extends StatelessWidget {
               icon: Icons.payments_outlined,
               color: AppColor.success,
             ),
-            const SizedBox(width: 12),
             SummaryCard(
               title: 'Total Return',
               value: 'Rs ${state.totalReturnAmount.toStringAsFixed(0)}',
               icon: Icons.assignment_return_outlined,
               color: AppColor.error,
             ),
-            const SizedBox(width: 12),
             SummaryCard(
               title: 'Net Amount',
               value: 'Rs ${state.netAmount.toStringAsFixed(0)}',
               icon: Icons.account_balance_outlined,
               color: BranchColor.navy,
             ),
-            const SizedBox(width: 12),
             SummaryCard(
               title: 'Payments Rcvd',
               value: 'Rs ${state.totalLedgerPaid.toStringAsFixed(0)}',
               icon: Icons.account_balance_wallet_outlined,
               color: AppColor.info,
             ),
-            const SizedBox(width: 12),
             SummaryCard(
               title: 'Discount',
               value: 'Rs ${state.totalDiscount.toStringAsFixed(0)}',
@@ -1167,6 +1153,7 @@ class _CsrEntryCard extends StatelessWidget {
             child: Column(
               children: [
                 // Header
+                if (!context.isMobileWidth)
                 Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 10, vertical: 7),
@@ -1223,6 +1210,24 @@ class _CsrEntryCard extends StatelessWidget {
                 ...entry.items.asMap().entries.map((e) {
                   final idx = e.key;
                   final item = e.value;
+                  if (context.isMobileWidth) {
+                    return MobileRecordCard(
+                      title: Text(item.productName),
+                      trailing: null,
+                      columns: 4,
+                      fields: [
+                        RecordField('Price', Text(item.priceLabel)),
+                        RecordField('Qty', Text(item.qtyLabel)),
+                        RecordField('Discount',
+                            Text('Rs ${item.discount.toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                    color: AppColor.warning))),
+                        RecordField('Sub Total',
+                            Text(item.totalLabel,
+                                style: TextStyle(color: _accentColor))),
+                      ],
+                    );
+                  }
                   return Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 7),

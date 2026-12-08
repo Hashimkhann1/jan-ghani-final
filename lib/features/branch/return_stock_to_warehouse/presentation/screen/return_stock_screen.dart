@@ -1,3 +1,9 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import '../../../sale_invoice/presentation/widget/mobile_cart_card.dart';
+import 'package:jan_ghani_final/core/widget/barcode_scan_screen.dart';
+import 'package:jan_ghani_final/core/widget/mobile_two_pane.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:jan_ghani_final/core/widget/branch_ui.dart';
 import 'package:flutter/material.dart';
@@ -158,7 +164,7 @@ class _ReturnStockScreenState extends ConsumerState<ReturnStockScreen>
           const SizedBox(width: 4),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60),
+          preferredSize: Size.fromHeight(context.isMobileWidth ? 66 : 60),
           child: _ReturnTabBar(
             controller: _tab,
             tabs: [
@@ -214,7 +220,8 @@ class _ReturnTabBar extends StatelessWidget {
         color: Colors.white,
         border: Border(bottom: BorderSide(color: AppColor.grey200)),
       ),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      padding: EdgeInsets.fromLTRB(context.isMobileWidth ? 8 : 16, 4,
+          context.isMobileWidth ? 8 : 16, 10),
       child: AnimatedBuilder(
         animation: controller.animation!,
         builder: (_, __) {
@@ -254,15 +261,37 @@ class _TabPill extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: context.isMobileWidth ? 50 : 44,
+          padding: EdgeInsets.symmetric(
+              horizontal: context.isMobileWidth ? 2 : 12),
           decoration: BoxDecoration(
             color: selected ? BranchColor.navy : Colors.white,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
                 color: selected ? BranchColor.navy : BranchColor.line),
           ),
-          child: Row(
+          child: context.isMobileWidth
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Badge(
+                      isLabelVisible: spec.count > 0,
+                      label: Text('${spec.count}'),
+                      child: Icon(spec.icon,
+                          size: 17,
+                          color: selected ? BranchColor.accent : spec.color),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(spec.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: fg)),
+                  ],
+                )
+              : Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // Status ka rang sirf icon aur count par.
@@ -422,6 +451,18 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
     ref.read(returnSearchFocusProvider).requestFocus();
   }
 
+  Future<void> _scanWithCamera() async {
+    final code = await Navigator.of(context, rootNavigator: true).push<String>(
+        MaterialPageRoute(builder: (_) => const BarcodeScanScreen()));
+    if (code == null || !mounted) return;
+    _search.text = code;
+    setState(() {
+      _q = code;
+      _hover = -1;
+    });
+    _onSubmitted(code);
+  }
+
   void _clearAll() {
     _notes.clear();
     ref.read(returnCartProvider.notifier).clear();
@@ -541,9 +582,7 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
     if (!mounted) return;
     if (sent) {
       _notes.clear();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          backgroundColor: AppColor.success,
-          content: Text('Return $no warehouse ko bhej diya')));
+      AppToast.success('Return $no warehouse ko bhej diya');
       widget.onSent();
     }
   }
@@ -562,15 +601,8 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
       if (a == 'clear' && !cart.isSending) _clearAll();
     });
 
-    return LayoutBuilder(builder: (context, box) {
-    final leftW = (box.maxWidth * 0.32).clamp(240.0, 400.0).toDouble();
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // ── Products ──────────────────────────────────────────
-        SizedBox(
-          width: leftW,
-          child: Container(
+    final mobile = context.isMobileWidth;
+    final Widget productsPane = Container(
             color: Colors.white,
             child: Column(
               children: [
@@ -584,7 +616,7 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                         child: TextField(
                           controller: _search,
                           focusNode: ref.read(returnSearchFocusProvider),
-                          autofocus: true,
+                          autofocus: !isMobilePlatform,
                           onChanged: (v) => setState(() {
                             _q = v;
                             _hover = -1;
@@ -592,9 +624,11 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                           onSubmitted: _onSubmitted,
                           decoration: InputDecoration(
                             hintText: 'Search / barcode...',
-                            suffixIcon: const Padding(
-                                padding: EdgeInsets.all(10),
-                                child: _KeyChip('F1')),
+                            suffixIcon: mobile
+                                ? null
+                                : const Padding(
+                                    padding: EdgeInsets.all(10),
+                                    child: _KeyChip('F1')),
                             suffixIconConstraints: const BoxConstraints(),
                             prefixIcon:
                                 const Icon(Icons.search_rounded, size: 20),
@@ -603,6 +637,13 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                         ),
                       ),
                     ),
+                    if (isMobilePlatform)
+                      IconButton(
+                        tooltip: 'Camera se barcode scan',
+                        icon: const Icon(Icons.qr_code_scanner_rounded,
+                            color: BranchColor.navy),
+                        onPressed: _scanWithCamera,
+                      ),
                     const SizedBox(width: 8),
                     SizedBox(
                       width: 68,
@@ -633,16 +674,19 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                     ),
                   ]),
                 ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 2, 16, 6),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                        'Barcode → auto add  |  ↑↓ select → Enter → Qty → Enter add',
-                        style: TextStyle(
+                        mobile
+                            ? 'Product par tap karein — return list mein add hoga'
+                            : 'Barcode → auto add  |  ↑↓ select → Enter → Qty → Enter add',
+                        style: const TextStyle(
                             fontSize: 10.5, color: AppColor.textSecondary)),
                   ),
                 ),
+                if (!mobile)
                 Container(
                   color: BranchColor.header,
                   padding:
@@ -685,16 +729,48 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                             final inCart = cart.lines
                                 .any((l) => l.productId == p.productId);
                             final hovered = i == _hover;
+                            if (mobile) {
+                              return Padding(
+                                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                                child: MobileRecordCard(
+                                  title: Text(p.name),
+                                  selected: inCart,
+                                  onTap: () {
+                                    setState(() => _hover = i);
+                                    _addSelected();
+                                  },
+                                  trailing: Icon(
+                                      inCart
+                                          ? Icons.check_circle_rounded
+                                          : Icons.add_circle_outline_rounded,
+                                      color: BranchColor.navy),
+                                  fields: [
+                                    RecordField('SKU', Text(p.sku)),
+                                    RecordField('Stock',
+                                        Text(_money.format(p.quantity))),
+                                    RecordField('Cost',
+                                        Text(_money.format(p.costPrice))),
+                                  ],
+                                ),
+                              );
+                            }
                             return InkWell(
                               key: _itemKeys.putIfAbsent(i, () => GlobalKey()),
                               onTap: () {
                                 setState(() => _hover = i);
-                                _focusQty();
+                                // Phone: ek tap = add.
+                                if (mobile) {
+                                  _addSelected();
+                                } else {
+                                  _focusQty();
+                                }
                               },
-                              onDoubleTap: () {
-                                setState(() => _hover = i);
-                                _addSelected();
-                              },
+                              onDoubleTap: mobile
+                                  ? null
+                                  : () {
+                                      setState(() => _hover = i);
+                                      _addSelected();
+                                    },
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: hovered
@@ -756,31 +832,30 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                 ),
               ],
             ),
-          ),
-        ),
-        const VerticalDivider(width: 1),
-        // ── Return invoice ───────────────────────────────────
-        Expanded(
-          child: Column(
+          );
+
+    final Widget returnPane = Column(
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
                 // Teeno ke label upar, taake ek line mein barabar rahen.
-                child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                child: ResponsiveRow(
+                    mobileColumns: 2,
+                    childrenAreExpanded: true,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
                   Expanded(
                       flex: 3,
                       child: _InfoBox(
                           label: 'Return No',
                           value: cart.returnNo,
                           icon: Icons.receipt_long_rounded)),
-                  const SizedBox(width: 12),
                   Expanded(
                       flex: 2,
                       child: _InfoBox(
                           label: 'Date',
                           value: DateFormat('dd-MM-yyyy').format(DateTime.now()),
                           icon: Icons.calendar_today_rounded)),
-                  const SizedBox(width: 12),
                   Expanded(
                     flex: 3,
                     child: Column(
@@ -816,6 +891,7 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: BranchTableCard(
                     child: Column(children: [
+                      if (!mobile)
                       Container(
                         color: BranchColor.header,
                         padding: const EdgeInsets.symmetric(
@@ -864,7 +940,24 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                 ),
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 child: Column(children: [
-                  Row(children: [
+                  mobile
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                  '${cart.lines.length} items  •  '
+                                  '${_money.format(cart.totalQty)} qty\n'
+                                  'Sale ${_rs(cart.totalSale)}',
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColor.textSecondary)),
+                            ),
+                            _SumItem('Total Cost', _rs(cart.totalCost),
+                                big: true),
+                          ])
+                      : Row(children: [
                     _SumItem('Items', '${cart.lines.length}'),
                     _SumItem('Total Qty', _money.format(cart.totalQty)),
                     _SumItem('Total Sale Value', _rs(cart.totalSale)),
@@ -880,10 +973,12 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                             ? null
                             : _clearAll,
                         icon: const Icon(Icons.close_rounded, size: 18),
-                        label: const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('Clear'),
-                          SizedBox(width: 6),
-                          _KeyChip('Ctrl+D', color: AppColor.error),
+                        label: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Text('Clear'),
+                          if (!mobile) ...const [
+                            SizedBox(width: 6),
+                            _KeyChip('Ctrl+D', color: AppColor.error),
+                          ],
                         ]),
                         style: OutlinedButton.styleFrom(
                             minimumSize: const Size(0, 48),
@@ -906,12 +1001,14 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2, color: Colors.white))
                               : const Icon(Icons.outbox_rounded, size: 18),
-                          label: const Row(mainAxisSize: MainAxisSize.min, children: [
-                            Flexible(
+                          label: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Flexible(
                                 child: Text('Send to Warehouse',
                                     overflow: TextOverflow.ellipsis)),
-                            SizedBox(width: 8),
-                            _KeyChip('Ctrl+S', color: Colors.white),
+                            if (!mobile) ...const [
+                              SizedBox(width: 8),
+                              _KeyChip('Ctrl+S', color: Colors.white),
+                            ],
                           ]),
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size(0, 48),
@@ -932,10 +1029,28 @@ class _NewReturnTabState extends ConsumerState<_NewReturnTab>
                 ]),
               ),
             ],
-          ),
-        ),
-      ],
-    );
+          );
+
+    if (mobile) {
+      return MobileTwoPane(
+        accent: BranchColor.navy,
+        firstLabel: 'Products',
+        secondLabel: 'Return (${cart.lines.length})',
+        first: productsPane,
+        second: returnPane,
+      );
+    }
+
+    return LayoutBuilder(builder: (context, box) {
+      final leftW = (box.maxWidth * 0.32).clamp(240.0, 400.0).toDouble();
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(width: leftW, child: productsPane),
+          const VerticalDivider(width: 1),
+          Expanded(child: returnPane),
+        ],
+      );
     });
   }
 }
@@ -1078,6 +1193,47 @@ class _CartRowState extends ConsumerState<_CartRow> {
   @override
   Widget build(BuildContext context) {
     final l = widget.line;
+    final Widget qtyField = TextField(
+              controller: _c,
+              textAlign: TextAlign.right,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                  isDense: true,),
+              onChanged: (v) {
+                final n = double.tryParse(v) ?? 0;
+                ref.read(returnCartProvider.notifier).setQty(l.productId, n);
+                if (n > l.available) {
+                  _c.text = _fmt(l.available);
+                  _c.selection =
+                      TextSelection.collapsed(offset: _c.text.length);
+                }
+              },
+            );
+
+    if (context.isMobileWidth) {
+      Widget value(String text) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            child: Text(text,
+                style: const TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w700)),
+          );
+      return Padding(
+        padding: const EdgeInsets.all(6),
+        child: MobileCartCard(
+          name: l.name,
+          sku: '${l.sku}  •  Stock ${_money.format(l.available)}',
+          onDelete: () =>
+              ref.read(returnCartProvider.notifier).remove(l.productId),
+          fields: [
+            ('Qty', qtyField),
+            ('Cost', value(_money.format(l.costPrice))),
+            ('Total', value(_money.format(l.totalCost))),
+          ],
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(children: [
@@ -1106,23 +1262,7 @@ class _CartRowState extends ConsumerState<_CartRow> {
           width: 84,
           child: Padding(
             padding: const EdgeInsets.only(left: 8),
-            child: TextField(
-              controller: _c,
-              textAlign: TextAlign.right,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                  isDense: true,),
-              onChanged: (v) {
-                final n = double.tryParse(v) ?? 0;
-                ref.read(returnCartProvider.notifier).setQty(l.productId, n);
-                if (n > l.available) {
-                  _c.text = _fmt(l.available);
-                  _c.selection =
-                      TextSelection.collapsed(offset: _c.text.length);
-                }
-              },
-            ),
+            child: qtyField,
           ),
         ),
         SizedBox(
@@ -1299,6 +1439,8 @@ class _ReturnCard extends StatelessWidget {
                       style: const TextStyle(fontSize: 12)),
                 ),
               ),
+
+            if (!context.isMobileWidth)
             Container(
               color: BranchColor.header,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -1311,6 +1453,18 @@ class _ReturnCard extends StatelessWidget {
             ),
             const Divider(height: 12),
             for (final it in ret.items)
+              if (context.isMobileWidth)
+                MobileRecordCard(
+                  title: Text(it.productName),
+                  fields: [
+                    RecordField(
+                        'Qty', Text(_money.format(it.quantityReturned))),
+                    RecordField(
+                        'Cost', Text(_money.format(it.purchasePrice))),
+                    RecordField('Total', Text(_money.format(it.totalCost))),
+                  ],
+                )
+              else
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(children: [

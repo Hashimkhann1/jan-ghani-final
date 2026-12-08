@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -158,19 +161,8 @@ class _SaleReturnScreenState extends ConsumerState<SaleReturnReportScreen> {
 
     ref.listen<SaleReturnState>(saleReturnProvider, (_, next) {
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:         Text(next.errorMessage!),
-          backgroundColor: AppColor.error,
-          behavior:        SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10)),
-          action: SnackBarAction(
-            label:     'OK',
-            textColor: Colors.white,
-            onPressed: () =>
-                ref.read(saleReturnProvider.notifier).clearError(),
-          ),
-        ));
+        AppToast.error(next.errorMessage!, onClose: () =>
+                ref.read(saleReturnProvider.notifier).clearError());
       }
       _startDateCtrl.text = _inputFmt.format(next.fromDate);
       _endDateCtrl.text   = _inputFmt.format(next.toDate);
@@ -202,7 +194,7 @@ class _SaleReturnScreenState extends ConsumerState<SaleReturnReportScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
@@ -210,7 +202,7 @@ class _SaleReturnScreenState extends ConsumerState<SaleReturnReportScreen> {
             if (state.isCustomerSelected) ...[
               _CustomerReturnBanner(state: state),
             ] else ...[
-              Row(
+              ResponsiveRow(childrenAreExpanded: true, 
                 children: [
                   SummaryCard(
                     title: 'Total Returns',
@@ -218,14 +210,12 @@ class _SaleReturnScreenState extends ConsumerState<SaleReturnReportScreen> {
                     icon:  Icons.assignment_return_outlined,
                     color: AppColor.error,
                   ),
-                  const SizedBox(width: 12),
                   SummaryCard(
                     title: 'Total Refund',
                     value: 'Rs ${state.totalGrand.toStringAsFixed(0)}',
                     icon:  Icons.currency_exchange_outlined,
                     color: AppColor.warning,
                   ),
-                  const SizedBox(width: 12),
                   SummaryCard(
                     title: 'Total Discount',
                     value: 'Rs ${state.totalDiscount.toStringAsFixed(0)}',
@@ -495,7 +485,7 @@ class _CustomerReturnBanner extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
+        ResponsiveRow(childrenAreExpanded: true, 
           children: [
             SummaryCard(
               title: 'Total Refund',
@@ -503,21 +493,18 @@ class _CustomerReturnBanner extends StatelessWidget {
               icon:  Icons.currency_exchange_outlined,
               color: AppColor.error,
             ),
-            const SizedBox(width: 12),
             SummaryCard(
               title: 'Cash Refund',
               value: 'Rs ${state.customerCashRefund.toStringAsFixed(0)}',
               icon:  Icons.money_outlined,
               color: AppColor.success,
             ),
-            const SizedBox(width: 12),
             SummaryCard(
               title: 'Credit Refund',
               value: 'Rs ${state.customerCreditRefund.toStringAsFixed(0)}',
               icon:  Icons.credit_card_outlined,
               color: AppColor.warning,
             ),
-            const SizedBox(width: 12),
             SummaryCard(
               title: 'Discount',
               value: 'Rs ${state.customerTotalDiscount.toStringAsFixed(0)}',
@@ -705,6 +692,7 @@ class _ReturnCard extends StatelessWidget {
             child: Column(
               children: [
                 // Table header
+                if (!context.isMobileWidth)
                 Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 10, vertical: 7),
@@ -761,6 +749,24 @@ class _ReturnCard extends StatelessWidget {
                 ...ret.items.asMap().entries.map((entry) {
                   final idx  = entry.key;
                   final item = entry.value;
+                  if (context.isMobileWidth) {
+                    return MobileRecordCard(
+                      title: Text(item.productName),
+                      trailing: EntryMethodBadge(item.entryMethod),
+                      columns: 4,
+                      fields: [
+                        RecordField('Price', Text(item.priceLabel)),
+                        RecordField('Qty', Text(item.qtyLabel)),
+                        RecordField('Discount',
+                            Text('Rs ${item.discount.toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                    color: AppColor.warning))),
+                        RecordField('Sub Total',
+                            Text(item.totalLabel,
+                                style: TextStyle(color: AppColor.error))),
+                      ],
+                    );
+                  }
                   return Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 7),

@@ -1,3 +1,7 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_two_pane.dart';
+import '../provider/sale_return_provider.dart';
+import '../../../../../core/widget/responsive.dart';
 import '../../../../../core/color/branch_color.dart';
 import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +21,8 @@ import '../widget/cart_panel.dart';
 import '../widget/held_invoices_sheet.dart';
 import '../widget/product_list_panel.dart';
 import 'return_payment_dialog.dart';
+import '../../../permissions/presentation/provider/permissions_provider.dart';
+import '../../data/model/held_invoice_model.dart';
 
 // ── FocusNode providers ────────────────────────────────────────────
 final posSearchFocusProvider = Provider<FocusNode>((ref) {
@@ -249,14 +255,16 @@ class _SaleInvoiceScreenState extends ConsumerState<SaleInvoiceScreen> {
     if ((ctrl && key == LogicalKeyboardKey.keyH) ||
         key == LogicalKeyboardKey.f3) {
       if (_dialogOpen) return true;
-      _holdCurrentInvoice();
+      if (ref.read(canProvider('held_invoice.view'))) _holdCurrentInvoice();
       return true;
     }
 
     // F4 — Held invoices sheet
     if (key == LogicalKeyboardKey.f4) {
       if (_dialogOpen) return true;
-      showHeldInvoicesSheet(context, ref);
+      if (ref.read(canProvider('held_invoice.view'))) {
+        showHeldInvoicesSheet(context, ref);
+      }
       return true;
     }
 
@@ -323,12 +331,15 @@ class _SaleInvoiceScreenState extends ConsumerState<SaleInvoiceScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: const Text('New Invoice?',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        content: const Text('Cart clear ho jayega. Pehle hold karna chahte ho?'),
+        content: Text(ref.read(canProvider('held_invoice.view'))
+            ? 'Cart clear ho jayega. Pehle hold karna chahte ho?'
+            : 'Cart clear ho jayega.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(d),
             child: const Text('Cancel'),
           ),
+          if (ref.read(canProvider('held_invoice.view')))
           TextButton(
             onPressed: () {
               Navigator.pop(d);
@@ -375,7 +386,10 @@ class _SaleInvoiceScreenState extends ConsumerState<SaleInvoiceScreen> {
   @override
   Widget build(BuildContext context) {
     final state    = ref.watch(saleInvoiceProvider);
-    final holds    = ref.watch(heldInvoicesProvider);
+    // Permission na ho to "Held" button bhi nahi dikhta.
+    final holds    = ref.watch(canProvider('held_invoice.view'))
+        ? ref.watch(heldInvoicesProvider)
+        : const <HeldInvoice>[];
     final isReturn = state.saleType == SaleType.saleReturn;
     final accent   = isReturn ? AppColor.error : BranchColor.navy;
     ref.listen(authProvider, (prev, next) {
@@ -388,12 +402,7 @@ class _SaleInvoiceScreenState extends ConsumerState<SaleInvoiceScreen> {
 
     ref.listen<SaleInvoiceState>(saleInvoiceProvider, (prev, next) {
       if (next.successMessage != null && next.successMessage != prev?.successMessage) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(next.successMessage!, style: const TextStyle(fontSize: 14)),
-          backgroundColor: AppColor.success,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ));
+        AppToast.success(next.successMessage!);
         ref.read(saleInvoiceProvider.notifier).clearSuccess();
       }
     });
@@ -434,7 +443,29 @@ class _SaleInvoiceScreenState extends ConsumerState<SaleInvoiceScreen> {
             ),
           ]),
         ]),
-        actions: [
+        actions: context.isMobileWidth
+            ? [
+                IconButton(
+                  tooltip: 'Customer Recovery',
+                  onPressed: ref.watch(authProvider).counterId == null
+                      ? null
+                      : _openRecovery,
+                  icon: const Icon(Icons.account_balance_wallet_outlined,
+                      color: BranchColor.navy),
+                ),
+                if (holds.isNotEmpty)
+                  IconButton(
+                    tooltip: 'Held invoices',
+                    onPressed: () => showHeldInvoicesSheet(context, ref),
+                    icon: Badge(
+                      label: Text('${holds.length}'),
+                      child: const Icon(Icons.pause_circle_outline_rounded,
+                          color: BranchColor.navy),
+                    ),
+                  ),
+                const SizedBox(width: 8),
+              ]
+            : [
           _ShortcutHintButton(),
           const SizedBox(width: 6),
 
@@ -577,17 +608,23 @@ class _SaleInvoiceScreenState extends ConsumerState<SaleInvoiceScreen> {
           ),
         ),
       ),
-      body: Row(
-        children: [
-          const Expanded(flex: 32, child: ProductListPanel()),
-          Expanded(flex: 68, child: CartPanel()),
-        ],
-      ),
+      body: context.isMobileWidth
+          ? MobileTwoPane(
+              accent: accent,
+              firstLabel: 'Products',
+              secondLabel: 'Cart (${isReturn ? ref.watch(saleReturnProvider).cartItems.length : state.cartItems.length})',
+              first: const ProductListPanel(),
+              second: const CartPanel(),
+            )
+          : Row(
+              children: [
+                const Expanded(flex: 32, child: ProductListPanel()),
+                Expanded(flex: 68, child: CartPanel()),
+              ],
+            ),
     );
   }
 }
-
-
 
 // ── Hold Label Dialog ─────────────────────────────────────────────
 class _HoldLabelDialog extends StatefulWidget {

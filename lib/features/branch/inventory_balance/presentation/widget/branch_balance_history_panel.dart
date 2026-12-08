@@ -4,6 +4,8 @@
 // Read-only data table, koi action nahi.
 // =============================================================
 
+import 'package:jan_ghani_final/core/widget/responsive.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -213,6 +215,14 @@ class _HistoryTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.isMobileWidth) {
+      return ListView.builder(
+        padding: EdgeInsets.zero,
+        itemCount: items.length,
+        itemBuilder: (_, i) => _HistoryRow(item: items[i]),
+      );
+    }
+
     return LayoutBuilder(builder: (context, constraints) {
       final tableWidth = _kTableWidth.clamp(constraints.maxWidth, double.infinity);
 
@@ -286,6 +296,31 @@ class _HistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reason = _reason;
+    if (context.isMobileWidth) {
+      final applied = item.status == BalanceStatus.applied &&
+          item.appliedStockBefore != null &&
+          item.appliedStockAfter != null;
+      return MobileRecordCard(
+        title: Text(item.productName),
+        trailing: BalanceStatusBadge(status: item.status),
+        fields: [
+          RecordField('SKU', Text(item.productSku ?? '—')),
+          RecordField('System', Text(_fmtNum(item.systemStockAtCount))),
+          RecordField('Physical', Text(_fmtNum(item.physicalStock))),
+          RecordField('Delta', DeltaText(delta: item.delta, fontSize: 13)),
+          RecordField(
+              item.isHighVariance ? 'Impact (HIGH)' : 'Impact',
+              Text('Rs ${item.rupeeImpact.pkrFormat}')),
+          RecordField(
+              'Applied',
+              Text(applied
+                  ? '${_fmtNum(item.appliedStockBefore!)} → ${_fmtNum(item.appliedStockAfter!)}'
+                  : '—')),
+          if (reason != null)
+            RecordField('Reason', Text(reason), fullWidth: true),
+        ],
+      );
+    }
     return Container(
       height: _kRowH,
       padding: const EdgeInsets.symmetric(horizontal: 16),

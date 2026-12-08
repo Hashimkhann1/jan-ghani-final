@@ -1,5 +1,6 @@
 // lib/features/branch/sale_invoice/presentation/widget/held_invoices_sheet.dart
 
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +11,7 @@ import '../../data/model/held_invoice_model.dart';
 import '../../data/model/sale_invoice_model.dart';
 import '../provider/held_invoice_provider.dart';
 import '../provider/sale_invoice_provider.dart';
+import '../../../permissions/presentation/provider/permissions_provider.dart';
 
 /// Show held invoices dialog (F4 or Hold button)
 Future<void> showHeldInvoicesSheet(BuildContext context, WidgetRef ref) {
@@ -52,6 +54,8 @@ class _HeldInvoicesDialogState extends ConsumerState<_HeldInvoicesDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final canResume    = ref.watch(canProvider('held_invoice.edit'));
+    final canDiscard   = ref.watch(canProvider('held_invoice.delete'));
     final holds        = ref.watch(heldInvoicesProvider);
     final filteredHolds = _filterHolds(holds);
     final timeFmt       = DateFormat('hh:mm a');
@@ -107,7 +111,7 @@ class _HeldInvoicesDialogState extends ConsumerState<_HeldInvoicesDialog> {
                     ],
                   ),
                   const Spacer(),
-                  if (holds.isNotEmpty)
+                  if (canDiscard && holds.isNotEmpty)
                     TextButton.icon(
                       style: TextButton.styleFrom(
                         backgroundColor:
@@ -182,13 +186,13 @@ class _HeldInvoicesDialogState extends ConsumerState<_HeldInvoicesDialog> {
                 itemBuilder: (ctx, i) => _HoldCard(
                   hold:    filteredHolds[i],
                   timeFmt: timeFmt,
-                  onResume: () {
+                  onResume: !canResume ? null : () {
                     Navigator.pop(context);
                     ref
                         .read(saleInvoiceProvider.notifier)
                         .resumeHeldInvoice(filteredHolds[i]);
                   },
-                  onDiscard: () =>
+                  onDiscard: !canDiscard ? null : () =>
                       _confirmDiscard(context, ref, filteredHolds[i]),
                   onPrint: () =>
                       _printHeldInvoice(context, filteredHolds[i]),
@@ -366,9 +370,7 @@ class _HeldInvoicesDialogState extends ConsumerState<_HeldInvoicesDialog> {
       );
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Print failed: $e')),
-        );
+        AppToast.error('Print failed: $e');
       }
     }
   }
@@ -378,8 +380,8 @@ class _HeldInvoicesDialogState extends ConsumerState<_HeldInvoicesDialog> {
 class _HoldCard extends StatelessWidget {
   final HeldInvoice  hold;
   final DateFormat   timeFmt;
-  final VoidCallback onResume;
-  final VoidCallback onDiscard;
+  final VoidCallback? onResume;   // null = permission nahi
+  final VoidCallback? onDiscard;
   final VoidCallback onPrint;
 
   const _HoldCard({
@@ -484,6 +486,7 @@ class _HoldCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Discard button
+                  if (onDiscard != null) ...[
                   InkWell(
                     onTap:        onDiscard,
                     borderRadius: BorderRadius.circular(8),
@@ -504,6 +507,7 @@ class _HoldCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
+                  ],
 
                   // Print button
                   InkWell(
@@ -527,6 +531,7 @@ class _HoldCard extends StatelessWidget {
                   const SizedBox(width: 6),
 
                   // Resume button
+                  if (onResume != null)
                   // Fix: removed SizedBox(height:30) wrapper — it caused
                   // BoxConstraints(w=Infinity, h=30) crash.
                   // Use minimumSize + tapTargetSize.shrinkWrap instead.

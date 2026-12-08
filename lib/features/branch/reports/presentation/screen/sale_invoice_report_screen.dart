@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -282,19 +285,8 @@ class _SaleInvoiceListScreenState
 
     ref.listen<SaleInvoiceListState>(saleInvoiceListProvider, (_, next) {
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:         Text(next.errorMessage!),
-          backgroundColor: AppColor.error,
-          behavior:        SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10)),
-          action: SnackBarAction(
-            label:     'OK',
-            textColor: Colors.white,
-            onPressed: () =>
-                ref.read(saleInvoiceListProvider.notifier).clearError(),
-          ),
-        ));
+        AppToast.error(next.errorMessage!, onClose: () =>
+                ref.read(saleInvoiceListProvider.notifier).clearError());
       }
       _startDateCtrl.text = _inputFmt.format(next.fromDate);
       _endDateCtrl.text   = _inputFmt.format(next.toDate);
@@ -313,7 +305,37 @@ class _SaleInvoiceListScreenState
         actions: [
           // Scan vs Manual report — sirf owner / manager
           if (auth.isOwner || auth.isManager)
-            TextButton.icon(
+            context.isMobileWidth
+              ? IconButton(
+                  tooltip: 'Scan / Manual Report',
+                  onPressed: () => showDialog(
+                context: context,
+                builder: (_) => EntryMethodReportDialog(
+                  storeId:   auth.storeId,
+                  fromDate:  state.fromDate,
+                  toDate:    state.toDate,
+                  counterId: state.counterId,
+                  userId:    state.selectedCashierId,
+                ),
+              ),
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
+                )
+              : context.isMobileWidth
+              ? IconButton(
+                  tooltip: 'Scan / Manual Report',
+                  onPressed: () => showDialog(
+                context: context,
+                builder: (_) => EntryMethodReportDialog(
+                  storeId:   auth.storeId,
+                  fromDate:  state.fromDate,
+                  toDate:    state.toDate,
+                  counterId: state.counterId,
+                  userId:    state.selectedCashierId,
+                ),
+              ),
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
+                )
+              : TextButton.icon(
               onPressed: () => showDialog(
                 context: context,
                 builder: (_) => EntryMethodReportDialog(
@@ -346,7 +368,7 @@ class _SaleInvoiceListScreenState
           ? const Center(child: CircularProgressIndicator())
           : Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
@@ -354,7 +376,7 @@ class _SaleInvoiceListScreenState
             if (state.isCustomerSelected) ...[
               _CustomerStatsBanner(state: state),
             ] else ...[
-              Row(
+              ResponsiveRow(childrenAreExpanded: true, 
                 children: [
                   SummaryCard(
                     title: 'Total Invoices',
@@ -362,14 +384,12 @@ class _SaleInvoiceListScreenState
                     iconAsset: 'ic_credit_sale',
                     color: BranchColor.navy,
                   ),
-                  const SizedBox(width: 12),
                   SummaryCard(
                     title: 'Grand Total',
                     value: 'Rs ${state.totalGrand.toStringAsFixed(0)}',
                     iconAsset: 'ic_cash_in',
                     color: AppColor.success,
                   ),
-                  const SizedBox(width: 12),
                   SummaryCard(
                     title: 'Total Discount',
                     value: 'Rs ${state.totalDiscount.toStringAsFixed(0)}',
@@ -660,7 +680,7 @@ class _CustomerStatsBanner extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
+        ResponsiveRow(childrenAreExpanded: true, 
           children: [
             SummaryCard(
               title: 'Total Sale',
@@ -668,21 +688,18 @@ class _CustomerStatsBanner extends StatelessWidget {
               icon:  Icons.payments_outlined,
               color: BranchColor.navy,
             ),
-            const SizedBox(width: 12),
             SummaryCard(
               title: 'Cash Sale',
               value: 'Rs ${state.customerCashSale.toStringAsFixed(0)}',
               icon:  Icons.money_outlined,
               color: AppColor.success,
             ),
-            const SizedBox(width: 12),
             SummaryCard(
               title: 'Udhar Sale',
               value: 'Rs ${state.customerCreditSale.toStringAsFixed(0)}',
               icon:  Icons.credit_card_outlined,
               color: AppColor.warning,
             ),
-            const SizedBox(width: 12),
             SummaryCard(
               title: 'Discount',
               value: 'Rs ${state.customerTotalDiscount.toStringAsFixed(0)}',
@@ -1048,6 +1065,7 @@ class _InvoiceCardState extends ConsumerState<_InvoiceCard> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
+                if (!context.isMobileWidth)
                 Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 10, vertical: 7),
@@ -1103,6 +1121,24 @@ class _InvoiceCardState extends ConsumerState<_InvoiceCard> {
                 ...inv.items.asMap().entries.map<Widget>((entry) {
                   final idx  = entry.key;
                   final item = entry.value;
+                  if (context.isMobileWidth) {
+                    return MobileRecordCard(
+                      title: Text(item.productName),
+                      trailing: EntryMethodBadge(item.entryMethod),
+                      columns: 4,
+                      fields: [
+                        RecordField('Price', Text(item.priceLabel)),
+                        RecordField('Qty', Text(item.qtyLabel)),
+                        RecordField('Discount',
+                            Text('Rs ${item.discount.toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                    color: AppColor.warning))),
+                        RecordField('Sub Total',
+                            Text(item.totalLabel,
+                                style: TextStyle(color: BranchColor.navy))),
+                      ],
+                    );
+                  }
                   return Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 7),

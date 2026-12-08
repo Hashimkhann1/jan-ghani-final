@@ -10,12 +10,13 @@ import '../../data/service/pareto_export_sheets.dart';
 import '../../../common/filter/report_filter_dialog.dart';
 import '../../data/model/pareto_report_model.dart';
 import '../provider/pareto_report_provider.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 const _kWideBreakpoint = 900.0;
 
 // ── Helpers ───────────────────────────────────────────────
 final _amtFmt  = NumberFormat('#,##,###', 'en_IN');
-final _dateFmt = DateFormat('dd MMM yyyy');
 String _fmt(double v) => 'Rs ${_amtFmt.format(v.toInt())}';
 String _pct(double part, double total) =>
     total > 0 ? (part / total * 100).toStringAsFixed(1) : '0.0';
@@ -35,15 +36,15 @@ class ParetoReportScreen extends ConsumerWidget {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F6FA),
+        backgroundColor: const Color(0xFFF7F8FC),
         appBar: AppBar(
-          backgroundColor:  Colors.white,
+          backgroundColor: const Color(0xFFF7F8FC),
           elevation:        0,
           surfaceTintColor: Colors.transparent,
           title: const Text(
             'Pareto Report (80/20)',
             style: TextStyle(
-              fontSize:   17,
+              fontSize:   22,
               fontWeight: FontWeight.w700,
               color:      Color(0xFF1A1D23),
             ),
@@ -82,7 +83,7 @@ class ParetoReportScreen extends ConsumerWidget {
             // ── Content ──────────────────────────────────
             Expanded(
               child: state.isLoading
-                  ? const Center(child: CircularProgressIndicator(color: AppColor.primary))
+                  ? const Center(child: CircularProgressIndicator(color: BranchColor.navy))
                   : state.errorMessage != null
                   ? _ErrorView(
                 message: state.errorMessage!,
@@ -135,7 +136,7 @@ class _TabSpec {
 }
 
 const _paretoTabs = [
-  _TabSpec('ic_total_products', 'Products', AppColor.primary),
+  _TabSpec('ic_total_products', 'Products', BranchColor.navy),
   _TabSpec('ic_top_customers', 'Customers', AppColor.success),
   _TabSpec('ic_net_amount', 'Balance', AppColor.error),
 ];
@@ -267,7 +268,7 @@ class _DateFilterBar extends StatelessWidget {
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
           colorScheme: const ColorScheme.light(
-            primary: AppColor.primary,
+            primary: BranchColor.navy,
           ),
         ),
         child: child!,
@@ -386,9 +387,9 @@ class _DateFilterBar extends StatelessWidget {
           label: Text(c.$2,
               style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-          backgroundColor: AppColor.primary.withOpacity(0.06),
-          side: BorderSide(color: AppColor.primary.withOpacity(0.3)),
-          labelStyle: const TextStyle(color: AppColor.primary),
+          backgroundColor: BranchColor.navy.withOpacity(0.06),
+          side: BorderSide(color: BranchColor.navy.withOpacity(0.3)),
+          labelStyle: const TextStyle(color: BranchColor.navy),
           onPressed: () => _applyQuick(c.$1),
         ),
       );
@@ -410,44 +411,8 @@ class _DatePickerField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          border:       Border.all(color: AppColor.grey200),
-          borderRadius: BorderRadius.circular(8),
-          color:        AppColor.grey100,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppIcon(icon, size: 16, color: AppColor.primary),
-            const SizedBox(width: 6),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label,
-                    style: const TextStyle(
-                        fontSize: 9,
-                        color: AppColor.textHint,
-                        fontWeight: FontWeight.w600)),
-                Text(_dateFmt.format(date),
-                    style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A1D23))),
-              ],
-            ),
-            const SizedBox(width: 6),
-            const Icon(Icons.arrow_drop_down, size: 18, color: AppColor.textHint),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      ReportDateField(label: label, value: DateFormat('d MMM yyyy').format(date), onTap: onTap);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -470,7 +435,7 @@ class _ProductTab extends StatelessWidget {
       children: [
         _SimpleStatsBar(
           items: [
-            _StatBarItem('Total Sale', _fmt(summary.totalRevenue),  AppColor.primary),
+            _StatBarItem('Total Sale', _fmt(summary.totalRevenue),  BranchColor.navy),
             _StatBarItem('Revenue',    _fmt(summary.paretoRevenue), AppColor.success),
             _StatBarItem('Profit',     _fmt(summary.paretoProfit),  AppColor.warning),
           ],
@@ -478,7 +443,7 @@ class _ProductTab extends StatelessWidget {
         _ParetoLabel(
           label:
           'Top ${summary.paretoProductCount} products → ${_pct(summary.paretoRevenue, summary.totalRevenue)}% revenue  •  ${_pct(summary.paretoProfit, summary.totalProfit)}% profit',
-          color: AppColor.primary,
+          color: BranchColor.navy,
         ),
         Expanded(
           child: products.isEmpty
@@ -516,7 +481,7 @@ class _ProductWebTable extends StatelessWidget {
         child: Column(
           children: [
             Container(
-              color: const Color(0xFFF5F6FA),
+              color: const Color(0xFFF7F8FC),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: const Row(children: [
                 _Th('#',        flex: 1),
@@ -542,12 +507,12 @@ class _ProductWebTable extends StatelessWidget {
                   color: i.isEven ? const Color(0xFFF9FAFB) : Colors.white,
                   border: const Border(
                     top: BorderSide(color: Color(0xFFF1F2F5)),
-                    left: BorderSide(color: AppColor.primary, width: 3),
+                    left: BorderSide(color: BranchColor.navy, width: 3),
                   ),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                 child: Row(children: [
-                  _Td('${i + 1}', flex: 1, bold: true, color: AppColor.primary),
+                  _Td('${i + 1}', flex: 1, bold: true, color: BranchColor.navy),
                   _Td(p.productName, flex: 5, bold: true),
                   _Td(p.sku, flex: 3, color: AppColor.textSecondary, fontSize: 12),
                   _Td(_fmt(p.totalRevenue), flex: 3, align: TextAlign.right,
@@ -588,8 +553,8 @@ class _ProductMobileList extends StatelessWidget {
 
         return _MobileCard(
           rank:  i + 1,
-          color: AppColor.primary,
-          bgColor: AppColor.primary.withOpacity(0.05),
+          color: BranchColor.navy,
+          bgColor: BranchColor.navy.withOpacity(0.05),
           title: p.productName,
           subtitle: p.sku,
           progress: (p.totalRevenue / (summary.totalRevenue > 0 ? summary.totalRevenue : 1)).clamp(0.0, 1.0),
@@ -671,7 +636,7 @@ class _CustSalesWebTable extends StatelessWidget {
         child: Column(
           children: [
             Container(
-              color: const Color(0xFFF5F6FA),
+              color: const Color(0xFFF7F8FC),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: const Row(children: [
                 _Th('#',           flex: 1),
@@ -814,7 +779,7 @@ class _CustBalWebTable extends StatelessWidget {
         child: Column(
           children: [
             Container(
-              color: const Color(0xFFF5F6FA),
+              color: const Color(0xFFF7F8FC),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: const Row(children: [
                 _Th('#',            flex: 1),
@@ -987,7 +952,7 @@ class _SimpleStatsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFF5F6FA),
+      color: const Color(0xFFF7F8FC),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: Row(
         children: items.map((item) {
@@ -1169,8 +1134,8 @@ class _Th extends StatelessWidget {
     child: Text(text,
         textAlign: align,
         style: const TextStyle(
-            color:         AppColor.textHint,
-            fontSize:      10,
+            color:         const Color(0xFF4B5160),
+            fontSize:      12,
             fontWeight:    FontWeight.w700,
             letterSpacing: 0.3)),
   );
@@ -1258,7 +1223,7 @@ class _ErrorView extends StatelessWidget {
         ElevatedButton.icon(
           onPressed: onRetry,
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColor.primary,
+            backgroundColor: BranchColor.navy,
             foregroundColor: Colors.white,
             elevation: 0,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

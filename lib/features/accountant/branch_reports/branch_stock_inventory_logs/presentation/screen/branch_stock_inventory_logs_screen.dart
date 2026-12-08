@@ -10,6 +10,8 @@ import '../../../../../../core/widget/app_icon.dart';
 import '../../../common/pagination/branch_report_pagination_controls.dart';
 import '../../data/model/branch_stock_inventory_logs_model.dart';
 import '../provider/branch_stock_inventory_logs_provider.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class BranchStockInventoryLogsScreen extends ConsumerStatefulWidget {
   const BranchStockInventoryLogsScreen({super.key, required this.branchId});
@@ -78,7 +80,7 @@ class _BranchStockInventoryLogsScreenState
   Widget _dateTheme(BuildContext ctx, Widget? child) => Theme(
     data: Theme.of(ctx).copyWith(
       colorScheme: const ColorScheme.light(
-        primary:   AppColor.primary,
+        primary:   BranchColor.navy,
         onPrimary: Colors.white,
         onSurface: Color(0xFF1A1D23),
       ),
@@ -175,7 +177,7 @@ class _BranchStockInventoryLogsScreenState
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       body: desktop
           ? _Layout(
         desktop:    true,
@@ -233,19 +235,22 @@ class _Layout extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back_rounded,
                     color: Color(0xFF1A1D23)),
                 style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF5F6FA),
+                  backgroundColor: const Color(0xFFF7F8FC),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
               ),
               const SizedBox(width: 16),
-              const Text('Stock Inventory Logs',
-                  style: TextStyle(
-                    fontSize:   20,
-                    fontWeight: FontWeight.w700,
-                    color:      Color(0xFF1A1D23),
-                  )),
-              const Spacer(),
+              const Expanded(
+                child: Text('Stock Inventory Logs',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize:   22,
+                      fontWeight: FontWeight.w700,
+                      color:      Color(0xFF1A1D23),
+                    )),
+              ),
               ReportFilterButton(
                 onPressed:   onFilters,
                 activeCount: hasFilter ? 1 : 0,
@@ -278,22 +283,22 @@ class _Layout extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                     horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color:        AppColor.primary.withOpacity(0.06),
+                  color:        BranchColor.navy.withOpacity(0.06),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                      color: AppColor.primary.withOpacity(0.15)),
+                      color: BranchColor.navy.withOpacity(0.15)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const AppIcon('ic_calendar',
-                        size: 14, color: AppColor.primary),
+                        size: 14, color: BranchColor.navy),
                     const SizedBox(width: 8),
                     Text('${state.totalCount} changes',
                         style: const TextStyle(
                           fontSize:   13,
                           fontWeight: FontWeight.w700,
-                          color:      AppColor.primary,
+                          color:      BranchColor.navy,
                         )),
                   ],
                 ),
@@ -308,11 +313,14 @@ class _Layout extends StatelessWidget {
               ? const Center(child: CircularProgressIndicator())
               : state.entries.isEmpty
               ? const _EmptyState()
-              : ListView.separated(
+              : ListView(
             padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 16),
-            itemCount:        state.entries.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (_, i) => _LogCard(entry: state.entries[i]),
+            children: [
+              ReportTableCard(
+                section: _section(state.entries),
+                onRowTap: (i) => _openLog(context, state.entries[i]),
+              ),
+            ],
           ),
         ),
         if (!state.isLoading && state.entries.isNotEmpty)
@@ -329,151 +337,13 @@ class _Layout extends StatelessWidget {
     if (desktop) return body;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       body: SafeArea(child: body),
     );
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// Expandable Log Card
-// ══════════════════════════════════════════════════════════════════════════════
-class _LogCard extends StatefulWidget {
-  final BranchStockInventoryLogEntry entry;
-  const _LogCard({required this.entry});
 
-  @override
-  State<_LogCard> createState() => _LogCardState();
-}
-
-class _LogCardState extends State<_LogCard> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final entry    = widget.entry;
-    final dateFmt  = DateFormat('dd MMM yyyy  •  hh:mm a');
-    final changes  = entry.changes;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      decoration: BoxDecoration(
-        color:        Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: _expanded
-              ? AppColor.primary.withOpacity(0.25)
-              : const Color(0xFFEEEEEE),
-        ),
-      ),
-      child: Column(
-        children: [
-          InkWell(
-            onTap: changes.isEmpty
-                ? null
-                : () => setState(() => _expanded = !_expanded),
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 14, vertical: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width:  44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColor.primary.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: const AppIcon('ic_total_products',
-                        size: 20, color: AppColor.primary),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          entry.productName.isNotEmpty
-                              ? entry.productName
-                              : '—',
-                          style: const TextStyle(
-                            fontSize:   13,
-                            fontWeight: FontWeight.w700,
-                            color:      Color(0xFF1A1D23),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Row(children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppColor.primary.withOpacity(0.08),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(entry.changeTypeLabel,
-                                style: const TextStyle(
-                                  fontSize:   10,
-                                  fontWeight: FontWeight.w700,
-                                  color:      AppColor.primary,
-                                )),
-                          ),
-                        ]),
-                        const SizedBox(height: 4),
-                        Row(children: [
-                          const AppIcon('ic_calendar',
-                              size: 10, color: AppColor.textHint),
-                          const SizedBox(width: 3),
-                          Text(
-                            dateFmt.format(entry.createdAt.toLocal()),
-                            style: const TextStyle(
-                                fontSize: 10, color: AppColor.textHint),
-                          ),
-                        ]),
-                      ],
-                    ),
-                  ),
-                  if (changes.isNotEmpty) ...[
-                    Text('${changes.length} field'
-                        '${changes.length == 1 ? '' : 's'}',
-                        style: const TextStyle(
-                            fontSize: 10, color: AppColor.textHint)),
-                    const SizedBox(width: 4),
-                    AnimatedRotation(
-                      turns:    _expanded ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: const Icon(Icons.keyboard_arrow_down,
-                          size: 16, color: AppColor.grey400),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (_expanded && changes.isNotEmpty) ...[
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 14),
-              height: 1,
-              color:  const Color(0xFFE5E7EB),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-              child: Column(
-                children: changes
-                    .map((c) => _ChangeRow(change: c))
-                    .toList(),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
 
 class _ChangeRow extends StatelessWidget {
   final StockLogFieldChange change;
@@ -539,47 +409,8 @@ class _DateField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: AbsorbPointer(
-      child: TextField(
-        controller:   controller,
-        readOnly:     true,
-        cursorHeight: 14,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        decoration: InputDecoration(
-          hintText:  hint,
-          hintStyle: const TextStyle(fontSize: 12, color: AppColor.textHint),
-          prefixIcon: AppIcon(icon, size: 16, color: AppColor.primary),
-          suffixIcon: onClear != null
-              ? GestureDetector(
-            onTap: onClear,
-            child: const AppIcon('ic_clear',
-                size: 14, color: AppColor.textHint),
-          )
-              : null,
-          filled:    true,
-          fillColor: AppColor.grey100,
-          isDense:   true,
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10, vertical: 10),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide:   BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: AppColor.grey200),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(
-                color: AppColor.primary, width: 1.5),
-          ),
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      ReportDateField(label: hint, value: controller.text, onTap: onTap, onClear: onClear);
 }
 
 class _EmptyState extends StatelessWidget {
@@ -604,5 +435,37 @@ class _EmptyState extends StatelessWidget {
             style: TextStyle(fontSize: 13, color: Colors.grey.shade400)),
       ],
     ),
+  );
+}
+
+final _logDateFmt = DateFormat('dd MMM yyyy, hh:mm a');
+
+ReportSection _section(List<BranchStockInventoryLogEntry> entries) =>
+    ReportSection(
+      name: 'Stock Logs',
+      title: 'Stock and price changes',
+      columns: const ['Date', 'Product', 'Change', 'Fields Changed'],
+      rows: [
+        for (final e in entries)
+          [
+            _logDateFmt.format(e.createdAt.toLocal()),
+            e.productName.isEmpty ? '—' : e.productName,
+            e.changeTypeLabel,
+            '${e.changes.length}',
+          ],
+      ],
+      textCols: const {0, 1, 2},
+    );
+
+void _openLog(BuildContext context, BranchStockInventoryLogEntry e) {
+  showReportPanel(
+    context,
+    title: e.productName.isEmpty ? 'Stock Log' : e.productName,
+    children: [
+      ReportDetailField('Date', _logDateFmt.format(e.createdAt.toLocal())),
+      ReportDetailField('Change', e.changeTypeLabel),
+      const SizedBox(height: 10),
+      for (final c in e.changes) _ChangeRow(change: c),
+    ],
   );
 }

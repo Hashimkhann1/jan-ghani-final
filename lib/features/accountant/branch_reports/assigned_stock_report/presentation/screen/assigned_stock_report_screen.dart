@@ -9,6 +9,9 @@ import '../../../common/pagination/branch_report_pagination.dart';
 import '../../../common/pagination/branch_report_pagination_controls.dart';
 import '../../data/model/assigned_stock_model.dart';
 import '../provider/assigned_stock_provider.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import '../../../common/filter/report_filter_dialog.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 final _numFmt  = NumberFormat('#,##0.##');
 final _dateFmt = DateFormat('dd MMM yyyy');
@@ -52,6 +55,48 @@ class _AssignedStockReportScreenState
     isFrom ? notifier.setFromDate(picked) : notifier.setToDate(picked);
   }
 
+  void _openFilters() {
+    final provider = assignedStockProvider(widget.branchId);
+    showReportFilterDialog(
+      context: context,
+      content: Consumer(builder: (_, ref, __) {
+        final state    = ref.watch(provider);
+        final notifier = ref.read(provider.notifier);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in const [null, 'pending', 'accepted', 'rejected'])
+                  _StatusChip(
+                    label:    s == null ? 'All' : _statusLabel(s),
+                    color:    s == null ? BranchColor.navy : _statusColor(s),
+                    selected: state.status == s,
+                    onTap:    () => notifier.setStatus(s),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _DateButton(
+              label: 'Start date',
+              value: _dateFmt.format(state.fromDate),
+              onTap: () => _pickDate(isFrom: true),
+            ),
+            const SizedBox(height: 14),
+            _DateButton(
+              label: 'End date',
+              value: _dateFmt.format(state.toDate),
+              onTap: () => _pickDate(isFrom: false),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = assignedStockProvider(widget.branchId);
@@ -72,27 +117,28 @@ class _AssignedStockReportScreenState
     final rows = state.pageRows;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor:  Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation:        0,
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'Assigned Stock',
           style: TextStyle(
-            fontSize:   17,
+            fontSize:   22,
             fontWeight: FontWeight.w700,
             color:      Color(0xFF1A1D23),
           ),
         ),
         actions: [
+          ReportFilterButton(
+            range: (state.fromDate, state.toDate),
+            activeCount: state.status == null ? 0 : 1,
+            onPressed: _openFilters,
+          ),
           ReportRefreshButton(onPressed: notifier.load),
           const SizedBox(width: 8),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: Column(
         children: [
@@ -106,34 +152,10 @@ class _AssignedStockReportScreenState
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _DateButton(
-                      label: 'From',
-                      value: _dateFmt.format(state.fromDate),
-                      onTap: () => _pickDate(isFrom: true),
-                    ),
-                    _DateButton(
-                      label: 'To',
-                      value: _dateFmt.format(state.toDate),
-                      onTap: () => _pickDate(isFrom: false),
-                    ),
-                    for (final s in const [null, 'pending', 'accepted', 'rejected'])
-                      _StatusChip(
-                        label:    s == null ? 'All' : _statusLabel(s),
-                        color:    s == null ? AppColor.primary : _statusColor(s),
-                        selected: state.status == s,
-                        onTap:    () => notifier.setStatus(s),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
                     _StatPill(
                       label: 'Transfers',
                       value: '${state.filtered.length}',
-                      color: AppColor.primary,
+                      color: BranchColor.navy,
                     ),
                     _StatPill(
                       label: 'Total units',
@@ -161,11 +183,14 @@ class _AssignedStockReportScreenState
                 ? const Center(child: CircularProgressIndicator())
                 : rows.isEmpty
                     ? const _EmptyState()
-                    : ListView.separated(
+                    : ListView(
                         padding: const EdgeInsets.all(16),
-                        itemCount: rows.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (_, i) => _TransferCard(transfer: rows[i]),
+                        children: [
+                          ReportTableCard(
+                            section: _section(rows),
+                            onRowTap: (i) => _openTransfer(context, rows[i]),
+                          ),
+                        ],
                       ),
           ),
           if (!state.isLoading && rows.isNotEmpty)
@@ -184,130 +209,6 @@ class _AssignedStockReportScreenState
   }
 }
 
-class _TransferCard extends StatelessWidget {
-  final AssignedStockTransfer transfer;
-  const _TransferCard({required this.transfer});
-
-  @override
-  Widget build(BuildContext context) {
-    final t     = transfer;
-    final color = _statusColor(t.status);
-    return Container(
-      decoration: BoxDecoration(
-        color:        Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border:       Border.all(color: const Color(0xFFEEEEEE)),
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding:  const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-          title: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  t.transferNumber,
-                  style: const TextStyle(
-                    fontSize:   14,
-                    fontWeight: FontWeight.w800,
-                    color:      Color(0xFF1A1D23),
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color:        color.withOpacity(0.10),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(_statusLabel(t.status),
-                    style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: color)),
-              ),
-            ],
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              [
-                _dtFmt.format(t.assignedAt),
-                if ((t.assignedByName ?? '').isNotEmpty) 'by ${t.assignedByName}',
-              ].join('  •  '),
-              style: const TextStyle(fontSize: 11, color: AppColor.textHint),
-            ),
-          ),
-          children: [
-            Row(
-              children: [
-                _Metric('Products', '${t.items.length}'),
-                _Metric('Units', _numFmt.format(t.totalUnits)),
-                _Metric('Cost', _numFmt.format(t.totalCost)),
-                _Metric('Sale', _numFmt.format(t.totalSale)),
-              ],
-            ),
-            if (t.notes.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(t.notes,
-                    style: const TextStyle(
-                        fontSize: 11, color: AppColor.textSecondary)),
-              ),
-            ],
-            const Divider(height: 20, color: Color(0xFFEEEEEE)),
-            for (final i in t.items)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        i.productName,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${_numFmt.format(i.quantitySent)} ${i.unit}',
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Metric extends StatelessWidget {
-  final String label;
-  final String value;
-  const _Metric(this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: const TextStyle(fontSize: 10, color: AppColor.textHint)),
-        const SizedBox(height: 2),
-        Text(value,
-            style: const TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w800)),
-      ],
-    ),
-  );
-}
 
 class _StatusChip extends StatelessWidget {
   final String label;
@@ -352,31 +253,8 @@ class _DateButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(8),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        color:        AppColor.grey100,
-        borderRadius: BorderRadius.circular(8),
-        border:       Border.all(color: AppColor.grey200),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const AppIcon('ic_calendar', size: 16, color: AppColor.primary),
-          const SizedBox(width: 6),
-          Text('$label: ',
-              style: const TextStyle(
-                  fontSize: 12, color: AppColor.textSecondary)),
-          Text(value,
-              style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w700)),
-        ],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      ReportDateField(label: label, value: value, onTap: onTap);
 }
 
 class _StatPill extends StatelessWidget {
@@ -390,15 +268,8 @@ class _StatPill extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 170,
-    child: DashboardStatCard(
-      title:   label,
-      value:   value,
-      color:   color,
-      compact: true,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      DashboardStatCard(title: label, value: value, color: color, compact: true);
 }
 
 class _EmptyState extends StatelessWidget {
@@ -422,5 +293,55 @@ class _EmptyState extends StatelessWidget {
             style: TextStyle(fontSize: 13, color: Colors.grey.shade400)),
       ],
     ),
+  );
+}
+
+ReportSection _section(List<AssignedStockTransfer> rows) => ReportSection(
+      name: 'Transfers',
+      title: 'Assigned Stock Transfers',
+      columns: const [
+        'Transfer #', 'Date', 'Assigned By', 'Status', 'Products', 'Units',
+        'Cost', 'Sale',
+      ],
+      rows: [
+        for (final t in rows)
+          [
+            t.transferNumber,
+            _dtFmt.format(t.assignedAt),
+            t.assignedByName ?? '—',
+            _statusLabel(t.status),
+            '${t.items.length}',
+            _numFmt.format(t.totalUnits),
+            _numFmt.format(t.totalCost),
+            _numFmt.format(t.totalSale),
+          ],
+      ],
+      textCols: const {0, 1, 2, 3},
+      cellColor: (r, c) => c == 3 ? _statusColor(rows[r].status) : null,
+    );
+
+void _openTransfer(BuildContext context, AssignedStockTransfer t) {
+  showReportPanel(
+    context,
+    title: 'Transfer ${t.transferNumber}',
+    children: [
+      ReportDetailField('Date', _dtFmt.format(t.assignedAt)),
+      ReportDetailField('Assigned By', t.assignedByName ?? '—'),
+      ReportDetailField('Status', _statusLabel(t.status)),
+      if (t.notes.isNotEmpty) ReportDetailField('Notes', t.notes),
+      const SizedBox(height: 14),
+      ReportTableCard(
+        section: ReportSection(
+          name: 'Items',
+          title: 'Products',
+          columns: const ['Product', 'Quantity'],
+          rows: [
+            for (final i in t.items)
+              [i.productName, '${_numFmt.format(i.quantitySent)} ${i.unit}'],
+          ],
+          textCols: const {0},
+        ),
+      ),
+    ],
   );
 }

@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/widget/branch_ui.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:jan_ghani_final/core/color/app_color.dart';
@@ -169,18 +172,8 @@ class _BranchTransactionScreenState
 
     ref.listen(branchTransactionProvider, (_, next) {
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content:         Text(next.errorMessage!),
-            backgroundColor: Colors.red,
-            action: SnackBarAction(
-              label:     'OK',
-              textColor: Colors.white,
-              onPressed: () =>
-                  ref.read(branchTransactionProvider.notifier).clearError(),
-            ),
-          ),
-        );
+        AppToast.error(next.errorMessage!, onClose: () =>
+                  ref.read(branchTransactionProvider.notifier).clearError());
       }
     });
 
@@ -208,11 +201,11 @@ class _BranchTransactionScreenState
           ? const Center(child: CircularProgressIndicator())
           : Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           children: [
 
             // ── Stat Cards ──────────────────────────
-            Row(
+            ResponsiveRow(childrenAreExpanded: true, 
               children: [
                 BranchStatCard(
                   title:     'Cash In Hand',
@@ -220,7 +213,6 @@ class _BranchTransactionScreenState
                   iconAsset: 'ic_cash_in',
                   color:     AppColor.success,
                 ),
-                const SizedBox(width: 12),
                 BranchStatCard(
                   title: 'Total Pay Amount',
                   value: branchMoney(state.history
@@ -304,9 +296,9 @@ class _BranchTransactionScreenState
                 ),
 
             const SizedBox(height: 6),
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
-              child: Text(
+              child: context.isMobileWidth ? const SizedBox.shrink() : Text(
                 'Ctrl+N cash out  •  F5 refresh  •  Ctrl+1 / 2 date  •  '
                 'Ctrl+0 / Esc clear date  •  PgUp/PgDn page',
                 style: TextStyle(fontSize: 11, color: Colors.grey),
@@ -337,21 +329,9 @@ class _BranchTransactionScreenState
                 onRefresh: () => ref
                     .read(branchTransactionProvider.notifier)
                     .loadData(),
-                child: LayoutBuilder(
-                  builder: (ctx, constraints) {
-                    const double minWidth = 900;
-                    final tableWidth =
-                    constraints.maxWidth > minWidth
-                        ? constraints.maxWidth
-                        : minWidth;
-
-                    return SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                            minWidth: tableWidth),
-                        child: SingleChildScrollView(
-                          child: DataTable(
+                child: AdaptiveDataTable(
+                minWidth: 900,
+                builder: (context, tableWidth) => DataTable(
                             dataRowMinHeight: 56,
                             dataRowMaxHeight: 56,
                             columnSpacing:    28,
@@ -428,11 +408,7 @@ class _BranchTransactionScreenState
                               ]);
                             }).toList(),
                           ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+              ),
               ),
                   ),
                   Padding(

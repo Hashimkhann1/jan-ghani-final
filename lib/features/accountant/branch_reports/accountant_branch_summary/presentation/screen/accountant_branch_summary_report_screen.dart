@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../../../core/color/app_color.dart';
 import '../../data/model/accountant_branch_summary_model.dart';
 import '../provider/accountant_branch_summary_provider.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class BranchSummaryReportScreen extends ConsumerStatefulWidget {
   const BranchSummaryReportScreen({required this.branchId, super.key});
@@ -51,7 +52,7 @@ class _BranchSummaryReportScreenState
       lastDate:    DateTime.now(),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(primary: AppColor.primary),
+          colorScheme: const ColorScheme.light(primary: BranchColor.navy),
         ),
         child: child!,
       ),
@@ -216,7 +217,7 @@ class _SummaryBody extends StatelessWidget {
           _StatChip(
             label: 'Total Sale',
             value: fmtAmt(summary.totalSale),
-            color: AppColor.primary,
+            color: BranchColor.navy,
             icon:  Icons.shopping_cart_outlined,
           ),
         ]),
@@ -242,19 +243,19 @@ class _SummaryBody extends StatelessWidget {
               padding: const EdgeInsets.symmetric(
                   horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: AppColor.primary.withOpacity(0.06),
+                color: BranchColor.navy.withOpacity(0.06),
                 borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(14)),
               ),
               child: Row(children: [
                 const Icon(Icons.summarize_outlined,
-                    size: 18, color: AppColor.primary),
+                    size: 18, color: BranchColor.navy),
                 const SizedBox(width: 8),
                 const Text('Period Summary',
                     style: TextStyle(
                         fontSize:   14,
                         fontWeight: FontWeight.w700,
-                        color:      AppColor.primary)),
+                        color:      BranchColor.navy)),
               ]),
             ),
 
@@ -288,7 +289,7 @@ class _SummaryBody extends StatelessWidget {
                   icon:  Icons.calendar_month_outlined,
                   label: 'Installment',
                   value: fmtAmt(summary.totalInstallment),
-                  color: AppColor.primary,
+                  color: BranchColor.navy,
                 ),
 
                 const Padding(
@@ -330,7 +331,7 @@ class _SummaryBody extends StatelessWidget {
                   icon:  Icons.shopping_cart_outlined,
                   label: 'Total Sale',
                   value: fmtAmt(summary.totalSale),
-                  color: AppColor.primary,
+                  color: BranchColor.navy,
                 ),
                 const SizedBox(height: 10),
                 _SummaryRow(
@@ -416,14 +417,14 @@ class _DayCardState extends State<_DayCard> {
                 padding: const EdgeInsets.symmetric(
                     horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color:        AppColor.primary.withOpacity(0.08),
+                  color:        BranchColor.navy.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(widget.dayFmt.format(d.date),
                     style: const TextStyle(
                         fontSize:   11,
                         fontWeight: FontWeight.w700,
-                        color:      AppColor.primary)),
+                        color:      BranchColor.navy)),
               ),
               const SizedBox(width: 10),
 
@@ -445,7 +446,7 @@ class _DayCardState extends State<_DayCard> {
                   if (d.totalInstallment > 0)
                     _MiniChip(
                         label: 'Install: ${widget.fmtAmt(d.totalInstallment)}',
-                        color: AppColor.primary),
+                        color: BranchColor.navy),
                 ]),
               ),
               const SizedBox(width: 8),
@@ -456,7 +457,7 @@ class _DayCardState extends State<_DayCard> {
                     style: const TextStyle(
                         fontSize:   13,
                         fontWeight: FontWeight.w800,
-                        color:      AppColor.primary)),
+                        color:      BranchColor.navy)),
                 const Text('Total Sale',
                     style: TextStyle(
                         fontSize: 9, color: AppColor.textHint)),
@@ -502,7 +503,7 @@ class _DayCardState extends State<_DayCard> {
                   icon:  Icons.calendar_month_outlined,
                   label: 'Installment',
                   value: widget.fmtAmt(d.totalInstallment),
-                  color: AppColor.primary),
+                  color: BranchColor.navy),
 
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 10),
@@ -538,7 +539,7 @@ class _DayCardState extends State<_DayCard> {
                   icon:  Icons.shopping_cart_outlined,
                   label: 'Total Sale',
                   value: widget.fmtAmt(d.totalSale),
-                  color: AppColor.primary,
+                  color: BranchColor.navy,
                   bold:  true),
               const SizedBox(height: 8),
               _DetailRow(
@@ -719,7 +720,7 @@ class _DateField extends StatelessWidget {
             fontSize: 13, fontWeight: FontWeight.w600),
         decoration: InputDecoration(
           prefixIcon: const Icon(Icons.calendar_today_outlined,
-              size: 16, color: AppColor.primary),
+              size: 16, color: BranchColor.navy),
           filled:    true,
           fillColor: AppColor.grey100,
           contentPadding: const EdgeInsets.symmetric(
@@ -734,7 +735,7 @@ class _DateField extends StatelessWidget {
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(
-                  color: AppColor.primary, width: 1.5)),
+                  color: BranchColor.navy, width: 1.5)),
         ),
       ),
     ],

@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jan_ghani_final/core/color/app_color.dart';
@@ -53,15 +54,7 @@ class _AddCashRegistrationDialogState
     ref.listen<CashCounterState>(cashCounterProvider, (prev, next) {
       if (next.errorMessage != null &&
           next.errorMessage != prev?.errorMessage) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content:         Text(next.errorMessage!),
-            backgroundColor: AppColor.error,
-            behavior:        SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10)),
-          ),
-        );
+        AppToast.error(next.errorMessage!);
       }
     });
 

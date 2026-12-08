@@ -13,6 +13,7 @@ import '../../data/model/accountant_branch_stock_damage_model.dart';
 import '../../data/service/accountant_branch_stock_damage_pdf_service.dart';
 import '../../data/service/accountant_branch_stock_damage_export_sheets.dart';
 import '../provider/accountant_branch_stock_damage_provider.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class AccountantBranchStockDamageReportScreen extends ConsumerStatefulWidget {
   const AccountantBranchStockDamageReportScreen({super.key, required this.branchId});
@@ -105,7 +106,7 @@ class _AccountantBranchStockDamageReportScreenState
               decoration: InputDecoration(
                 hintText: 'Search product name...',
                 hintStyle: const TextStyle(fontSize: 13, color: AppColor.textHint),
-                prefixIcon: const AppIcon('ic_search', size: 20, color: AppColor.primary),
+                prefixIcon: const AppIcon('ic_search', size: 20, color: BranchColor.navy),
                 suffixIcon: state.searchQuery.isNotEmpty
                     ? IconButton(
                         icon: const AppIcon('ic_clear', size: 18, color: AppColor.textHint),
@@ -124,7 +125,7 @@ class _AccountantBranchStockDamageReportScreenState
                     borderSide: const BorderSide(color: AppColor.grey200)),
                 focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: AppColor.primary, width: 1.5)),
+                    borderSide: const BorderSide(color: BranchColor.navy, width: 1.5)),
               ),
             ),
             const SizedBox(height: 12),
@@ -168,7 +169,7 @@ class _AccountantBranchStockDamageReportScreenState
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       body: desktop
           ? _DesktopLayout(
         state: state,
@@ -264,7 +265,7 @@ class _DateFilterRow extends StatelessWidget {
             decoration: InputDecoration(
               hintText: 'Start date',
               hintStyle: const TextStyle(fontSize: 13, color: AppColor.textHint),
-              prefixIcon: const AppIcon('ic_calendar', size: 16, color: AppColor.primary),
+              prefixIcon: const AppIcon('ic_calendar', size: 16, color: BranchColor.navy),
               filled: true,
               fillColor: AppColor.grey100,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -274,7 +275,7 @@ class _DateFilterRow extends StatelessWidget {
                   borderSide: const BorderSide(color: AppColor.grey200)),
               focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColor.primary, width: 1.5)),
+                  borderSide: const BorderSide(color: BranchColor.navy, width: 1.5)),
             ),
           ),
         ),
@@ -290,7 +291,7 @@ class _DateFilterRow extends StatelessWidget {
             decoration: InputDecoration(
               hintText: 'End date',
               hintStyle: const TextStyle(fontSize: 13, color: AppColor.textHint),
-              prefixIcon: const AppIcon('ic_calendar', size: 16, color: AppColor.primary),
+              prefixIcon: const AppIcon('ic_calendar', size: 16, color: BranchColor.navy),
               filled: true,
               fillColor: AppColor.grey100,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -300,7 +301,7 @@ class _DateFilterRow extends StatelessWidget {
                   borderSide: const BorderSide(color: AppColor.grey200)),
               focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColor.primary, width: 1.5)),
+                  borderSide: const BorderSide(color: BranchColor.navy, width: 1.5)),
             ),
           ),
         ),
@@ -360,7 +361,7 @@ class _DesktopLayout extends StatelessWidget {
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1A1D23)),
                 style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF5F6FA),
+                  backgroundColor: const Color(0xFFF7F8FC),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
@@ -395,14 +396,14 @@ class _DesktopLayout extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   _DeskSummaryCard(
                     label: 'Records',
                     value: '${state.summary.totalRecords}',
                     icon: 'ic_total_sale',
-                    color: AppColor.primary,
+                    color: BranchColor.navy,
                   ),
                   const SizedBox(width: 10),
                   _DeskSummaryCard(
@@ -426,7 +427,7 @@ class _DesktopLayout extends StatelessWidget {
                     color: AppColor.warning,
                   ),
                 ],
-              ),
+              )),
             ],
           ),
         ),
@@ -466,15 +467,8 @@ class _DeskSummaryCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 190,
-    child: DashboardStatCard(
-      title:     label,
-      value:     value,
-      iconAsset: icon,
-      color:     color,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      DashboardStatCard(title: label, value: value, color: color, iconAsset: icon);
 }
 
 class _DamageTable extends StatelessWidget {
@@ -495,7 +489,7 @@ class _DamageTable extends StatelessWidget {
     return Column(
       children: [
         Container(
-          color: Colors.white,
+          color: const Color(0xFFF1F2F8),
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
           child: Row(children: [
             const SizedBox(width: 10),
@@ -538,7 +532,7 @@ class _TH extends StatelessWidget {
     child: Text(
       label,
       textAlign: right ? TextAlign.right : center ? TextAlign.center : TextAlign.left,
-      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColor.textHint, letterSpacing: 0.3),
+      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF4B5160), letterSpacing: 0.3),
     ),
   );
 }
@@ -596,7 +590,7 @@ class _TableRow extends StatelessWidget {
             flex: 3,
             child: Text(fmtAmt(item.salePrice),
                 textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColor.primary)),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: BranchColor.navy)),
           ),
           Expanded(
             flex: 3,
@@ -645,13 +639,13 @@ class _MobileLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         title: const Text('Stock Damage Report',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF1A1D23))),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF1A1D23))),
         actions: [
           ReportFilterButton(
             onPressed:   onFilters,
@@ -661,10 +655,6 @@ class _MobileLayout extends StatelessWidget {
           ReportRefreshButton(onPressed: notifier.load),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: Column(
         children: [
@@ -673,7 +663,7 @@ class _MobileLayout extends StatelessWidget {
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Row(children: [
-              _MobileSummaryCard(label: 'Records', value: '${state.summary.totalRecords}', icon: 'ic_total_sale', color: AppColor.primary),
+              _MobileSummaryCard(label: 'Records', value: '${state.summary.totalRecords}', icon: 'ic_total_sale', color: BranchColor.navy),
               const SizedBox(width: 8),
               _MobileSummaryCard(label: 'Damaged', value: fmtQty(state.summary.totalDamageQty), icon: 'sidebar_icons/stock_damage', color: AppColor.error),
             ]),
@@ -703,7 +693,7 @@ class _MobileLayout extends StatelessWidget {
               ),
             ]),
           ),
-          Container(height: 6, color: const Color(0xFFF5F6FA)),
+          Container(height: 6, color: const Color(0xFFF7F8FC)),
 
           if (!state.isLoading && state.filtered.isNotEmpty)
             Padding(
@@ -866,7 +856,7 @@ class _DamageCard extends StatelessWidget {
           Container(
             margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            decoration: BoxDecoration(color: const Color(0xFFF5F6FA), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: const Color(0xFFF7F8FC), borderRadius: BorderRadius.circular(10)),
             child: IntrinsicHeight(
               child: Row(children: [
                 Expanded(child: _PriceTile(icon: 'ic_purchase_price', label: 'Purchase Loss', value: fmtAmt(item.purchaseLoss), color: const Color(0xFF8B5CF6))),

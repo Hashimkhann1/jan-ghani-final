@@ -62,6 +62,23 @@ class BranchStockModel {
     this.productType = 'physical',
   });
 
+  /// Pack wali cart line ke liye: naam mein label, barcode pack ka — yehi
+  /// receipt aur sale items mein save hota hai. Baqi sab wahi.
+  BranchStockModel asPackLine(String label, String packBarcode) =>
+      BranchStockModel(
+        id: id, storeId: storeId, productId: productId, sku: sku,
+        barcode: packBarcode, name: '$name ($label)',
+        description: description, unitOfMeasure: unitOfMeasure,
+        costPrice: costPrice, sellingPrice: sellingPrice,
+        wholesalePrice: wholesalePrice, taxRate: taxRate, discount: discount,
+        minStockLevel: minStockLevel, maxStockLevel: maxStockLevel,
+        reorderPoint: reorderPoint, isActive: isActive,
+        isTrackStock: isTrackStock, quantity: quantity,
+        reservedQuantity: reservedQuantity, lastCountedAt: lastCountedAt,
+        lastMovementAt: lastMovementAt, updatedAt: updatedAt,
+        shelfName: shelfName, productType: productType,
+      );
+
   // ── Getters ───────────────────────────────────────────────
   bool get isDigital         => productType != 'physical';
   bool get isDigitalWithdraw => productType == 'digital_withdraw';

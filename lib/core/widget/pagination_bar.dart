@@ -30,10 +30,13 @@ class PaginationBar extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Row(
         children: [
-          Text('${start + 1}–$end of $total',
-              style: const TextStyle(
-                  fontSize: 12, color: AppColor.textSecondary)),
-          const Spacer(),
+          Expanded(
+            child: Text('${start + 1}–$end of $total',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 12, color: AppColor.textSecondary)),
+          ),
           IconButton(
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.first_page_rounded, size: 20),

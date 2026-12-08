@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/widget/branch_ui.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
@@ -352,20 +355,8 @@ class _CounterCustomerLedgerScreenState
 
       if (next.errorMessage != null &&
           next.errorMessage != prev?.errorMessage) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.errorMessage!),
-            backgroundColor: AppColor.error,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            action: SnackBarAction(
-              label:     'OK',
-              textColor: Colors.white,
-              onPressed: () =>
-                  ref.read(customerLedgerProvider.notifier).clearError(),
-            ),
-          ),
-        );
+        AppToast.error(next.errorMessage!, onClose: () =>
+                  ref.read(customerLedgerProvider.notifier).clearError());
       }
     });
 
@@ -389,7 +380,7 @@ class _CounterCustomerLedgerScreenState
           ? const Center(child: CircularProgressIndicator())
           : Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
@@ -431,7 +422,7 @@ class _CounterCustomerLedgerScreenState
               ),
 
             // ── Stat Cards ───────────────────────────
-            Row(
+            ResponsiveRow(childrenAreExpanded: true, 
               children: [
                 BranchStatCard(
                   title: 'Total Records',
@@ -439,7 +430,6 @@ class _CounterCustomerLedgerScreenState
                   iconAsset: 'ic_credit_sale',
                   color: BranchColor.navy,
                 ),
-                const SizedBox(width: 12),
                 BranchStatCard(
                   title: 'Total Paid',
                   value: branchMoney(totalPaid),
@@ -498,7 +488,8 @@ class _CounterCustomerLedgerScreenState
             ),
 
             const SizedBox(height: 6),
-            const Text(
+            if (!context.isMobileWidth)
+              const Text(
               'F1 search  •  Ctrl+N new payment  •  Ctrl+1 / 2 date  •  '
               'Ctrl+0 clear date  •  PgUp/PgDn page  •  ↑↓ select → Enter note, '
               'Ctrl+E edit, Ctrl+Del delete  •  Esc clear',
@@ -517,19 +508,9 @@ class _CounterCustomerLedgerScreenState
                 child: Column(
                 children: [
                   Expanded(
-                    child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final availableWidth = constraints.maxWidth;
-                  const double minTableWidth = 1150;
-                  final tableWidth =
-                  availableWidth > minTableWidth ? availableWidth : minTableWidth;
-
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minWidth: tableWidth),
-                      child: SingleChildScrollView(
-                        child: DataTable(
+                    child: AdaptiveDataTable(
+                minWidth: 1150,
+                builder: (context, tableWidth) => DataTable(
                           dataRowColor: WidgetStateProperty.resolveWith<Color?>((s) => s.contains(WidgetState.hovered) ? BranchColor.navy.withValues(alpha: 0.05) : null,
                           ),
                           dataRowMinHeight: 52,
@@ -636,10 +617,6 @@ class _CounterCustomerLedgerScreenState
                             );
                           }).toList(),
                         ),
-                      ),
-                    ),
-                  );
-                },
               ),
                   ),
                   Padding(

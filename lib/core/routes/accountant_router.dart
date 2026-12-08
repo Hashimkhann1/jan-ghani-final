@@ -26,7 +26,6 @@ import '../../features/accountant/authentication/presentation/screen/sign_up_scr
 import '../../features/accountant/branch_reports/accountant_branch/presentation/screen/accountant_branch_screen.dart';
 import '../../features/accountant/branch_reports/branch_report_list_screen.dart';
 import '../../features/accountant/dashboard/presentation/screen/dashboard_screen.dart';
-import '../../features/accountant/lan_stock/lan_stock_screen.dart';
 import '../../features/customer/customer_portal/presentation/screen/customer_portal_screen.dart';
 import '../../features/accountant/investment/presentation/screen/investment_screen.dart';
 import '../../features/accountant/supplier/presentation/screen/all_supplier_screen.dart';
@@ -38,7 +37,6 @@ import '../../features/warehouse/warehouse_reports/inventory/presentation/provid
     show reportsWarehouseIdProvider;
 import '../../features/warehouse/warehouse_reports/presentation/screens/warehouse_reports_shell.dart';
 import '../color/app_color.dart';
-import '../../main.dart' show isMobileApp;
 import 'accountant_paths.dart';
 
 final _rootKey  = GlobalKey<NavigatorState>(debugLabel: 'accRoot');
@@ -80,8 +78,6 @@ String accountantHomeFor(AccountantUserEntity u, {AccountMode? mode}) {
     return AccPaths.customer(_portalId(u));
   }
   if (u.role == 'inventory_counter') return AccPaths.inventoryCount;
-  // Mobile par web wali screens nahi — staff ko sirf LAN branch stock.
-  if (isMobileApp) return AccPaths.localStock;
   for (final e in _tabRoles.entries) {
     if (e.value.contains(u.role)) return e.key;
   }
@@ -103,9 +99,6 @@ bool _isAllowed(AccountantUserEntity u, String path, AccountMode? mode) {
     if (_hasToken(u)) return path == AccPaths.customer(_portalId(u));
   }
   if (u.role == 'inventory_counter') return path == AccPaths.inventoryCount;
-  // Mobile: staff ke liye sirf LAN branch stock (web wali screens band).
-  if (isMobileApp) return path == AccPaths.localStock;
-  if (path == AccPaths.localStock) return false;
   final segs = Uri.parse(path).pathSegments;
   final tab = '/${segs.firstOrNull ?? ''}';
   if (!(_tabRoles[tab]?.contains(u.role) ?? false)) return false;
@@ -131,10 +124,6 @@ bool _isAllowed(AccountantUserEntity u, String path, AccountMode? mode) {
 }
 
 String? _redirect(Ref ref, GoRouterState state) {
-  // Mobile app: login / dashboard kuch nahi — seedha LAN branch stock.
-  if (isMobileApp) {
-    return state.uri.path == AccPaths.localStock ? null : AccPaths.localStock;
-  }
   final session = ref.read(sessionProvider);
   final path    = state.uri.path;
 
@@ -154,8 +143,7 @@ String? _redirect(Ref ref, GoRouterState state) {
   final user = session.user;
 
   // Website sirf logged-out ke liye — login user ko seedha apna account.
-  // Mobile app par website nahi — logged-out seedha login par jaye.
-  if (user == null && desiredPath == AccPaths.home && !isMobileApp) {
+  if (user == null && desiredPath == AccPaths.home) {
     return desired == current ? null : desired;
   }
 
@@ -209,7 +197,7 @@ final accountantRouterProvider = Provider<GoRouter>((ref) {
 
   return GoRouter(
     navigatorKey: _rootKey,
-    initialLocation: isMobileApp ? AccPaths.localStock : AccPaths.splash,
+    initialLocation: AccPaths.splash,
     refreshListenable: refresh,
     redirect: (_, state) => _redirect(ref, state),
     errorBuilder: (_, __) => const _NotFoundScreen(),
@@ -264,10 +252,6 @@ final accountantRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AccPaths.cashTransfers,
         builder: (_, __) => const AccountantCashTransfersScreen(),
-      ),
-      GoRoute(
-        path: AccPaths.localStock,
-        builder: (_, __) => const LanStockScreen(),
       ),
 
       // ── Sidebar wala shell (Dashboard / Branch / Warehouse / ...) ──

@@ -9,6 +9,7 @@ import '../../../../../branch/authentication/presentation/provider/auth_provider
 import '../../../../authentication/presentation/providers/accoutant_session_provider.dart';
 import '../../data/model/accountant_branch_model.dart';
 import '../provider/accounttant_branch_provider.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class BranchScreen extends ConsumerStatefulWidget {
   const BranchScreen({super.key});
@@ -73,7 +74,7 @@ class _BranchScreenState extends ConsumerState<BranchScreen> {
       floatingActionButton: (!desktop && isOwner)
           ? FloatingActionButton.extended(
         onPressed: () => showAddBranchDialog(context, notifier),
-        backgroundColor: AppColor.primary,
+        backgroundColor: BranchColor.navy,
         foregroundColor: Colors.white,
         icon:  const Icon(Icons.add_rounded),
         label: const Text('Add Branch'),
@@ -120,7 +121,7 @@ class _DesktopLayout extends StatelessWidget {
       children: [
         // ── Top bar ──────────────────────────────────────────
         Container(
-          color:   Colors.white,
+          color:   const Color(0xFFF7F8FC),
           padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -164,7 +165,7 @@ class _DesktopLayout extends StatelessWidget {
                     icon:  const Icon(Icons.add_rounded, size: 18),
                     label: const Text('Add Branch'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.primary,
+                      backgroundColor: BranchColor.navy,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
@@ -198,7 +199,7 @@ class _DesktopLayout extends StatelessWidget {
                   icon:  Icons.search_rounded,
                   label: 'Search results',
                   value: '${branches.length}',
-                  color: AppColor.primary,
+                  color: BranchColor.navy,
                 ),
             ],
           ),
@@ -285,7 +286,7 @@ class _BranchGridCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppColor.primary.withOpacity(0.08),
+                          color: BranchColor.navy.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -293,7 +294,7 @@ class _BranchGridCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize:   11,
                             fontWeight: FontWeight.w600,
-                            color:      AppColor.primary,
+                            color:      BranchColor.navy,
                           ),
                         ),
                       ),
@@ -313,13 +314,13 @@ class _BranchGridCard extends StatelessWidget {
                   Row(
                     children: [
                       const Icon(Icons.arrow_forward_rounded,
-                          size: 13, color: AppColor.primary),
+                          size: 13, color: BranchColor.navy),
                       const SizedBox(width: 4),
                       Text(
                         'Report',
                         style: TextStyle(
                           fontSize:   12,
-                          color:      AppColor.primary,
+                          color:      BranchColor.navy,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -479,7 +480,7 @@ class _SearchField extends StatelessWidget {
         hintText: 'Search Branch',
         hintStyle: const TextStyle(fontSize: 13, color: AppColor.textHint),
         prefixIcon: const Icon(Icons.search_rounded,
-            size: 20, color: AppColor.primary),
+            size: 20, color: BranchColor.navy),
         suffixIcon: query.isNotEmpty
             ? IconButton(
           icon: const Icon(Icons.clear_rounded,
@@ -504,7 +505,7 @@ class _SearchField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+          borderSide: const BorderSide(color: BranchColor.navy, width: 1.5),
         ),
       ),
     );
@@ -695,11 +696,11 @@ class _AddBranchDialogState extends State<_AddBranchDialog> {
                       width:  42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: AppColor.primary.withOpacity(0.1),
+                        color: BranchColor.navy.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(Icons.add_business_rounded,
-                          color: AppColor.primary),
+                          color: BranchColor.navy),
                     ),
                     const SizedBox(width: 12),
                     const Text(
@@ -802,7 +803,7 @@ class _AddBranchDialogState extends State<_AddBranchDialog> {
                     labelText: 'Password',
                     hintText:  'e.g. 12345',
                     prefixIcon: const Icon(Icons.lock_rounded,
-                        size: 20, color: AppColor.primary),
+                        size: 20, color: BranchColor.navy),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePass
@@ -827,7 +828,7 @@ class _AddBranchDialogState extends State<_AddBranchDialog> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: const BorderSide(
-                          color: AppColor.primary, width: 1.5),
+                          color: BranchColor.navy, width: 1.5),
                     ),
                   ),
                 ),
@@ -863,7 +864,7 @@ class _AddBranchDialogState extends State<_AddBranchDialog> {
                       child: ElevatedButton(
                         onPressed: _saving ? null : _submit,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.primary,
+                          backgroundColor: BranchColor.navy,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -895,14 +896,14 @@ class _AddBranchDialogState extends State<_AddBranchDialog> {
   Widget _sectionLabel(String label, IconData icon) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: AppColor.primary),
+        Icon(icon, size: 16, color: BranchColor.navy),
         const SizedBox(width: 8),
         Text(
           label,
           style: const TextStyle(
             fontSize:   13,
             fontWeight: FontWeight.w700,
-            color:      AppColor.primary,
+            color:      BranchColor.navy,
           ),
         ),
         const SizedBox(width: 8),
@@ -928,7 +929,7 @@ class _AddBranchDialogState extends State<_AddBranchDialog> {
       decoration: InputDecoration(
         labelText: label,
         hintText:  hint,
-        prefixIcon: Icon(icon, size: 20, color: AppColor.primary),
+        prefixIcon: Icon(icon, size: 20, color: BranchColor.navy),
         contentPadding: const EdgeInsets.symmetric(
             horizontal: 14, vertical: 14),
         border: OutlineInputBorder(
@@ -941,7 +942,7 @@ class _AddBranchDialogState extends State<_AddBranchDialog> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+          borderSide: const BorderSide(color: BranchColor.navy, width: 1.5),
         ),
       ),
     );

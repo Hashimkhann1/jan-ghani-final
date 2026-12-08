@@ -81,7 +81,7 @@ class DashboardDatasource {
     final productResult = await conn.execute(
       Sql.named('''
         SELECT
-          sii.product_name,
+          MIN(sii.product_name)          AS product_name,
           CAST(SUM(sii.quantity) AS INT) AS total_qty,
           SUM(sii.total_amount)          AS total_amount
         FROM public.sale_invoice_items sii
@@ -90,7 +90,7 @@ class DashboardDatasource {
           AND si.deleted_at IS NULL
           AND si.status     = 'completed'
           ${counterId != null ? 'AND si.counter_id = @counterId::uuid' : ''}
-        GROUP BY sii.product_name
+        GROUP BY sii.product_id
         ORDER BY total_qty DESC
         LIMIT 10
       '''),

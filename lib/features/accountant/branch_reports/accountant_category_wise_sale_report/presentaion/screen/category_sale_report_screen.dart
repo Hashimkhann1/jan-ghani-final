@@ -12,6 +12,8 @@ import '../../../common/filter/report_filter_dialog.dart';
 import '../../data/datasource/category_sale_report_datasource.dart';
 import '../../data/model/category_sale_report_model.dart';
 import '../provider/category_sale_report_provider.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class CategorySaleReportScreen extends ConsumerStatefulWidget {
   const CategorySaleReportScreen({super.key, required this.branchId});
@@ -57,7 +59,7 @@ class _CategorySaleReportScreenState extends ConsumerState<CategorySaleReportScr
       lastDate:    DateTime.now(),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(primary: AppColor.primary),
+          colorScheme: const ColorScheme.light(primary: BranchColor.navy),
         ),
         child: child!,
       ),
@@ -166,21 +168,21 @@ class _CategorySaleReportScreenState extends ConsumerState<CategorySaleReportScr
     });
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor:  Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation:        0,
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'Category Sale Report',
           style: TextStyle(
-            fontSize:   17,
+            fontSize:   22,
             fontWeight: FontWeight.w700,
             color:      Color(0xFF1A1D23),
           ),
         ),
         actions: [
-          ReportFilterButton(
+          ReportFilterButton(range: (state.fromDate, state.toDate), 
             onPressed:   _openFilters,
             activeCount: state.selectedCategoryId != null ? 1 : 0,
           ),
@@ -215,10 +217,6 @@ class _CategorySaleReportScreenState extends ConsumerState<CategorySaleReportScr
           ),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -238,7 +236,7 @@ class _CategorySaleReportScreenState extends ConsumerState<CategorySaleReportScr
                         label: 'Categories',
                         value: '${summary.totalCategories}',
                         icon:  'ic_top_products',
-                        color: AppColor.primary,
+                        color: BranchColor.navy,
                       ),
                       _divider(),
                       _SummaryTile(
@@ -280,20 +278,23 @@ class _CategorySaleReportScreenState extends ConsumerState<CategorySaleReportScr
                     constraints: const BoxConstraints(maxWidth: 1200),
                     child: RefreshIndicator(
                       onRefresh: notifier.load,
-                      child: ListView.separated(
+                      child: ListView(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                        itemCount:        state.visibleReports.length,
-                        separatorBuilder: (_, __) =>
-                        const SizedBox(height: 10),
-                        itemBuilder: (_, i) => _CategoryCard(
-                          report:   state.visibleReports[i],
-                          fmtAmt:   _fmtAmt,
-                          fmtQty:   _fmtQty,
-                          rank:     i + 1,
-                          branchId: widget.branchId,
-                          fromDate: state.fromDate,
-                          toDate:   state.toDate,
-                        ),
+                        children: [
+                          ReportTableCard(
+                            section: _section(
+                                state.visibleReports, _fmtAmt, _fmtQty),
+                            onRowTap: (i) => _openCategory(
+                              context,
+                              report:   state.visibleReports[i],
+                              branchId: widget.branchId,
+                              fromDate: state.fromDate,
+                              toDate:   state.toDate,
+                              fmtAmt:   _fmtAmt,
+                              fmtQty:   _fmtQty,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -314,380 +315,6 @@ class _CategorySaleReportScreenState extends ConsumerState<CategorySaleReportScr
   );
 }
 
-// ═══════════════════════════════════════════════════════════
-//  Category Card
-// ═══════════════════════════════════════════════════════════
-
-class _CategoryCard extends StatefulWidget {
-  final CategorySaleReport      report;
-  final String Function(double) fmtAmt;
-  final String Function(double) fmtQty;
-  final int                     rank;
-  final String                  branchId;
-  final DateTime                fromDate;
-  final DateTime                toDate;
-
-  const _CategoryCard({
-    required this.report,
-    required this.fmtAmt,
-    required this.fmtQty,
-    required this.rank,
-    required this.branchId,
-    required this.fromDate,
-    required this.toDate,
-  });
-
-  @override
-  State<_CategoryCard> createState() => _CategoryCardState();
-}
-
-class _CategoryCardState extends State<_CategoryCard> {
-  bool                        _expanded = false;
-  bool                        _loading  = false;
-  List<CategoryProductSale>   _products = [];
-
-  Color get _rankColor {
-    if (widget.rank == 1) return const Color(0xFFFFD700);
-    if (widget.rank == 2) return const Color(0xFFC0C0C0);
-    if (widget.rank == 3) return const Color(0xFFCD7F32);
-    return AppColor.grey400;
-  }
-
-  Future<void> _toggleExpand() async {
-    if (_expanded) {
-      setState(() => _expanded = false);
-      return;
-    }
-
-    setState(() { _expanded = true; _loading = true; });
-
-    try {
-      final ds = CategorySaleReportDatasource(branchId: widget.branchId);
-      final products = await ds.getCategoryProducts(
-        categoryId: widget.report.categoryId,
-        fromDate:   widget.fromDate,
-        toDate:     widget.toDate,
-      );
-      setState(() { _products = products; _loading = false; });
-    } catch (e) {
-      setState(() { _loading = false; });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final profitPct = widget.report.totalSales > 0
-        ? (widget.report.totalProfit / widget.report.totalSales * 100)
-        : 0.0;
-
-    return Container(
-      decoration: BoxDecoration(
-        color:        Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color:      Colors.black.withOpacity(0.05),
-            blurRadius: 6,
-            offset:     const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-
-          // ── Card Header ───────────────────────────────────
-          InkWell(
-            onTap:        _toggleExpand,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 14, vertical: 16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-
-                  // Rank Badge
-                  Container(
-                    width:  40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color:        _rankColor.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '#${widget.rank}',
-                      style: TextStyle(
-                        fontSize:   12,
-                        fontWeight: FontWeight.w800,
-                        color:      _rankColor == AppColor.grey400
-                            ? AppColor.textSecondary
-                            : _rankColor,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 12),
-
-                  // Category Info
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize:       MainAxisSize.min,
-                      children: [
-                        Text(
-                          widget.report.categoryName,
-                          style: const TextStyle(
-                            fontSize:   14,
-                            fontWeight: FontWeight.w700,
-                            color:      Color(0xFF1A1D23),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing:    5,
-                          runSpacing: 4,
-                          children: [
-                            _Chip(
-                              label: '${widget.report.invoiceCount} invoices',
-                              color: AppColor.primary,
-                            ),
-                            _Chip(
-                              label: 'Qty: ${widget.fmtQty(widget.report.totalQuantity)}',
-                              color: const Color(0xFF6366F1),
-                            ),
-                            _Chip(
-                              label: 'Profit: ${profitPct.toStringAsFixed(1)}%',
-                              color: AppColor.success,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(width: 12),
-
-                  // Amount + Arrow
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize:       MainAxisSize.min,
-                    children: [
-                      Text(
-                        widget.fmtAmt(widget.report.totalSales),
-                        style: const TextStyle(
-                          fontSize:   14,
-                          fontWeight: FontWeight.w800,
-                          color:      Color(0xFF1A1D23),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '+ ${widget.fmtAmt(widget.report.totalProfit)}',
-                        style: const TextStyle(
-                          fontSize:   11,
-                          fontWeight: FontWeight.w600,
-                          color:      AppColor.success,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      AnimatedRotation(
-                        turns:    _expanded ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: const Icon(
-                          Icons.keyboard_arrow_down,
-                          size:  18,
-                          color: AppColor.grey400,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ── Expanded Products ─────────────────────────────
-          if (_expanded) ...[
-            Container(height: 1, color: const Color(0xFFE5E7EB)),
-
-            // Loading
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child:   Center(child: CircularProgressIndicator()),
-              )
-
-            // Products List
-            else if (_products.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Koi product nahi mila',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color:    AppColor.textHint,
-                  ),
-                ),
-              )
-
-            else
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-                child: Column(
-                  children: [
-
-                    // Header Row
-                    const Padding(
-                      padding:  EdgeInsets.only(bottom: 8),
-                      child: Row(children: [
-                        Expanded(flex: 4,
-                            child: _IH(text: '#  Product')),
-                        Expanded(flex: 2,
-                            child: _IH(text: 'Qty',   right: false)),
-                        Expanded(flex: 2,
-                            child: _IH(text: 'Sales',  right: true)),
-                        Expanded(flex: 2,
-                            child: _IH(text: 'Profit', right: true)),
-                      ]),
-                    ),
-
-                    // Product Rows
-                    ..._products.asMap().entries.map((entry) {
-                      final i   = entry.key;
-                      final p   = entry.value;
-                      final isEven = i % 2 == 0;
-
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: isEven
-                              ? const Color(0xFFF9FAFB)
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 8),
-                        child: Row(
-                          children: [
-                            // Rank number + name
-                            Expanded(
-                              flex: 4,
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width:  20,
-                                    height: 20,
-                                    decoration: BoxDecoration(
-                                      color: AppColor.primary
-                                          .withOpacity(0.08),
-                                      borderRadius:
-                                      BorderRadius.circular(4),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      '${i + 1}',
-                                      style: const TextStyle(
-                                        fontSize:   9,
-                                        fontWeight: FontWeight.w700,
-                                        color:      AppColor.primary,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      p.productName,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color:    AppColor.textPrimary,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // Qty
-                            Expanded(
-                              flex: 2,
-                              child: Text(
-                                widget.fmtQty(p.totalQuantity),
-                                style: const TextStyle(
-                                  fontSize:   11,
-                                  color:      AppColor.textSecondary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-
-                            // Sales
-                            Expanded(
-                              flex: 2,
-                              child: Text(
-                                widget.fmtAmt(p.totalSales),
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                  fontSize:   11,
-                                  color:      AppColor.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-
-                            // Profit
-                            Expanded(
-                              flex: 2,
-                              child: Text(
-                                '+ ${widget.fmtAmt(p.totalProfit)}',
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                  fontSize:   10,
-                                  color:      AppColor.success,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  final String label;
-  final Color  color;
-  const _Chip({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(
-      color:        color.withOpacity(0.08),
-      borderRadius: BorderRadius.circular(4),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(
-        fontSize:   9,
-        fontWeight: FontWeight.w600,
-        color:      color,
-      ),
-    ),
-  );
-}
 
 // ═══════════════════════════════════════════════════════════
 //  Shared Widgets (same as sale report)
@@ -705,48 +332,8 @@ class _DateField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize:       MainAxisSize.min,
-    children: [
-      Text(label,
-          style: const TextStyle(
-              fontSize:   11,
-              fontWeight: FontWeight.w600,
-              color:      AppColor.textSecondary)),
-      const SizedBox(height: 4),
-      TextField(
-        controller:   controller,
-        readOnly:     true,
-        onTap:        onTap,
-        cursorHeight: 14,
-        style: const TextStyle(
-            fontSize: 13, fontWeight: FontWeight.w600),
-        decoration: InputDecoration(
-          prefixIcon: const AppIcon('ic_calendar',
-              size: 16, color: AppColor.primary),
-          filled:     true,
-          fillColor:  AppColor.grey100,
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10, vertical: 12),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide:   BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide:
-            const BorderSide(color: AppColor.grey200),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(
-                color: AppColor.primary, width: 1.5),
-          ),
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      ReportDateField(label: label, value: controller.text, onTap: onTap);
 }
 
 class _SummaryTile extends StatelessWidget {
@@ -763,15 +350,8 @@ class _SummaryTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: DashboardStatCard(
-      title:     label,
-      value:     value,
-      iconAsset: icon,
-      color:     color,
-      compact:   true,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Expanded(child: DashboardStatCard(showIcon: MediaQuery.sizeOf(context).width >= 500, title: label, value: value, color: color, iconAsset: icon));
 }
 
 class _EmptyState extends StatelessWidget {
@@ -799,17 +379,72 @@ class _EmptyState extends StatelessWidget {
   );
 }
 
-class _IH extends StatelessWidget {
-  final String text;
-  final bool   right;
-  const _IH({required this.text, this.right = false});
+ReportSection _section(
+  List<CategorySaleReport> reports,
+  String Function(double) fmtAmt,
+  String Function(double) fmtQty,
+) =>
+    ReportSection(
+      name: 'Categories',
+      title: 'Category Wise Sale — ${reports.length} categories',
+      columns: const [
+        '#', 'Category', 'Invoices', 'Qty', 'Sales', 'Profit', 'Margin',
+      ],
+      rows: [
+        for (var i = 0; i < reports.length; i++)
+          [
+            '${i + 1}',
+            reports[i].categoryName,
+            '${reports[i].invoiceCount}',
+            fmtQty(reports[i].totalQuantity),
+            fmtAmt(reports[i].totalSales),
+            fmtAmt(reports[i].totalProfit),
+            '${(reports[i].totalSales > 0 ? reports[i].totalProfit / reports[i].totalSales * 100 : 0).toStringAsFixed(1)}%',
+          ],
+      ],
+      textCols: const {0, 1},
+    );
 
-  @override
-  Widget build(BuildContext context) => Text(text,
-      textAlign: right ? TextAlign.right : TextAlign.left,
-      style: const TextStyle(
-          fontSize:      10,
-          fontWeight:    FontWeight.w600,
-          color:         AppColor.textHint,
-          letterSpacing: 0.3));
+void _openCategory(
+  BuildContext context, {
+  required CategorySaleReport report,
+  required String branchId,
+  required DateTime fromDate,
+  required DateTime toDate,
+  required String Function(double) fmtAmt,
+  required String Function(double) fmtQty,
+}) {
+  showReportPanel(
+    context,
+    title: report.categoryName,
+    children: [
+      ReportDetailField('Invoices', '${report.invoiceCount}'),
+      ReportDetailField('Qty', fmtQty(report.totalQuantity)),
+      ReportDetailField('Sales', fmtAmt(report.totalSales)),
+      ReportDetailField('Profit', fmtAmt(report.totalProfit)),
+      const SizedBox(height: 14),
+      ReportAsyncTable<CategoryProductSale>(
+        load: () => CategorySaleReportDatasource(branchId: branchId)
+            .getCategoryProducts(
+                categoryId: report.categoryId,
+                fromDate: fromDate,
+                toDate: toDate),
+        section: (products) => ReportSection(
+          name: 'Products',
+          title: 'Products',
+          columns: const ['Product', 'Qty', 'Sales', 'Profit'],
+          rows: [
+            for (final p in products)
+              [
+                p.productName,
+                fmtQty(p.totalQuantity),
+                fmtAmt(p.totalSales),
+                fmtAmt(p.totalProfit),
+              ],
+          ],
+          textCols: const {0},
+        ),
+      ),
+    ],
+  );
 }

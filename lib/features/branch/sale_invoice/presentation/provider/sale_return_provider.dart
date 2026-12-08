@@ -9,6 +9,7 @@ import '../../../branch_stock_inventory/presentation/provider/branch_stock_inven
 import '../../../customer/data/model/customer_model.dart';
 import '../../../dashboard/presentation/provider/dashboard_provider.dart';
 import '../../data/datasource/sale_return_datasource.dart';
+import '../../data/model/pack_barcode_model.dart';
 import '../../data/model/sale_invoice_model.dart'; // PaymentEntry, entry method
 import '../../data/model/sale_return_model.dart';
 
@@ -62,20 +63,24 @@ class SaleReturnNotifier extends StateNotifier<SaleReturnState> {
   }
 
   // ── Cart ───────────────────────────────────────────────────────
+  /// [pack] diya ho to [qty] = kitne pack.
   void addToCart(BranchStockModel product,
-      {double qty = 1, String entryMethod = kEntryManual}) {
+      {double qty = 1,
+      String entryMethod = kEntryManual,
+      PackBarcode? pack}) {
     if (product.isDigital) {
       state = state.copyWith(
           errorMessage: 'Digital product ka return nahi ho sakta');
       return;
     }
-    final idx = state.cartItems
-        .indexWhere((i) => i.product.productId == product.productId);
+    final baseQty = pack == null ? qty : qty * pack.qty;
+    final idx = state.cartItems.indexWhere((i) =>
+        i.product.productId == product.productId && i.packId == pack?.id);
 
     if (idx != -1) {
       final items = [...state.cartItems];
       items[idx] = items[idx].copyWith(
-        quantity:    items[idx].quantity + qty,
+        quantity:    items[idx].quantity + baseQty,
         entryMethod: mergeEntryMethod(items[idx].entryMethod, entryMethod),
       );
       state = state.copyWith(cartItems: items);
@@ -86,9 +91,13 @@ class SaleReturnNotifier extends StateNotifier<SaleReturnState> {
           ReturnCartItem(
             entryMethod: entryMethod,
             cartId: const Uuid().v4(),
-            product: product,
-            quantity: qty,
-            returnPrice: product.sellingPrice,
+            packId: pack?.id,
+            product: pack == null
+                ? product
+                : product.asPackLine(pack.label, pack.barcode),
+            quantity: baseQty,
+            returnPrice: pack?.unitPriceFor(product.sellingPrice) ??
+                product.sellingPrice,
           ),
         ],
       );
@@ -173,6 +182,12 @@ class SaleReturnNotifier extends StateNotifier<SaleReturnState> {
     double? payAmount,
   }) async {
     if (state.cartItems.isEmpty) return false;
+
+    if (!_ref.read(canProvider('sale_return.create'))) {
+      state = state.copyWith(
+          errorMessage: 'Aap ko sale return save karne ki permission nahi hai');
+      return false;
+    }
 
     if (state.hasCreditPayment && state.selectedCustomer == null) {
       state = state.copyWith(

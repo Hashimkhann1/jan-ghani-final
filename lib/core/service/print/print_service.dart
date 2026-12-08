@@ -1,6 +1,9 @@
 // lib/core/service/print/print_service.dart
 
-import 'package:flutter/cupertino.dart';
+import 'dart:convert';
+
+import 'package:jan_ghani_final/core/widget/responsive.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -8,13 +11,30 @@ import 'package:printing/printing.dart';
 
 import '../../config/store_config.dart';
 
+import '../../../features/branch/printer_settings/data/invoice_settings.dart';
+
 import '../../../features/branch/sale_invoice/data/model/sale_invoice_model.dart';
 import '../../../features/branch/sale_invoice/data/model/sale_return_model.dart';
+
+/// Receipt print karo. Desktop (Windows/Mac): seedha thermal printer par.
+/// Phone: Android/iOS direct print nahi karte, is liye system ka print
+/// dialog khulta hai.
+Future<void> sendToThermal({
+  required LayoutCallback onLayout,
+  required String name,
+}) async {
+  if (isMobilePlatform) {
+    await Printing.layoutPdf(onLayout: onLayout, name: name);
+    return;
+  }
+  final printer = await ThermalPrintService.getThermalPrinter();
+  await Printing.directPrintPdf(
+      printer: printer, onLayout: onLayout, name: name);
+}
 
 class ThermalPrintService {
   static const double _paperWidth = 72 * PdfPageFormat.mm;
 
-  static Future<Printer> _getThermalPrinter() => getThermalPrinter();
 
   /// Config ke "printer_name" se printer dhoondta hai (naam ka hissa, case-insensitive).
   /// "printer_name" config mein na ho to purana behaviour: 'blackcopper', warna default/pehla printer.
@@ -64,7 +84,17 @@ class ThermalPrintService {
     double? currentBalance,
     String? notes,
     String? holdLabel,
+    // Printer Settings preview: [settings] bina save wali, [output] ko PDF
+    // milti hai aur printer par kuch nahi jata.
+    InvoiceSettings? settings,
+    Future<void> Function(Uint8List pdf)? output,
   }) async {
+    final cfg = settings ??
+        await InvoiceSettingsDatasource().loadOrDefault(StoreConfig.storeId);
+    if (!cfg.showBalance) {
+      previousBalance = null;
+      currentBalance = null;
+    }
     final doc = pw.Document();
     final dateFmt = DateFormat('dd/MM/yyyy');
     final timeFmt = DateFormat('hh:mm a');
@@ -95,31 +125,7 @@ class ThermalPrintService {
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
           // ── Store Header ───────────────────────────────────
-          pw.Center(
-            child: pw.Text(
-              storeName.toUpperCase(),
-              style: pw.TextStyle(
-                fontSize: 13,
-                fontWeight: pw.FontWeight.bold,
-                letterSpacing: 2,
-              ),
-            ),
-          ),
-          pw.SizedBox(height: 2),
-          if (branchAddress.isNotEmpty)
-            pw.Center(
-              child: pw.Text(
-                branchAddress,
-                style: const pw.TextStyle(fontSize: 7.5),
-              ),
-            ),
-          if (branchPhone.isNotEmpty)
-            pw.Center(
-              child: pw.Text(
-                branchPhone,
-                style: const pw.TextStyle(fontSize: 7.5),
-              ),
-            ),
+          ..._header(cfg, storeName, branchAddress, branchPhone),
           pw.SizedBox(height: 3),
           _dashedLine(),
 
@@ -127,6 +133,7 @@ class ThermalPrintService {
           _infoRow('INVOICE:', invoiceNo),
           if (holdLabel != null && holdLabel.isNotEmpty)
             _infoRowBold('HOLD:', holdLabel.toUpperCase()),
+          if (cfg.showCustomer)
           pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
@@ -147,18 +154,20 @@ class ThermalPrintService {
             ],
           ),
           pw.SizedBox(height: 1.5),
-          _infoRow('CASHIER:', cashierName.toUpperCase()),
+          if (cfg.showCashier && !cfg.cashierAtBottom)
+            _cashierRow(cfg, cashierName),
           _infoRow('DATE:',
               '${dateFmt.format(date)}  ${timeFmt.format(date)}'),
           pw.SizedBox(height: 3),
           _dashedLine(),
 
           // ── Items Header ───────────────────────────────────
-          _itemsHeader(),
+          _itemsHeader(cfg.showDiscount),
           _thinDashedLine(),
 
           // ── Items ──────────────────────────────────────────
-          ...items.asMap().entries.map((e) => _itemRow(e.value, e.key + 1)),
+          ...items.asMap().entries.map(
+              (e) => _itemRow(e.value, e.key + 1, cfg.showDiscount)),
           pw.SizedBox(height: 2),
           _dashedLine(),
 
@@ -197,8 +206,10 @@ class ThermalPrintService {
             ...payments
                 .where((p) => p.amount > 0)
                 .map((p) => _infoRow(_payLabel(p.method), _fmt(p.amount))),
-            pw.SizedBox(height: 3),
-            _dashedLine(),
+            if (currentBalance != null) ...[
+              pw.SizedBox(height: 3),
+              _dashedLine(),
+            ],
             if (currentBalance != null)
               _infoRowColoredBold(
                   'CURRENT BAL:', _fmt(currentBalance), PdfColors.black),
@@ -221,8 +232,10 @@ class ThermalPrintService {
             ...payments
                 .where((p) => p.amount > 0)
                 .map((p) => _infoRow(_payLabel(p.method), _fmt(p.amount))),
-            pw.SizedBox(height: 3),
-            _dashedLine(),
+            if ((paidAmount ?? 0) > 0.01 || currentBalance != null) ...[
+              pw.SizedBox(height: 3),
+              _dashedLine(),
+            ],
             if (paidAmount != null && paidAmount > 0.01)
               _infoRowColored(
                   'PAY AMOUNT:', _fmt(paidAmount), PdfColors.green800),
@@ -250,8 +263,10 @@ class ThermalPrintService {
                 .map((p) => _infoRow(_payLabel(p.method), _fmt(p.amount))),
             if (returnAmount != null && returnAmount > 0.01)
               _infoRow('RETURN:', _fmt(returnAmount)),
-            pw.SizedBox(height: 3),
-            _dashedLine(),
+            if ((paidAmount ?? 0) > 0.01 || currentBalance != null) ...[
+              pw.SizedBox(height: 3),
+              _dashedLine(),
+            ],
             if (paidAmount != null && paidAmount > 0.01)
               _infoRowColored(
                   'PAY AMOUNT:', _fmt(paidAmount), PdfColors.green800),
@@ -295,36 +310,23 @@ class ThermalPrintService {
 
           // ── Footer ─────────────────────────────────────────
           pw.SizedBox(height: 2),
-          pw.Text(
-            '1) NO WARRANTY WITHOUT ORIGINAL INVOICE.',
-            style: const pw.TextStyle(fontSize: 6.5),
-          ),
-          pw.Text(
-            '2) DAMAGED OR BURNT ITEMS HAVE NO WARRANTY.',
-            style: const pw.TextStyle(fontSize: 6.5),
-          ),
-          pw.SizedBox(height: 5),
-          pw.Center(
-            child: pw.Text(
-              'SOFTWARE BY',
-              style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold),
-            ),
-          ),
-          pw.Center(
-            child: pw.Text(
-              'www.janghani.com',
-              style: const pw.TextStyle(fontSize: 7),
-            ),
-          ),
+          if (cfg.showCashier && cfg.cashierAtBottom) ...[
+            _cashierRow(cfg, cashierName),
+            pw.SizedBox(height: 4),
+          ],
+          ..._footer(cfg),
           pw.SizedBox(height: 8),
         ],
       ),
     ));
 
-    final printer = await _getThermalPrinter();
+    if (output != null) {
+      await output(await doc.save());
+      return;
+    }
+
     try {
-      await Printing.directPrintPdf(
-        printer: printer,
+      await sendToThermal(
         onLayout: (_) async => doc.save(),
         name: 'Invoice_$invoiceNo',
       );
@@ -354,6 +356,12 @@ class ThermalPrintService {
     double? paidAmount,
     double? currentBalance,
   }) async {
+    final cfg =
+        await InvoiceSettingsDatasource().loadOrDefault(StoreConfig.storeId);
+    if (!cfg.showBalance) {
+      previousBalance = null;
+      currentBalance = null;
+    }
     final doc = pw.Document();
     final dateFmt = DateFormat('dd/MM/yyyy');
     final timeFmt = DateFormat('hh:mm a');
@@ -371,34 +379,11 @@ class ThermalPrintService {
       build: (_) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
-          pw.Center(
-            child: pw.Text(
-              storeName.toUpperCase(),
-              style: pw.TextStyle(
-                fontSize: 13,
-                fontWeight: pw.FontWeight.bold,
-                letterSpacing: 2,
-              ),
-            ),
-          ),
-          pw.SizedBox(height: 2),
-          if (branchAddress.isNotEmpty)
-            pw.Center(
-              child: pw.Text(
-                branchAddress,
-                style: const pw.TextStyle(fontSize: 7.5),
-              ),
-            ),
-          if (branchPhone.isNotEmpty)
-            pw.Center(
-              child: pw.Text(
-                branchPhone,
-                style: const pw.TextStyle(fontSize: 7.5),
-              ),
-            ),
+          ..._header(cfg, storeName, branchAddress, branchPhone),
           pw.SizedBox(height: 3),
           _dashedLine(),
           _infoRow('RETURN NO:', returnNo),
+          if (cfg.showCustomer)
           pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
@@ -421,9 +406,10 @@ class ThermalPrintService {
               '${dateFmt.format(date)}  ${timeFmt.format(date)}'),
           pw.SizedBox(height: 3),
           _dashedLine(),
-          _itemsHeader(),
+          _itemsHeader(cfg.showDiscount),
           _thinDashedLine(),
-          ...items.asMap().entries.map((e) => _returnItemRow(e.value, e.key + 1)),
+          ...items.asMap().entries.map(
+              (e) => _returnItemRow(e.value, e.key + 1, cfg.showDiscount)),
           pw.SizedBox(height: 2),
           _dashedLine(),
           _infoRow('SUB TOTAL:', _fmt(totalAmount)),
@@ -440,8 +426,10 @@ class ThermalPrintService {
               .where((p) => p.amount > 0)
               .map((p) => _infoRow(_payLabel(p.method), _fmt(p.amount))),
           if (hasCustomer) ...[
-            pw.SizedBox(height: 3),
-            _dashedLine(),
+            if ((paidAmount ?? 0) > 0.01 || currentBalance != null) ...[
+              pw.SizedBox(height: 3),
+              _dashedLine(),
+            ],
             if (paidAmount != null && paidAmount > 0.01)
               _infoRowColored(
                   'PAY AMOUNT:', _fmt(paidAmount), PdfColors.green800),
@@ -452,35 +440,13 @@ class ThermalPrintService {
           pw.SizedBox(height: 3),
           _dashedLine(),
           pw.SizedBox(height: 2),
-          pw.Text(
-            '1) NO WARRANTY WITHOUT ORIGINAL INVOICE.',
-            style: const pw.TextStyle(fontSize: 6.5),
-          ),
-          pw.Text(
-            '2) DAMAGED OR BURNT ITEMS HAVE NO WARRANTY.',
-            style: const pw.TextStyle(fontSize: 6.5),
-          ),
-          pw.SizedBox(height: 5),
-          pw.Center(
-            child: pw.Text(
-              'SOFTWARE BY',
-              style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold),
-            ),
-          ),
-          pw.Center(
-            child: pw.Text(
-              'www.janghani.com',
-              style: const pw.TextStyle(fontSize: 7),
-            ),
-          ),
+          ..._footer(cfg),
           pw.SizedBox(height: 8),
         ],
       ),
     ));
 
-    final printer = await _getThermalPrinter();
-    await Printing.directPrintPdf(
-      printer: printer,
+    await sendToThermal(
       onLayout: (_) async => doc.save(),
       name: 'Return_$returnNo',
     );
@@ -489,6 +455,121 @@ class ThermalPrintService {
   // ═══════════════════════════════════════════════════════════
   // WIDGETS
   // ═══════════════════════════════════════════════════════════
+
+  /// Default PDF font sirf English (Latin-1) chhapta hai; baqi harf '?' ban
+  /// jate hain taake print fail na ho.
+  static String _safe(String t) => String.fromCharCodes(
+      t.trim().runes.map((r) => r <= 0xFF ? r : 0x3F));
+
+  static pw.Widget _cashierRow(InvoiceSettings cfg, String loggedIn) {
+    final custom = _safe(cfg.cashierName);
+    return _infoRow(_safe(cfg.cashierLabel),
+        (custom.isEmpty ? loggedIn : custom).toUpperCase());
+  }
+
+  static List<pw.Widget> _header(InvoiceSettings cfg, String storeName,
+      String branchAddress, String branchPhone) {
+    String pick(String custom, String fallback) =>
+        custom.trim().isEmpty ? fallback : _safe(custom);
+    final note    = _safe(cfg.headerNote);
+    final address = pick(cfg.address, branchAddress);
+    final phone   = pick(cfg.phone, branchPhone);
+
+    pw.Widget small(String t) => pw.Center(
+          child: pw.Text(t,
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(fontSize: 7.5)),
+        );
+
+    return [
+      if (cfg.logo.isNotEmpty) ...[
+        pw.Center(
+          child: pw.Image(
+            pw.MemoryImage(base64Decode(cfg.logo)),
+            height: cfg.logoSize.toDouble(),
+            fit: pw.BoxFit.contain,
+          ),
+        ),
+        pw.SizedBox(height: 4),
+      ],
+      pw.Center(
+        child: pw.Text(
+          pick(cfg.storeName, storeName).toUpperCase(),
+          textAlign: pw.TextAlign.center,
+          style: pw.TextStyle(
+            fontSize: 13,
+            fontWeight: pw.FontWeight.bold,
+            letterSpacing: 2,
+          ),
+        ),
+      ),
+      pw.SizedBox(height: 2),
+      if (note.isNotEmpty) small(note),
+      if (address.isNotEmpty) small(address),
+      if (phone.isNotEmpty) small(phone),
+    ];
+  }
+
+  static List<pw.Widget> _footer(InvoiceSettings cfg) {
+    final note   = _safe(cfg.footerNote);
+    final thanks = _safe(cfg.thankYou);
+    final caption = _safe(cfg.qrCaption);
+    final title = _safe(cfg.creditTitle);
+    final credit = _safe(cfg.creditText);
+
+    return [
+      if (note.isNotEmpty)
+        pw.Text(note, style: const pw.TextStyle(fontSize: 6.5)),
+      if (thanks.isNotEmpty) ...[
+        pw.SizedBox(height: 5),
+        pw.Center(
+          child: pw.Text(thanks,
+              textAlign: pw.TextAlign.center,
+              style:
+                  pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
+        ),
+      ],
+      if (cfg.qrData.trim().isNotEmpty) ...[
+        pw.SizedBox(height: 6),
+        pw.Center(
+          child: pw.BarcodeWidget(
+            barcode: pw.Barcode.qrCode(),
+            data: cfg.qrData.trim(),
+            width: cfg.qrSize.toDouble(),
+            height: cfg.qrSize.toDouble(),
+            drawText: false,
+          ),
+        ),
+        if (caption.isNotEmpty) ...[
+          pw.SizedBox(height: 2),
+          pw.Center(
+            child: pw.Text(caption,
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 7)),
+          ),
+        ],
+      ],
+      if (cfg.showSoftwareCredit) ...[
+        pw.SizedBox(height: 5),
+        if (title.isNotEmpty)
+          pw.Center(
+            child: pw.Text(
+              title,
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold),
+            ),
+          ),
+        if (credit.isNotEmpty)
+          pw.Center(
+            child: pw.Text(
+              credit,
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          ),
+      ],
+    ];
+  }
 
   static pw.Widget _dashedLine() => pw.Padding(
     padding: const pw.EdgeInsets.symmetric(vertical: 3),
@@ -578,7 +659,7 @@ class ThermalPrintService {
         ),
       );
 
-  static pw.Widget _itemsHeader() => pw.Row(children: [
+  static pw.Widget _itemsHeader(bool showDiscount) => pw.Row(children: [
     pw.SizedBox(
         width: 12,
         child: pw.Text('#',
@@ -602,7 +683,7 @@ class ThermalPrintService {
             style: pw.TextStyle(
                 fontSize: 7.5, fontWeight: pw.FontWeight.bold),
             textAlign: pw.TextAlign.center)),
-    pw.SizedBox(
+    if (showDiscount) pw.SizedBox(
         width: 20,
         child: pw.Text('DIS',
             style: pw.TextStyle(
@@ -616,7 +697,7 @@ class ThermalPrintService {
             textAlign: pw.TextAlign.right)),
   ]);
 
-  static pw.Widget _itemRow(CartItem item, int no) => pw.Padding(
+  static pw.Widget _itemRow(CartItem item, int no, bool showDiscount) => pw.Padding(
     padding: const pw.EdgeInsets.only(bottom: 2),
     child: pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -640,7 +721,7 @@ class ThermalPrintService {
             child: pw.Text(item.salePrice.toStringAsFixed(0),
                 style: const pw.TextStyle(fontSize: 7.5),
                 textAlign: pw.TextAlign.center)),
-        pw.SizedBox(
+        if (showDiscount) pw.SizedBox(
             width: 20,
             child: pw.Text(item.discountAmount.toStringAsFixed(0),
                 style: const pw.TextStyle(fontSize: 7.5),
@@ -656,7 +737,8 @@ class ThermalPrintService {
     ),
   );
 
-  static pw.Widget _returnItemRow(ReturnCartItem item, int no) => pw.Padding(
+  static pw.Widget _returnItemRow(
+          ReturnCartItem item, int no, bool showDiscount) => pw.Padding(
     padding: const pw.EdgeInsets.only(bottom: 2),
     child: pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -680,7 +762,7 @@ class ThermalPrintService {
             child: pw.Text(item.returnPrice.toStringAsFixed(0),
                 style: const pw.TextStyle(fontSize: 7.5),
                 textAlign: pw.TextAlign.center)),
-        pw.SizedBox(
+        if (showDiscount) pw.SizedBox(
             width: 20,
             child: pw.Text(item.discountAmount.toStringAsFixed(0),
                 style: const pw.TextStyle(fontSize: 7.5),

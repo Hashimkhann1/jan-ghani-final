@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import '../../../../../core/widget/barcode_scan_screen.dart';
+import '../../../../../core/widget/responsive.dart';
 import '../../../../../core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,7 +10,9 @@ import '../../../../../core/color/app_color.dart';
 import '../../../../../core/widget/app_icon.dart';
 import '../../../branch_stock_inventory/data/model/branch_stock_model.dart';
 import '../../../branch_stock_inventory/presentation/provider/branch_stock_inventory_provider.dart';
+import '../../data/model/pack_barcode_model.dart';
 import '../../data/model/sale_invoice_model.dart';
+import '../provider/pack_barcode_provider.dart';
 import '../provider/sale_invoice_provider.dart';
 import '../provider/sale_return_provider.dart';
 import '../screen/sale_invoice_screen.dart';
@@ -150,6 +155,8 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
     if (looksLikeBarcode(query) &&
         findByExactCode(ref.read(branchStockProvider).allProducts, query)
             .isEmpty) {
+      // Naya pack ho sakta hai jo abhi sync nahi hua.
+      ref.read(packBarcodeProvider.notifier).refresh();
       _showToast('Barcode "$query" kisi product se match nahi hua',
           error: true);
       _refocusSearchSelectAll();
@@ -262,6 +269,10 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
     final isReturn    = ref.read(saleInvoiceProvider).saleType == SaleType.saleReturn;
     final allProducts = ref.read(branchStockProvider).allProducts;
 
+    // Pehle pack barcode, phir product ka apna barcode / SKU.
+    final pack = ref.read(packBarcodeProvider)[query.trim()];
+    if (pack != null) return _addPack(pack, allProducts, isReturn);
+
     // Sirf poora (exact) barcode / SKU match. Adha match kabhi auto-add
     // nahi hota. Ek se zyada product par wahi code ho to bhi nahi —
     // cashier list se dekh kar select kare.
@@ -282,6 +293,42 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
       _onProductAdded(match.name, qty);
     }
 
+    return true;
+  }
+
+  /// Pack scan: Qty box = kitne pack. `true` = scan handle ho gaya.
+  bool _addPack(PackBarcode pack, List<BranchStockModel> allProducts,
+      bool isReturn) {
+    final product = allProducts
+        .where((p) => p.productId == pack.productId)
+        .firstOrNull;
+    if (product == null) {
+      _showToast('Pack "${pack.label}" ka product is branch ke stock mein nahi',
+          error: true);
+      _refocusSearchSelectAll();
+      return true;
+    }
+
+    final typed = double.tryParse(_qtyCtrl.text.trim()) ?? 1;
+    final count = typed > 0 ? typed : 1.0;
+    final name  = '${product.name} (${pack.label})';
+
+    if (isReturn) {
+      ref.read(saleReturnProvider.notifier).addToCart(product,
+          qty: count, entryMethod: kEntryBarcode, pack: pack);
+    } else {
+      final added = ref.read(saleInvoiceProvider.notifier).addToCart(product,
+          quantity: count, entryMethod: kEntryBarcode, pack: pack);
+      if (!added) {
+        _showToast(
+            ref.read(saleInvoiceProvider).errorMessage ??
+                '$name add nahi hua',
+            error: true);
+        _refocusSearchSelectAll();
+        return true;
+      }
+    }
+    _onProductAdded(name, count, isReturn: isReturn);
     return true;
   }
 
@@ -312,32 +359,30 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
   bool _doAddToCart(
       BranchStockModel product, double qty, String entryMethod) {
     final notifier = ref.read(saleInvoiceProvider.notifier);
-    if (!product.isDigital && product.quantity <= 0) {
-      _showToast('${product.name} — stock khatam hai (0 ya negative)', error: true);
+    // Pack wali line mein khula maal nahi jurta.
+    final existing = ref.read(saleInvoiceProvider).cartItems
+        .where((i) =>
+            i.product.productId == product.productId && i.packId == null)
+        .firstOrNull;
+    final addQty = qty > 0 ? qty : 1.0;
+
+    if (!notifier.canSell(
+        product, notifier.qtyInCart(product.productId) + addQty)) {
+      _showToast(notifier.stockErrorFor(product), error: true);
+      if (isMobilePlatform) return false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _searchFocusFromProvider?.requestFocus();
       });
       return false;
     }
-    final state    = ref.read(saleInvoiceProvider);
-    final existing = state.cartItems
-        .where((i) => i.product.productId == product.productId)
-        .firstOrNull;
 
-    if (existing != null) {
-      notifier.updateQuantity(existing.cartId, existing.quantity + qty);
+    if (existing != null && !product.isDigital) {
+      notifier.updateQuantity(existing.cartId, existing.quantity + addQty);
       notifier.markEntry(existing.cartId, entryMethod);
-    } else {
-      notifier.addToCart(product, entryMethod: entryMethod);
-      if (qty != 1) {
-        final newState = ref.read(saleInvoiceProvider);
-        final newItem  = newState.cartItems
-            .where((i) => i.product.productId == product.productId)
-            .firstOrNull;
-        if (newItem != null) notifier.updateQuantity(newItem.cartId, qty);
-      }
+      return true;
     }
-    return true;
+    return notifier.addToCart(product,
+        quantity: addQty, entryMethod: entryMethod);
   }
 
   void _onProductAdded(String name, double qty, {bool isReturn = false}) {
@@ -345,9 +390,20 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
     // Selection wahin rehti hai: agla ↑↓ isi product se aage chale.
     // (Search text badalne par _onSearchChanged khud reset karta hai.)
     _showAddedFeedback(name, qty);
+    // Phone par search focus karne se har add ke baad keyboard khul jata hai.
+    if (isMobilePlatform) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _searchFocusFromProvider?.requestFocus();
     });
+  }
+
+  /// Phone: camera se barcode scan — hardware scanner jaisa hi chalta hai.
+  Future<void> _scanWithCamera() async {
+    final code = await Navigator.of(context, rootNavigator: true).push<String>(
+        MaterialPageRoute(builder: (_) => const BarcodeScanScreen()));
+    if (code == null || !mounted) return;
+    _searchCtrl.text = code;
+    _onSearchSubmitted(code);
   }
 
   void _addWithQty(BranchStockModel product) {
@@ -418,6 +474,8 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
       ref.read(productTabRequestProvider.notifier).state = null;
     });
     _searchFocusFromProvider ??= ref.read(posSearchFocusProvider);
+    // POS khulte hi pack barcodes load / sync ho jayen.
+    ref.watch(packBarcodeProvider);
 
     final invoiceState = ref.watch(saleInvoiceProvider);
     final isReturn     = invoiceState.saleType == SaleType.saleReturn;
@@ -573,6 +631,21 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
                   ),
                 ),
 
+                if (isMobilePlatform) ...[
+                  const SizedBox(width: 6),
+                  IconButton.filled(
+                    tooltip: 'Camera se barcode scan',
+                    onPressed: _scanWithCamera,
+                    style: IconButton.styleFrom(
+                      backgroundColor: accent,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                    icon: const Icon(Icons.qr_code_scanner_rounded,
+                        size: 20, color: Colors.white),
+                  ),
+                ],
+
                 const SizedBox(width: 8),
 
                 // ── Qty field ─────────────────────────────
@@ -633,9 +706,12 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
-                    'Barcode → auto add  |  ↑↓ select → Enter → Qty type → Enter add',
+                    context.isMobileWidth
+                        ? 'Product par tap karein — Qty ke hisaab se add hoga'
+                        : 'Barcode → auto add  |  ↑↓ select → Enter → Qty type → Enter add',
                     style: const TextStyle(
                         fontSize: 9, color: AppColor.textHint),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -644,6 +720,7 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
               const SizedBox(height: 6),
 
               // Table header
+              if (!context.isMobileWidth)
               Container(
                   color: BranchColor.header,
                 padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
@@ -704,12 +781,20 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
                 isHovered: isHovered,
                 onTap: () {
                   setState(() => _hoveredIndex = index);
-                  _focusQty();
+                  // Phone: ek tap = add.
+                  if (context.isMobileWidth) {
+                    _addWithQty(product);
+                  } else {
+                    _focusQty();
+                  }
                 },
-                onDoubleTap: () {
-                  setState(() => _hoveredIndex = index);
-                  _addWithQty(product);
-                },
+                // Phone par double tap band, warna single tap der se chalta hai.
+                onDoubleTap: context.isMobileWidth
+                    ? null
+                    : () {
+                        setState(() => _hoveredIndex = index);
+                        _addWithQty(product);
+                      },
               );
             },
           ),
@@ -760,7 +845,7 @@ class _TypeButton extends StatelessWidget {
                   fontSize:   12,
                   fontWeight: FontWeight.w700,
                   color:      selected ? Colors.white : AppColor.textPrimary)),
-          if (shortcut != null) ...[
+          if (shortcut != null && !context.isMobileWidth) ...[
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
@@ -785,7 +870,7 @@ class _TypeButton extends StatelessWidget {
 
 class _ProductCard extends StatefulWidget {
   final BranchStockModel product;
-  final VoidCallback     onDoubleTap;
+  final VoidCallback?    onDoubleTap;
   final VoidCallback     onTap;
   final bool             isReturn;
   final bool             isHovered;
@@ -842,12 +927,33 @@ class _ProductCardState extends State<_ProductCard>
         : BranchColor.navy.withOpacity(0.08);
     final shelfText = widget.isHovered ? Colors.white : BranchColor.navy;
 
+    if (context.isMobileWidth) {
+      final shelf = (p.shelfName ?? '').isEmpty ? '—' : p.shelfName!;
+      return MobileRecordCard(
+        title: Text(p.name),
+        selected: widget.isHovered,
+        onTap: widget.onTap,
+        trailing: Icon(Icons.add_circle_outline_rounded, color: accent),
+        fields: [
+          RecordField('Shelf', Text(shelf)),
+          RecordField(
+              'Stock',
+              Text(stockStr,
+                  style: TextStyle(
+                      color: inStock ? AppColor.success : AppColor.error))),
+          RecordField('Price', Text('Rs $priceStr')),
+        ],
+      );
+    }
+
     return GestureDetector(
       onTap:       widget.onTap,
-      onDoubleTap: () {
-        _ctrl.forward().then((_) => _ctrl.reverse());
-        widget.onDoubleTap();
-      },
+      onDoubleTap: widget.onDoubleTap == null
+          ? null
+          : () {
+              _ctrl.forward().then((_) => _ctrl.reverse());
+              widget.onDoubleTap!();
+            },
       child: ScaleTransition(
         scale: _scale,
         child: AnimatedContainer(

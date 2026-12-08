@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 /// Ek single action jo kisi module par ho sakta hai.
-enum PermAction { view, create, edit, delete, export, discount, exchange }
+enum PermAction {
+  view, create, edit, delete, export, discount, exchange, minusSale,
+}
 
 extension PermActionX on PermAction {
   String get label {
@@ -13,6 +15,7 @@ extension PermActionX on PermAction {
       case PermAction.export: return 'Export';
       case PermAction.discount: return 'Discount';
       case PermAction.exchange: return 'Exchange';
+      case PermAction.minusSale: return 'Minus sale';
     }
   }
 
@@ -25,6 +28,7 @@ extension PermActionX on PermAction {
       case PermAction.export: return Icons.download_outlined;
       case PermAction.discount: return Icons.percent_rounded;
       case PermAction.exchange: return Icons.swap_horiz_rounded;
+      case PermAction.minusSale: return Icons.exposure_minus_1_rounded;
     }
   }
 }
@@ -94,7 +98,10 @@ class PermissionCatalog {
       modules: [
         PermModule(
           key: 'sale_invoice', label: 'Sale Invoice',
-          icon: Icons.point_of_sale_rounded, actions: _invoice,
+          icon: Icons.point_of_sale_rounded,
+          // minusSale: stock se zyada bechne ki ijazat. UI mein ulta switch
+          // ("Block minus stock sale") — grant na ho to block.
+          actions: [..._invoice, PermAction.minusSale],
         ),
         PermModule(
           key: 'sale_return', label: 'Sale Return',
@@ -105,10 +112,6 @@ class PermissionCatalog {
           icon: Icons.pause_circle_outline, actions: [
             PermAction.view, PermAction.edit, PermAction.delete,
           ],
-        ),
-        PermModule(
-          key: 'service', label: 'Service',
-          icon: Icons.build_outlined, actions: _full,
         ),
       ],
     ),
@@ -234,6 +237,11 @@ class PermissionCatalog {
           actions: [PermAction.view, PermAction.edit],
         ),
         PermModule(
+          key: 'printer_settings', label: 'Printer Settings',
+          icon: Icons.print_outlined,
+          actions: [PermAction.view, PermAction.edit],
+        ),
+        PermModule(
           key: 'backup', label: 'Backup',
           icon: Icons.backup_outlined,
           actions: [PermAction.view, PermAction.create],
@@ -260,15 +268,17 @@ class PermissionCatalog {
         return allKeys.toSet(); // owner ke paas sab kuch
 
       case 'store_manager':
-        // Discount by default kisi ko nahi — owner khud de.
+        // Discount / minus sale by default kisi ko nahi — owner khud de.
         return allKeys
             .where((k) =>
-                !k.startsWith('permissions.') && !k.endsWith('.discount'))
+                !k.startsWith('permissions.') &&
+                !k.endsWith('.discount') &&
+                !k.endsWith('.minusSale'))
             .toSet();
 
       case 'stock_officer':
         return _keysFor([
-          'dashboard', 'sale_invoice', 'sale_return', 'customer',
+          'dashboard', 'sale_invoice', 'sale_return', 'held_invoice', 'customer',
           'customer_account', 'customer_ledger', 'cash_counter',
           'cash_difference', 'branch_transaction', 'branch_stock',
           'stock_transfer', 'stock_return', 'stock_damage', 'inventory_balance',
@@ -278,7 +288,7 @@ class PermissionCatalog {
       case 'cashier':
       default:
         return _keysFor([
-          'sale_invoice', 'customer', 'customer_account',
+          'sale_invoice', 'held_invoice', 'customer', 'customer_account',
           'customer_ledger', 'cash_counter', 'branch_stock',
           'stock_transfer', 'report_csr',
         ], readOnlyStock: true, readOnlyLedger: true);
@@ -292,7 +302,8 @@ class PermissionCatalog {
     for (final m in allModules) {
       if (!wanted.contains(m.key)) continue;
       for (final a in m.actions) {
-        if (a == PermAction.discount) continue; // sirf owner grant kare
+        // Yeh dono sirf owner grant kare.
+        if (a == PermAction.discount || a == PermAction.minusSale) continue;
         if (readOnlyStock &&
             m.key == 'branch_stock' &&
             a != PermAction.view) {

@@ -3,7 +3,6 @@ import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_da
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../../../../../core/color/app_color.dart';
 import '../../../../../../core/widget/app_icon.dart';
 import '../../../common/filter/report_filter_dialog.dart';
 import '../../data/model/inventory_counting_report_model.dart';
@@ -13,6 +12,7 @@ import '../../../common/export/report_export_button.dart';
 import '../../data/service/inventory_counting_excel_service.dart';
 import '../../data/service/inventory_counting_pdf_service.dart';
 import '../provider/inventory_counting_provider.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 const double _kWideBreakpoint = 900;
 String _barcodeText(List<String> barcodes) =>
@@ -439,7 +439,7 @@ class _InventoryCountingReportScreenState
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: () => notifier.loadReport(),
-              icon: const AppIcon('ic_refresh', size: 18, color: AppColor.primary),
+              icon: const AppIcon('ic_refresh', size: 18, color: BranchColor.navy),
               label: const Text('Retry'),
             ),
           ],
@@ -565,17 +565,8 @@ class _StatCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 190,
-    child: DashboardStatCard(
-      title:      label,
-      value:      value,
-      iconAsset:  icon,
-      color:      iconColor,
-      valueColor: valueColor,
-      compact:    true,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      DashboardStatCard(title: label, value: value, color: iconColor, valueColor: valueColor, iconAsset: icon);
 }
 
 // ─── Web Table View ───────────────────────────────────────────────────────────
@@ -773,7 +764,7 @@ class _ColHeader extends StatelessWidget {
       style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: Colors.grey.shade500,
+        color: const Color(0xFF4B5160),
         letterSpacing: 0.3,
       ),
     );

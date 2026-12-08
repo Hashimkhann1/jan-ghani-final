@@ -998,6 +998,9 @@
 // }
 
 
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'mobile_cart_card.dart';
+import '../../../../../core/widget/responsive.dart';
 import '../../../../../core/color/branch_color.dart';
 import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
@@ -1076,35 +1079,46 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     // ── Error listener ────────────────────────────────────────
     ref.listen<SaleInvoiceState>(saleInvoiceProvider, (prev, next) {
       if (next.errorMessage != null && next.errorMessage != prev?.errorMessage) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(next.errorMessage!, style: const TextStyle(fontSize: 14)),
-          backgroundColor: AppColor.error,
-          behavior:        SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          action: SnackBarAction(
-            label:     'OK',
-            textColor: Colors.white,
-            onPressed: () => ref.read(saleInvoiceProvider.notifier).clearError(),
-          ),
-        ));
+        AppToast.error(next.errorMessage!, onClose: () => ref.read(saleInvoiceProvider.notifier).clearError());
       }
     });
 
     ref.listen<SaleReturnState>(saleReturnProvider, (prev, next) {
       if (next.errorMessage != null && next.errorMessage != prev?.errorMessage) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(next.errorMessage!, style: const TextStyle(fontSize: 14)),
-          backgroundColor: AppColor.error,
-          behavior:        SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          action: SnackBarAction(
-            label: 'OK',
-            textColor: Colors.white,
-            onPressed: () => ref.read(saleReturnProvider.notifier).clearError(),
-          ),
-        ));
+        AppToast.error(next.errorMessage!, onClose: () => ref.read(saleReturnProvider.notifier).clearError());
       }
     });
+
+    if (context.isMobileWidth) {
+      return Container(
+        color: AppColor.background,
+        child: SingleChildScrollView(
+          controller: _cartScrollCtrl,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Column(children: [
+            const InvoiceHeaderWidget(),
+            if (isReturn)
+              state.cartItems.isEmpty &&
+                      ref.watch(saleReturnProvider).cartItems.isEmpty
+                  ? const SizedBox(height: 300, child: _EmptyReturn())
+                  : const _ReturnBody()
+            else if (state.cartItems.isEmpty)
+              const SizedBox(height: 300, child: _EmptyCart())
+            else
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(10),
+                itemCount: state.cartItems.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 6),
+                itemBuilder: (context, index) => CartItemRow(
+                    cartItem: state.cartItems[index], rowIndex: index),
+              ),
+            isReturn ? const _ReturnSummary() : const CartSummaryWidget(),
+          ]),
+        ),
+      );
+    }
 
     return Container(
       color: AppColor.background,
@@ -1136,6 +1150,10 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     );
   }
 }
+
+/// Phone par cart ek hi scroll mein hai, wahan `Expanded` nahi chal sakta.
+Widget _expandUnless(bool mobile, Widget child) =>
+    mobile ? child : Expanded(child: child);
 
 // ── Invoice Header ────────────────────────────────────────────────
 class InvoiceHeaderWidget extends ConsumerWidget {
@@ -1184,15 +1202,18 @@ class InvoiceHeaderWidget extends ConsumerWidget {
 
         // ── Row 2: Type + Customer ─────────────────────────────
         Row(children: [
-          Expanded(
-            flex: 2,
-            child: SaleTypeDropdown(
-              focusNode: ref.read(saleTypeFocusProvider),
-              value: state.saleType,
-              onChanged: (v) { if (v != null) notifier.setSaleType(v); },
+          // Permission na ho to Sale Return ka option hi nahi.
+          if (isReturn || ref.watch(canProvider('sale_return.view'))) ...[
+            Expanded(
+              flex: 2,
+              child: SaleTypeDropdown(
+                focusNode: ref.read(saleTypeFocusProvider),
+                value: state.saleType,
+                onChanged: (v) { if (v != null) notifier.setSaleType(v); },
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             flex: 4,
             child: _CustomerDropdown(
@@ -1205,8 +1226,8 @@ class InvoiceHeaderWidget extends ConsumerWidget {
                   : (c) => notifier.selectCustomer(c),
             ),
           ),
-          const SizedBox(width: 10),
-          if (!isReturn) ...[
+          if (!isReturn && !context.isMobileWidth) ...[
+            const SizedBox(width: 10),
             Expanded(
               flex: 3,
               child: _NoteTextField(
@@ -1216,6 +1237,13 @@ class InvoiceHeaderWidget extends ConsumerWidget {
             ),
           ],
         ]),
+        if (!isReturn && context.isMobileWidth) ...[
+          const SizedBox(height: 10),
+          _NoteTextField(
+            value:     state.notes ?? '',
+            onChanged: (v) => notifier.setNotes(v),
+          ),
+        ],
       ]),
     );
   }
@@ -1630,7 +1658,9 @@ class _ReturnBody extends ConsumerWidget {
     final returnState = ref.watch(saleReturnProvider);
     if (returnState.cartItems.isEmpty) return const _EmptyReturn();
 
+    final mobile = context.isMobileWidth;
     return Column(children: [
+      if (!mobile)
       Container(
         margin:  const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1647,8 +1677,12 @@ class _ReturnBody extends ConsumerWidget {
           SizedBox(width: 32),
         ]),
       ),
-      Expanded(
-        child: ListView.separated(
+      _expandUnless(
+        mobile,
+        ListView.separated(
+          // Phone par poora cart panel scroll hota hai.
+          shrinkWrap: mobile,
+          physics: mobile ? const NeverScrollableScrollPhysics() : null,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           itemCount: returnState.cartItems.length,
           separatorBuilder: (_, __) => const SizedBox(height: 5),
@@ -1817,6 +1851,88 @@ class _ReturnItemRowState extends ConsumerState<_ReturnItemRow> {
     final item     = widget.item;
     final notifier = ref.read(saleReturnProvider.notifier);
 
+    final Widget field0 = _RTF(
+          controller:    _qtyCtrl,
+          color:         AppColor.error,
+          onFocusChange: (f) => _qtyFocused = f,
+          onChanged: (v) {
+            final val = double.tryParse(v);
+            if (val != null && val > 0)
+              notifier.updateQuantity(item.cartId, val);
+          },
+          onSubmitted: (_) {
+            final val = double.tryParse(_qtyCtrl.text.trim());
+            if (val != null && val > 0)
+              notifier.updateQuantity(item.cartId, val);
+            else
+              _qtyCtrl.text = _fmt(item.quantity);
+          },
+        );
+
+    final Widget field1 = _RTF(
+          controller:    _priceCtrl,
+          readOnly:      true,        // ← disabled
+          onFocusChange: (_) {},      // kuch nahi
+          onChanged:     (_) {},      // kuch nahi
+          onSubmitted:   (_) {},      // kuch nahi
+        );
+
+    final Widget field2 = _RTF(
+          controller:    _disCtrl,
+          prefix:        'Rs',
+          // Discount ki permission na ho to field band
+          readOnly:      !ref.watch(canDiscountProvider('sale_return')),
+          onFocusChange: (f) => _disFocused = f,
+          onChanged: (v) {
+            final val = double.tryParse(v);
+            if (val != null && val >= 0)
+              notifier.updateDiscount(item.cartId, val);
+          },
+          onSubmitted: (_) {
+            final val = double.tryParse(_disCtrl.text.trim());
+            if (val == null || val < 0) {
+              _disCtrl.text = item.discountAmount.toStringAsFixed(0);
+            } else {
+              notifier.updateDiscount(item.cartId, val);
+            }
+          },
+        );
+
+    final Widget field3 = _RTF(
+          controller:    _subCtrl,
+          prefix:        'Rs',
+          color:         AppColor.error,
+          onFocusChange: (f) => _subFocused = f,
+          onChanged: (v) {
+            final val = double.tryParse(v);
+            if (val != null && val >= 0)
+              notifier.updateSubTotal(item.cartId, val);
+          },
+          onSubmitted: (_) {
+            final val = double.tryParse(_subCtrl.text.trim());
+            if (val == null || val < 0) {
+              _subCtrl.text = _fmtD(item.subTotal);
+            } else {
+              notifier.updateSubTotal(item.cartId, val);
+            }
+          },
+        );
+
+    if (context.isMobileWidth) {
+      return MobileCartCard(
+        name: item.product.name,
+        sku: item.product.sku,
+        borderColor: AppColor.grey200,
+        onDelete: () => notifier.removeFromCart(item.cartId),
+        fields: [
+          ('Qty', field0),
+          ('Price', field1),
+          ('Dis (Rs)', field2),
+          ('Subtotal', field3),
+        ],
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
@@ -1846,75 +1962,16 @@ class _ReturnItemRowState extends ConsumerState<_ReturnItemRow> {
         ),
 
         // Qty — editable
-        Expanded(flex: 2, child: _RTF(
-          controller:    _qtyCtrl,
-          color:         AppColor.error,
-          onFocusChange: (f) => _qtyFocused = f,
-          onChanged: (v) {
-            final val = double.tryParse(v);
-            if (val != null && val > 0)
-              notifier.updateQuantity(item.cartId, val);
-          },
-          onSubmitted: (_) {
-            final val = double.tryParse(_qtyCtrl.text.trim());
-            if (val != null && val > 0)
-              notifier.updateQuantity(item.cartId, val);
-            else
-              _qtyCtrl.text = _fmt(item.quantity);
-          },
-        )),
+        Expanded(flex: 2, child: field0),
 
         // ✅ Price — readOnly: true, change nahi hoga
-        Expanded(flex: 2, child: _RTF(
-          controller:    _priceCtrl,
-          readOnly:      true,        // ← disabled
-          onFocusChange: (_) {},      // kuch nahi
-          onChanged:     (_) {},      // kuch nahi
-          onSubmitted:   (_) {},      // kuch nahi
-        )),
+        Expanded(flex: 2, child: field1),
 
         // Discount — editable
-        Expanded(flex: 2, child: _RTF(
-          controller:    _disCtrl,
-          prefix:        'Rs',
-          // Discount ki permission na ho to field band
-          readOnly:      !ref.watch(canDiscountProvider('sale_return')),
-          onFocusChange: (f) => _disFocused = f,
-          onChanged: (v) {
-            final val = double.tryParse(v);
-            if (val != null && val >= 0)
-              notifier.updateDiscount(item.cartId, val);
-          },
-          onSubmitted: (_) {
-            final val = double.tryParse(_disCtrl.text.trim());
-            if (val == null || val < 0) {
-              _disCtrl.text = item.discountAmount.toStringAsFixed(0);
-            } else {
-              notifier.updateDiscount(item.cartId, val);
-            }
-          },
-        )),
+        Expanded(flex: 2, child: field2),
 
         // Subtotal — editable
-        Expanded(flex: 2, child: _RTF(
-          controller:    _subCtrl,
-          prefix:        'Rs',
-          color:         AppColor.error,
-          onFocusChange: (f) => _subFocused = f,
-          onChanged: (v) {
-            final val = double.tryParse(v);
-            if (val != null && val >= 0)
-              notifier.updateSubTotal(item.cartId, val);
-          },
-          onSubmitted: (_) {
-            final val = double.tryParse(_subCtrl.text.trim());
-            if (val == null || val < 0) {
-              _subCtrl.text = _fmtD(item.subTotal);
-            } else {
-              notifier.updateSubTotal(item.cartId, val);
-            }
-          },
-        )),
+        Expanded(flex: 2, child: field3),
 
         // Delete
         GestureDetector(

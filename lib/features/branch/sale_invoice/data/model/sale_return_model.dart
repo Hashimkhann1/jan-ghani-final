@@ -26,6 +26,7 @@ class ReturnCartItem {
   final double           quantity;
   final double           returnPrice;
   final double           discountAmount;
+  final String?          packId; // pack barcode wali line
 
   const ReturnCartItem({
     required this.cartId,
@@ -34,6 +35,7 @@ class ReturnCartItem {
     required this.returnPrice,
     this.discountAmount = 0,
     this.entryMethod,
+    this.packId,
   });
 
   double get subTotal => returnPrice * quantity - discountAmount;
@@ -45,6 +47,7 @@ class ReturnCartItem {
     String? entryMethod,
   }) =>
       ReturnCartItem(
+        packId:         packId,
         entryMethod:    entryMethod    ?? this.entryMethod,
         cartId:         cartId,
         product:        product,

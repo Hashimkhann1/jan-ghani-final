@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,13 +18,7 @@ class BackupScreen extends ConsumerWidget {
     ref.listen<BackupState>(backupProvider, (prev, next) {
       if (next.errorMessage != null &&
           prev?.errorMessage != next.errorMessage) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.errorMessage!),
-            backgroundColor: Colors.red.shade700,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.error(next.errorMessage!);
       }
     });
 

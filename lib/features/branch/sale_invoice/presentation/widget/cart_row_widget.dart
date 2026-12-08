@@ -428,6 +428,9 @@
 // }
 
 
+import 'package:collection/collection.dart';
+import 'mobile_cart_card.dart';
+import '../../../../../core/widget/responsive.dart';
 import '../../../../../core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -575,6 +578,22 @@ class _CartItemRowState extends ConsumerState<CartItemRow> {
 
   // ── Commit handlers ───────────────────────────────────────────
 
+  /// Stock se zyada likha: field mein wapas cart wali value.
+  void _showCurrent(
+      TextEditingController ctrl, double Function(CartItem) value) {
+    final item = ref
+        .read(saleInvoiceProvider)
+        .cartItems
+        .where((i) => i.cartId == widget.cartItem.cartId)
+        .firstOrNull;
+    if (item == null) return;
+    final text = _fmtNum(value(item));
+    ctrl.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
   void _commitQty() {
     final v = double.tryParse(_qtyCtrl.text.trim());
     if (widget.cartItem.product.isDigital) {
@@ -667,6 +686,114 @@ class _CartItemRowState extends ConsumerState<CartItemRow> {
       _focusCol(nav.col);
     }
 
+    final Widget field0 = _CellTF(
+              controller:  _qtyCtrl,
+              focusNode:   _fn[0],
+              isNavActive: isNavRow && nav.col == 0,
+              prefix: item.product.isDigital ? 'Rs' : null,
+              onChanged: (v) {
+                final val = double.tryParse(v);
+                if (item.product.isDigital) {
+                  if (val != null && val >= 0) {
+                    notifier.updatePurchasePrice(item.cartId, val);
+                  }
+                  return;
+                }
+                // ✅ Live update — onChanged mein hi update karo
+                if (val != null && val > 0 &&
+                    !notifier.updateQuantity(item.cartId, val)) {
+                  _showCurrent(_qtyCtrl, (i) => i.quantity);
+                }
+              },
+              onSubmitted: (_) => _commitQty(),
+            );
+
+    final Widget field1 = _CellTF(
+              controller:   _priceCtrl,
+              focusNode:    _fn[1],
+              isNavActive:  isNavRow && nav.col == 1,
+              readOnly:     feeLine,
+              prefix:       feeLine ? 'Rs' : null,
+              hasError:     _priceError,
+              errorMessage: _priceErrorMsg,
+              onChanged: (v) {
+                final val = double.tryParse(v);
+                if (val == null) return;
+                if (val < costPrice) {
+                  // ── Below cost: error dikhao, provider update mat karo
+                  setState(() {
+                    _priceError    = true;
+                    _priceErrorMsg = 'Purchase price se kam nahi ho sakta';
+                  });
+                } else {
+                  // ── Valid: live total update + error clear
+                  setState(() { _priceError = false; _priceErrorMsg = ''; });
+                  notifier.updateSalePrice(item.cartId, val);
+                }
+              },
+              onSubmitted: (_) => _commitPrice(),
+            );
+
+    final Widget field2 = _CellTF(
+              controller:  _taxCtrl,
+              focusNode:   _fn[2],
+              isNavActive: isNavRow && nav.col == 2,
+              prefix:      'Rs',
+              onChanged:   (v) {
+                final val = double.tryParse(v);
+                if (val != null && val >= 0)
+                  notifier.updateTax(item.cartId, val);
+              },
+              onSubmitted: (_) => _commitTax(),
+            );
+
+    final Widget field3 = _CellTF(
+              controller:  _disCtrl,
+              focusNode:   _fn[3],
+              isNavActive: isNavRow && nav.col == 3,
+              prefix:      'Rs',
+              // Discount ki permission na ho to field band
+              readOnly:    !ref.watch(canDiscountProvider('sale_invoice')),
+              onChanged:   (v) {
+                final val = double.tryParse(v);
+                if (val != null && val >= 0)
+                  notifier.updateDiscount(item.cartId, val);
+              },
+              onSubmitted: (_) => _commitDis(),
+            );
+
+    final Widget field4 = _CellTF(
+              controller:  _subCtrl,
+              focusNode:   _fn[4],
+              isNavActive: isNavRow && nav.col == 4,
+              highlighted: true,
+              readOnly:    feeLine,
+              onChanged:   (v) {
+                final val = double.tryParse(v);
+                if (val != null && val >= 0 &&
+                    !notifier.updateSubTotal(item.cartId, val)) {
+                  _showCurrent(_subCtrl, (i) => i.subTotal);
+                }
+              },
+              onSubmitted: (_) => _commitSub(),
+            );
+
+    if (context.isMobileWidth) {
+      return MobileCartCard(
+        name: item.product.name,
+        sku: item.product.sku,
+        borderColor: isNavRow ? BranchColor.navy : AppColor.grey200,
+        onDelete: () => notifier.removeFromCart(item.cartId),
+        fields: [
+          (item.product.usesFeeRule ? 'Amount' : item.product.isDigital ? 'Purchase' : 'Qty', field0),
+          (feeLine ? 'Fee (Profit)' : 'Price', field1),
+          if (!feeLine) ('Tax (Rs)', field2),
+          ('Dis (Rs)', field3),
+          ('Sub Total', field4),
+        ],
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -720,109 +847,31 @@ class _CartItemRowState extends ConsumerState<CartItemRow> {
           // Qty
           Expanded(
             flex: 2,
-            child: _CellTF(
-              controller:  _qtyCtrl,
-              focusNode:   _fn[0],
-              isNavActive: isNavRow && nav.col == 0,
-              prefix: item.product.isDigital ? 'Rs' : null,
-              onChanged: (v) {
-                final val = double.tryParse(v);
-                if (item.product.isDigital) {
-                  if (val != null && val >= 0) {
-                    notifier.updatePurchasePrice(item.cartId, val);
-                  }
-                  return;
-                }
-                // ✅ Live update — onChanged mein hi update karo
-                if (val != null && val > 0)
-                  notifier.updateQuantity(item.cartId, val);
-              },
-              onSubmitted: (_) => _commitQty(),
-            ),
+            child: field0,
           ),
 
           // ── Price — editable, inline validation ───────────────
           Expanded(
             flex: 2,
-            child: _CellTF(
-              controller:   _priceCtrl,
-              focusNode:    _fn[1],
-              isNavActive:  isNavRow && nav.col == 1,
-              readOnly:     feeLine,
-              prefix:       feeLine ? 'Rs' : null,
-              hasError:     _priceError,
-              errorMessage: _priceErrorMsg,
-              onChanged: (v) {
-                final val = double.tryParse(v);
-                if (val == null) return;
-                if (val < costPrice) {
-                  // ── Below cost: error dikhao, provider update mat karo
-                  setState(() {
-                    _priceError    = true;
-                    _priceErrorMsg = 'Purchase price se kam nahi ho sakta';
-                  });
-                } else {
-                  // ── Valid: live total update + error clear
-                  setState(() { _priceError = false; _priceErrorMsg = ''; });
-                  notifier.updateSalePrice(item.cartId, val);
-                }
-              },
-              onSubmitted: (_) => _commitPrice(),
-            ),
+            child: field1,
           ),
 
           // Tax (hidden for fee-rule digital lines)
           if (!feeLine) Expanded(
             flex: 2,
-            child: _CellTF(
-              controller:  _taxCtrl,
-              focusNode:   _fn[2],
-              isNavActive: isNavRow && nav.col == 2,
-              prefix:      'Rs',
-              onChanged:   (v) {
-                final val = double.tryParse(v);
-                if (val != null && val >= 0)
-                  notifier.updateTax(item.cartId, val);
-              },
-              onSubmitted: (_) => _commitTax(),
-            ),
+            child: field2,
           ),
 
           // Discount
           Expanded(
             flex: 2,
-            child: _CellTF(
-              controller:  _disCtrl,
-              focusNode:   _fn[3],
-              isNavActive: isNavRow && nav.col == 3,
-              prefix:      'Rs',
-              // Discount ki permission na ho to field band
-              readOnly:    !ref.watch(canDiscountProvider('sale_invoice')),
-              onChanged:   (v) {
-                final val = double.tryParse(v);
-                if (val != null && val >= 0)
-                  notifier.updateDiscount(item.cartId, val);
-              },
-              onSubmitted: (_) => _commitDis(),
-            ),
+            child: field3,
           ),
 
           // SubTotal (highlighted)
           Expanded(
             flex: 2,
-            child: _CellTF(
-              controller:  _subCtrl,
-              focusNode:   _fn[4],
-              isNavActive: isNavRow && nav.col == 4,
-              highlighted: true,
-              readOnly:    feeLine,
-              onChanged:   (v) {
-                final val = double.tryParse(v);
-                if (val != null && val >= 0)
-                  notifier.updateSubTotal(item.cartId, val);
-              },
-              onSubmitted: (_) => _commitSub(),
-            ),
+            child: field4,
           ),
 
           // Delete

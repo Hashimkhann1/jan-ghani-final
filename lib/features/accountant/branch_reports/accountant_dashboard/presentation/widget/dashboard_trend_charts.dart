@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../../../core/color/app_color.dart';
 import '../../data/model/accountant_dashboard_model.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 // ─── Shared chart panel (branch dashboard chart card style) ───────────────
 class _ChartPanel extends StatelessWidget {
@@ -93,7 +93,7 @@ class TrendPeriodToggle extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(
-            color: selected ? AppColor.primary : Colors.transparent,
+            color: selected ? BranchColor.navy : Colors.transparent,
             borderRadius: BorderRadius.circular(7),
           ),
           child: Text(label,

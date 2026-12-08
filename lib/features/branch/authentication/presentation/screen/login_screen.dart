@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,21 +42,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // Error snackbar
     ref.listen<AuthState>(authProvider, (_, next) {
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content:         Text(next.errorMessage!),
-            backgroundColor: AppColor.error,
-            behavior:        SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10)),
-            action: SnackBarAction(
-              label:     'OK',
-              textColor: Colors.white,
-              onPressed: () =>
-                  ref.read(authProvider.notifier).clearError(),
-            ),
-          ),
-        );
+        AppToast.error(next.errorMessage!, onClose: () =>
+                  ref.read(authProvider.notifier).clearError());
       }
     });
 

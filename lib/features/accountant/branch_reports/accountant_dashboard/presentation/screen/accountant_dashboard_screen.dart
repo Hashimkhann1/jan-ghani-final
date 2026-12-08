@@ -13,6 +13,8 @@ import '../widget/dashboard_stat_card.dart';
 import '../widget/dashboard_trend_charts.dart';
 import '../widget/insights_section.dart';
 import '../widget/top_products_section.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class AccountantBranchDashboardScreen extends ConsumerStatefulWidget {
   const AccountantBranchDashboardScreen(
@@ -70,7 +72,7 @@ class _AccountantBranchDashboardScreenState
       lastDate:    DateTime.now(),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(primary: AppColor.primary),
+          colorScheme: const ColorScheme.light(primary: BranchColor.navy),
         ),
         child: child!,
       ),
@@ -96,7 +98,7 @@ class _AccountantBranchDashboardScreenState
       initialTime: TimeOfDay.fromDateTime(init),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(primary: AppColor.primary),
+          colorScheme: const ColorScheme.light(primary: BranchColor.navy),
         ),
         child: child!,
       ),
@@ -219,7 +221,7 @@ class _AccountantBranchDashboardScreenState
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
       appBar: AppBar(
-        backgroundColor:  Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation:        0,
         surfaceTintColor: Colors.transparent,
         iconTheme: const IconThemeData(color: Color(0xFF1A1D23)),
@@ -231,7 +233,7 @@ class _AccountantBranchDashboardScreenState
             const Text('Branch Dashboard',
               style: TextStyle(
                 color:      Color(0xFF1A1D23),
-                fontSize:   17,
+                fontSize:   22,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -250,7 +252,7 @@ class _AccountantBranchDashboardScreenState
           ],
         ),
         actions: [
-          ReportFilterButton(onPressed: _openFilters),
+          ReportFilterButton(range: (state.fromDate, state.toDate), onPressed: _openFilters),
           IconButton(
             icon: const AppIcon('ic_calendar',
                 color: Color(0xFF6B7280), size: 20),
@@ -538,49 +540,8 @@ class _DateField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(
-          fontSize:   11,
-          fontWeight: FontWeight.w600,
-          color:      AppColor.textSecondary,
-        ),
-      ),
-      const SizedBox(height: 4),
-      TextField(
-        controller:   controller,
-        readOnly:     true,
-        onTap:        onTap,
-        cursorHeight: 14,
-        style: const TextStyle(
-            fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1A1D23)),
-        decoration: InputDecoration(
-          prefixIcon: const AppIcon('ic_calendar',
-              size: 16, color: AppColor.primary),
-          filled:     true,
-          fillColor:  AppColor.grey100,
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10, vertical: 12),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide:   BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: AppColor.grey200),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(
-                color: AppColor.primary, width: 1.5),
-          ),
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      ReportDateField(label: label, value: controller.text, onTap: onTap);
 }
 
 class _TimeField extends StatelessWidget {
@@ -616,7 +577,7 @@ class _TimeField extends StatelessWidget {
             fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1A1D23)),
         decoration: InputDecoration(
           prefixIcon: const AppIcon('ic_calendar',
-              size: 16, color: AppColor.primary),
+              size: 16, color: BranchColor.navy),
           filled:     true,
           fillColor:  AppColor.grey100,
           contentPadding: const EdgeInsets.symmetric(
@@ -632,7 +593,7 @@ class _TimeField extends StatelessWidget {
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
             borderSide: const BorderSide(
-                color: AppColor.primary, width: 1.5),
+                color: BranchColor.navy, width: 1.5),
           ),
         ),
       ),

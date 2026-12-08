@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../../../core/color/app_color.dart';
 import '../../data/model/sale_summary_model.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 /// Wide screen par invoices ka table — har row par "View" button.
 class SaleInvoiceTable extends StatelessWidget {
@@ -143,7 +144,7 @@ class _Row extends StatelessWidget {
                 style: const TextStyle(
                     fontSize:   13,
                     fontWeight: FontWeight.w700,
-                    color:      AppColor.primary)),
+                    color:      BranchColor.navy)),
           ),
           SaleInvoiceTable._gap,
           Expanded(
@@ -203,8 +204,8 @@ class _Row extends StatelessWidget {
                 tooltip:   'View',
                 icon: const Icon(Icons.visibility_outlined, size: 20),
                 style: IconButton.styleFrom(
-                  foregroundColor: AppColor.primary,
-                  backgroundColor: AppColor.primary.withOpacity(0.08),
+                  foregroundColor: BranchColor.navy,
+                  backgroundColor: BranchColor.navy.withOpacity(0.08),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8)),
                 ),

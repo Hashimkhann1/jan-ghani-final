@@ -131,7 +131,8 @@ class _AddCustomerDialogState extends ConsumerState<AddCustomerDialog> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Column(
+                    Expanded(
+                      child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -147,8 +148,7 @@ class _AddCustomerDialogState extends ConsumerState<AddCustomerDialog> {
                               color:    AppColor.textSecondary),
                         ),
                       ],
-                    ),
-                    const Spacer(),
+                    )),
                     IconButton(
                       onPressed: _isSaving
                           ? null

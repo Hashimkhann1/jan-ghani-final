@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/widget/branch_ui.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
@@ -294,13 +297,7 @@ class _AllCustomerScreenState extends ConsumerState<AllCustomerScreen> {
       );
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Print failed: $e'),
-            backgroundColor: AppColor.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.error('Print failed: $e');
       }
     }
   }
@@ -331,13 +328,7 @@ class _AllCustomerScreenState extends ConsumerState<AllCustomerScreen> {
       await launchUrl(url, mode: LaunchMode.externalApplication);
     } else {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('WhatsApp Web nahi khul raha'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.error('WhatsApp Web nahi khul raha');
       }
     }
   }
@@ -430,18 +421,7 @@ class _AllCustomerScreenState extends ConsumerState<AllCustomerScreen> {
       }
 
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.errorMessage!),
-            backgroundColor: AppColor.error,
-            behavior: SnackBarBehavior.floating,
-            action: SnackBarAction(
-              label: 'OK',
-              textColor: Colors.white,
-              onPressed: () => ref.read(customerProvider.notifier).clearError(),
-            ),
-          ),
-        );
+        AppToast.error(next.errorMessage!, onClose: () => ref.read(customerProvider.notifier).clearError());
       }
     });
 
@@ -466,12 +446,12 @@ class _AllCustomerScreenState extends ConsumerState<AllCustomerScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
             // ── Stat Cards ───────────────────────────
-            Row(
+            ResponsiveRow(childrenAreExpanded: true, 
               children: [
                 BranchStatCard(
                   title: 'Total Customers',
@@ -479,14 +459,12 @@ class _AllCustomerScreenState extends ConsumerState<AllCustomerScreen> {
                   iconAsset: 'ic_top_customers',
                   color: BranchColor.navy,
                 ),
-                const SizedBox(width: 12),
                 BranchStatCard(
                   title: 'Active',
                   value: '${state.activeCount}',
                   iconAsset: 'ic_active_check',
                   color: AppColor.success,
                 ),
-                const SizedBox(width: 12),
                 BranchStatCard(
                   title: state.outstandingLabel,
                   value: branchMoney(state.selectedOutstanding),
@@ -588,7 +566,8 @@ class _AllCustomerScreenState extends ConsumerState<AllCustomerScreen> {
             ),
 
             const SizedBox(height: 6),
-            const Text(
+            if (!context.isMobileWidth)
+              const Text(
               'F1 search  •  Ctrl+1–3 status  •  Ctrl+4–8 type  •  '
               'PgUp/PgDn page  •  ↑↓ select → Enter view, Ctrl+E edit, '
               'Ctrl+P print, Ctrl+W WhatsApp, Ctrl+Del delete  •  Esc clear',
@@ -604,23 +583,10 @@ class _AllCustomerScreenState extends ConsumerState<AllCustomerScreen> {
             Expanded(
               child: allRows.isEmpty
                   ? CustomerEmptyState(isSearching: state.searchQuery.isNotEmpty)
-                  : LayoutBuilder(
-                builder: (context, constraints) {
-                  final availableWidth = constraints.maxWidth;
-                  const double minTableWidth = 1050;
-                  final tableWidth = availableWidth > minTableWidth
-                      ? availableWidth
-                      : minTableWidth;
-
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minWidth: tableWidth),
-                      child: SingleChildScrollView(
-                        child: IconTheme.merge(
-              // Navy header par sort ka teer safed.
-              data: const IconThemeData(color: BranchColor.onHeader),
-              child: DataTable(
+                  : AdaptiveDataTable(
+                minWidth: 1050,
+                headerIconColor: BranchColor.onHeader,
+                builder: (context, tableWidth) => DataTable(
                           dataRowColor: WidgetStateProperty.resolveWith<Color?>((states) {
                             if (states.contains(WidgetState.hovered)) {
                               return BranchColor.navy.withValues(alpha: 0.05);
@@ -819,11 +785,6 @@ class _AllCustomerScreenState extends ConsumerState<AllCustomerScreen> {
                             );
                           }),
                         ),
-            ),
-                      ),
-                    ),
-                  );
-                },
               ),
             ),
 

@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,21 +93,8 @@ class _AllUserScreenState extends ConsumerState<AllUserScreen> {
 
     ref.listen<UserState>(userProvider, (_, next) {
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content:         Text(next.errorMessage!),
-            backgroundColor: AppColor.error,
-            behavior:        SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10)),
-            action: SnackBarAction(
-              label:     'OK',
-              textColor: Colors.white,
-              onPressed: () =>
-                  ref.read(userProvider.notifier).clearError(),
-            ),
-          ),
-        );
+        AppToast.error(next.errorMessage!, onClose: () =>
+                  ref.read(userProvider.notifier).clearError());
       }
     });
 
@@ -126,7 +116,14 @@ class _AllUserScreenState extends ConsumerState<AllUserScreen> {
 
           // ✅ Owner aur Manager dono naya user add kar sakte hain
           if (isOwner || isManager)
-            IntrinsicWidth(
+            context.isMobileWidth
+              ? IconButton.filled(
+                  tooltip: 'New User',
+                  onPressed: () => _openDialog(context),
+                  style: IconButton.styleFrom(backgroundColor: BranchColor.navy),
+                  icon: const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                )
+              : IntrinsicWidth(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: ElevatedButton.icon(
@@ -152,12 +149,12 @@ class _AllUserScreenState extends ConsumerState<AllUserScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
             // ── Stat Cards ───────────────────────────
-            Row(
+            ResponsiveRow(childrenAreExpanded: true, 
               children: [
                 SummaryCard(
                   title: 'Total Users',
@@ -165,14 +162,12 @@ class _AllUserScreenState extends ConsumerState<AllUserScreen> {
                   iconAsset: 'ic_top_customers',
                   color: BranchColor.navy,
                 ),
-                const SizedBox(width: 12),
                 SummaryCard(
                   title: 'Active',
                   value: '${state.activeCount}',
                   iconAsset: 'ic_active_check',
                   color: AppColor.success,
                 ),
-                const SizedBox(width: 12),
                 SummaryCard(
                   title: 'Owners',
                   value: '${state.ownerCount}',
@@ -259,21 +254,9 @@ class _AllUserScreenState extends ConsumerState<AllUserScreen> {
               child: users.isEmpty
                   ? UserEmptyStateWidget(
                   isSearching: state.searchQuery.isNotEmpty)
-                  : LayoutBuilder(
-                builder: (context, constraints) {
-                  final availableWidth = constraints.maxWidth;
-                  const double minTableWidth = 900;
-                  final tableWidth = availableWidth > minTableWidth
-                      ? availableWidth
-                      : minTableWidth;
-
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints:
-                      BoxConstraints(minWidth: tableWidth),
-                      child: SingleChildScrollView(
-                        child: DataTable(
+                  : AdaptiveDataTable(
+                minWidth: 900,
+                builder: (context, tableWidth) => DataTable(
                           dataRowColor:
                           WidgetStateProperty.resolveWith<Color?>(
                                 (s) => s.contains(WidgetState.hovered)
@@ -393,10 +376,6 @@ class _AllUserScreenState extends ConsumerState<AllUserScreen> {
                             );
                           }).toList(),
                         ),
-                      ),
-                    ),
-                  );
-                },
               ),
             ),
           ],

@@ -40,6 +40,8 @@ class CartItem {
   final double           discountAmount;
   /// Digital lines: purchase price is typed in the invoice. Null = product cost.
   final double?          purchasePriceOverride;
+  /// Pack barcode se aayi line. Null = normal line.
+  final String?          packId;
 
   const CartItem({
     required this.cartId,
@@ -50,6 +52,7 @@ class CartItem {
     this.discountAmount = 0,
     this.purchasePriceOverride,
     this.entryMethod,
+    this.packId,
   });
 
   double get purchasePrice => purchasePriceOverride ?? product.costPrice;
@@ -68,6 +71,7 @@ class CartItem {
     String? entryMethod,
   }) =>
       CartItem(
+        packId:         packId,
         entryMethod:    entryMethod     ?? this.entryMethod,
         cartId:         cartId,
         product:        product,
@@ -83,6 +87,7 @@ class CartItem {
   Map<String, dynamic> toJson() => {
     'cartId':         cartId,
     'entryMethod':    entryMethod,
+    'packId':         packId,
     'id':             product.id,
     'storeId':        product.storeId,
     'productId':      product.productId,
@@ -134,6 +139,7 @@ class CartItem {
     );
     return CartItem(
       entryMethod:    j['entryMethod']    as String?,
+      packId:         j['packId']         as String?,
       cartId:         j['cartId']         as String,
       product:        product,
       quantity:       (j['quantity']       as num).toDouble(),

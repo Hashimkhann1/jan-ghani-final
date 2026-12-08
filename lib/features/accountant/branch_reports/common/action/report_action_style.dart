@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../../core/color/app_color.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 /// Filters / Export / Refresh ke liye ek hi look — har report mein same.
 /// Wide (desktop) par labelled button, narrow par AppBar ka icon.
@@ -16,8 +16,8 @@ class ReportActionStyle {
   static const EdgeInsets wideGap = EdgeInsets.symmetric(horizontal: 5);
 
   static ButtonStyle outlined() => OutlinedButton.styleFrom(
-        foregroundColor: AppColor.primary,
-        side:            const BorderSide(color: AppColor.primary),
+        foregroundColor: BranchColor.navy,
+        side:            const BorderSide(color: BranchColor.navy),
         minimumSize:     const Size(0, 42),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
@@ -26,7 +26,7 @@ class ReportActionStyle {
       );
 
   static ButtonStyle filled({bool enabled = true}) => ElevatedButton.styleFrom(
-        backgroundColor:         AppColor.primary,
+        backgroundColor:         BranchColor.navy,
         foregroundColor:         Colors.white,
         disabledBackgroundColor: Colors.grey.shade400,
         disabledForegroundColor: Colors.white,

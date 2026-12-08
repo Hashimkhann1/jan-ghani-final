@@ -1,5 +1,8 @@
 // lib/features/branch/branch_stock_damage/presentation/screen/branch_stock_damage_screen.dart
 
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -183,13 +186,7 @@ class _BranchStockDamageScreenState
     if (selected == null) {
       // Search field mein likhte waqt text wali keys apna kaam karein.
       if (isDelete && _searchFocus.hasFocus) return false;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          content: Text('Pehle row select karein (↑↓ ya row par click)'),
-          behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
-        ));
+      AppToast.warning('Pehle row select karein (↑↓ ya row par click)');
       return true;
     }
     isEdit ? _openEditDialog(selected) : _openDeleteDialog(selected);
@@ -203,28 +200,10 @@ class _BranchStockDamageScreenState
 
     ref.listen<BranchStockDamageState>(branchStockDamageProvider, (_, next) {
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:         Text(next.errorMessage!),
-          backgroundColor: AppColor.error,
-          behavior:        SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10)),
-          action: SnackBarAction(
-              label: 'OK', textColor: Colors.white,
-              onPressed: notifier.clearError),
-        ));
+        AppToast.error(next.errorMessage!, onClose: () => notifier.clearError());
       }
       if (next.successMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:         Text(next.successMessage!),
-          backgroundColor: AppColor.success,
-          behavior:        SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10)),
-          action: SnackBarAction(
-              label: 'OK', textColor: Colors.white,
-              onPressed: notifier.clearSuccess),
-        ));
+        AppToast.success(next.successMessage!, onClose: () => notifier.clearSuccess());
       }
     });
 
@@ -243,7 +222,14 @@ class _BranchStockDamageScreenState
           ),
           const SizedBox(width: 8),
           // ── Add Damage button (AppBar) ──────────────────────────
-          SizedBox(
+          context.isMobileWidth
+              ? IconButton.filled(
+                  tooltip: 'Add Damage',
+                  onPressed: _openAddDialog,
+                  style: IconButton.styleFrom(backgroundColor: AppColor.error),
+                  icon: const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                )
+              : SizedBox(
             width: 210,
             child: ElevatedButton(
               onPressed: _openAddDialog,
@@ -262,26 +248,24 @@ class _BranchStockDamageScreenState
 
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
             // ── Stat Cards ───────────────────────────────────────
-            Row(children: [
+            ResponsiveRow(childrenAreExpanded: true, children: [
               SummaryCard(
                 title: 'Total Records',
                 value: state.totalRecords.toString(),
                 iconAsset: 'ic_credit_sale',
                 color: BranchColor.navy,
               ),
-              const SizedBox(width: 12),
               SummaryCard(
                 title: 'Total Qty Damaged',
                 value: state.totalQtyDamaged.toStringAsFixed(0),
                 iconAsset: 'ic_total_quantity',
                 color: AppColor.warning,
               ),
-              const SizedBox(width: 12),
               SummaryCard(
                 // ✅ Filter lagi ho to label se clear ho jata hai ke ye filtered loss hai
                 title: state.hasDateFilter || state.filterStatus != 'all'
@@ -291,7 +275,6 @@ class _BranchStockDamageScreenState
                 iconAsset: 'ic_cash_out',
                 color: AppColor.error,
               ),
-              const SizedBox(width: 12),
               SummaryCard(
                 title: 'This Month',
                 value: state.rows
@@ -392,7 +375,8 @@ class _BranchStockDamageScreenState
             ),
 
             const SizedBox(height: 6),
-            const Text(
+            if (!context.isMobileWidth)
+              const Text(
               'F1 search  •  Ctrl+N add  •  Ctrl+1–4 filter  •  Ctrl+5 / 6 date  •  '
               'Ctrl+0 clear date  •  PgUp/PgDn page  •  ↑↓ select → Ctrl+E edit, '
               'Ctrl+D delete  •  Esc clear',
@@ -514,6 +498,50 @@ class _DamageTable extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (context.isMobileWidth) {
+      final dateFmt = DateFormat('dd MMM yyyy');
+      return ListView.builder(
+        padding: EdgeInsets.zero,
+        itemCount: rows.length,
+        itemBuilder: (_, i) {
+          final r = rows[i];
+          return MobileRecordCard(
+            title: Text(r.productName),
+            selected: r.id == selectedId,
+            onTap: () => onSelect(r.id),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              CustomerActionButton(
+                icon:      Icons.edit_outlined,
+                iconAsset: 'ic_edit',
+                color:     BranchColor.navy,
+                tooltip:   'Edit Quantity',
+                onTap:     () => onEdit(r),
+              ),
+              const SizedBox(width: 6),
+              CustomerActionButton(
+                icon:      Icons.delete_outline_rounded,
+                iconAsset: 'ic_delete',
+                color:     AppColor.error,
+                tooltip:   'Delete & Restore Stock',
+                onTap:     () => onDelete(r),
+              ),
+            ]),
+            fields: [
+              RecordField('Purchase', Text(r.purchasePriceLabel)),
+              RecordField('Sale', Text(r.salePriceLabel)),
+              RecordField('Date', Text(dateFmt.format(r.createdAt))),
+              RecordField('Qty Damaged',
+                  Text(r.stockDamage.toString(),
+                      style: const TextStyle(color: AppColor.error))),
+              RecordField('Total Loss',
+                  Text(r.totalLossLabel,
+                      style: const TextStyle(color: AppColor.error))),
+            ],
+          );
+        },
+      );
+    }
+
     return LayoutBuilder(builder: (ctx, constraints) {
       final tableWidth =
       constraints.maxWidth.clamp(_minTableWidth, double.infinity);

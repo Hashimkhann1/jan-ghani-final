@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/service/print/print_service.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -10,8 +11,6 @@ import 'print_service.dart';
 class CsrPrintService {
   static const double _paperWidth = 72 * PdfPageFormat.mm;
 
-  static Future<Printer> _getThermalPrinter() =>
-      ThermalPrintService.getThermalPrinter();
 
   // ── Print All Filtered Entries ─────────────────────────────
   static Future<void> printCsrReport({
@@ -312,10 +311,8 @@ class CsrPrintService {
       ],
     ));
 
-    final printer = await _getThermalPrinter();
     try {
-      await Printing.directPrintPdf(
-        printer: printer,
+      await sendToThermal(
         onLayout: (_) async => doc.save(),
         name: 'CSR_${customerName}_${DateFormat('ddMMyyyy').format(fromDate)}',
       );
@@ -487,10 +484,8 @@ class CsrPrintService {
       ],
     ));
 
-    final printer = await _getThermalPrinter();
     try {
-      await Printing.directPrintPdf(
-        printer: printer,
+      await sendToThermal(
         onLayout: (_) async => doc.save(),
         name: '${isSale ? 'Invoice' : 'Return'}_${entry.entryNo}',
       );

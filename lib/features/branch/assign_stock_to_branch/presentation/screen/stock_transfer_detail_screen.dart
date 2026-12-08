@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -399,6 +402,7 @@ class _InvoiceTable extends StatelessWidget {
           ),
 
           // Column Headers
+          if (!context.isMobileWidth)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             color: BranchColor.header,
@@ -441,6 +445,30 @@ class _InvoiceTable extends StatelessWidget {
                 (item.purchasePrice * item.quantitySent) +
                 item.taxAmount -
                 item.discountAmount;
+
+            if (context.isMobileWidth) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                child: MobileRecordCard(
+                  title: Text(item.productName),
+                  fields: [
+                    RecordField('SKU', Text(item.sku)),
+                    RecordField('Qty', Text(_fmtQty(item.quantitySent))),
+                    RecordField('Purchase',
+                        Text('Rs ${item.purchasePrice.toStringAsFixed(0)}')),
+                    RecordField('Sale',
+                        Text('Rs ${item.salePrice.toStringAsFixed(0)}')),
+                    RecordField(
+                        'Discount',
+                        Text(item.discountAmount > 0
+                            ? '-${item.discountAmount.toStringAsFixed(0)}'
+                            : '-')),
+                    RecordField(
+                        'Total', Text('Rs ${rowTotal.toStringAsFixed(0)}')),
+                  ],
+                ),
+              );
+            }
 
             return Container(
               padding: const EdgeInsets.symmetric(
@@ -807,7 +835,10 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
               onPressed: () => _run(_onReject),
               icon:  const Icon(Icons.close_rounded,
                   size: 18, color: Color(0xFFEF4444)),
-              label: Text(widget.shortcutsEnabled ? "Reject (Ctrl+R)" : "Reject",
+              label: Text(
+                  widget.shortcutsEnabled && !context.isMobileWidth
+                      ? "Reject (Ctrl+R)"
+                      : "Reject",
                   style: const TextStyle(
                       color:      Color(0xFFEF4444),
                       fontWeight: FontWeight.w700)),
@@ -827,9 +858,11 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
               onPressed: () => _run(_onAccept),
               icon:  const Icon(Icons.check_circle_rounded, size: 18),
               label: Text(
-                  widget.shortcutsEnabled
-                      ? "Accept & Add to Stock (Ctrl+Enter)"
-                      : "Accept & Add to Stock",
+                  context.isMobileWidth
+                      ? "Accept"
+                      : widget.shortcutsEnabled
+                          ? "Accept & Add to Stock (Ctrl+Enter)"
+                          : "Accept & Add to Stock",
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontWeight: FontWeight.w700)),
               style: FilledButton.styleFrom(
@@ -866,25 +899,10 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
           .acceptTransfer(transfer.id);
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Row(children: [
-            const Icon(Icons.check_circle_rounded,
-                color: Colors.white, size: 18),
-            const SizedBox(width: 10),
-            Text(
-              success
-                  ? "${transfer.items.length} products added to branch stock"
-                  : "Something went wrong. Try again.",
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ]),
-          backgroundColor:
-              success ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.all(16),
-        ));
+        success
+          ? AppToast.success(
+              "${transfer.items.length} products added to branch stock")
+          : AppToast.error("Something went wrong. Try again.");
       }
       if (success) onActionDone?.call();
     }
@@ -911,19 +929,9 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
           .rejectTransfer(transfer.id);
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(
-            success ? "Transfer rejected." : "Something went wrong.",
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          backgroundColor: success
-              ? const Color(0xFFEF4444)
-              : const Color(0xFF1A1D23),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.all(16),
-        ));
+        success
+          ? AppToast.success("Transfer rejected.")
+          : AppToast.error("Something went wrong.");
       }
       if (success) onActionDone?.call();
     }

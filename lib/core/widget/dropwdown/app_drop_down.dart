@@ -299,8 +299,15 @@ class AppSearchableDropdownState<T> extends State<AppSearchableDropdown<T>> {
       ),
     );
 
-    if (isDesktop && !widget.fullWidth) {
-      return SizedBox(width: widget.desktopWidth, child: field);
+    if (!widget.fullWidth) {
+      // Phone par bhi width chahiye: horizontal toolbar mein field ko
+      // unbounded width milti hai.
+      final maxWidth = MediaQuery.sizeOf(context).width - 32;
+      return SizedBox(
+          width: isDesktop || widget.desktopWidth < maxWidth
+              ? widget.desktopWidth
+              : maxWidth,
+          child: field);
     }
 
     return field;

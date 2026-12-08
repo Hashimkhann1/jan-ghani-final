@@ -1,3 +1,5 @@
+import 'package:jan_ghani_final/core/widget/responsive.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:jan_ghani_final/core/widget/app_icon.dart';
@@ -109,6 +111,7 @@ class _ListPanel extends StatelessWidget {
             ),
           ),
           // Column headers
+          if (!context.isMobileWidth)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: const BoxDecoration(
@@ -172,6 +175,20 @@ class _ListPanel extends StatelessWidget {
           ...rows.asMap().entries.map((entry) {
             final i = entry.key;
             final r = entry.value;
+            if (context.isMobileWidth) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: MobileRecordCard(
+                  title: Text('${r.rank}.  ${r.name}'),
+                  columns: 2,
+                  fields: [
+                    RecordField(headers[2], Text(r.secondary)),
+                    RecordField(headers[3],
+                        Text('Rs ${r.amount.toStringAsFixed(0)}')),
+                  ],
+                ),
+              );
+            }
             return _ListRow(data: r, isEven: i.isEven);
           }),
           const SizedBox(height: 4),

@@ -11,6 +11,8 @@ import '../../../common/filter/report_filter_dialog.dart';
 import '../../../common/pagination/branch_report_pagination_controls.dart';
 import '../../data/model/accountant_profit_loss_model.dart';
 import '../provider/accountant_profit_loss_provider.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 String _fmtQty(double q) => q % 1 == 0 ? q.toInt().toString() : q.toStringAsFixed(2);
 
@@ -72,7 +74,7 @@ class _PnlReportScreenState extends ConsumerState<PnlReportScreen>
       lastDate:    DateTime.now(),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(primary: AppColor.primary),
+          colorScheme: const ColorScheme.light(primary: BranchColor.navy),
         ),
         child: child!,
       ),
@@ -145,18 +147,18 @@ class _PnlReportScreenState extends ConsumerState<PnlReportScreen>
     });
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor:  Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation:        0,
         surfaceTintColor: Colors.transparent,
         title: const Text('Profit & Loss',
             style: TextStyle(
-                fontSize:   17,
+                fontSize:   22,
                 fontWeight: FontWeight.w700,
                 color:      Color(0xFF1A1D23))),
         actions: [
-          ReportFilterButton(onPressed: _openFilters),
+          ReportFilterButton(range: (state.fromDate, state.toDate), onPressed: _openFilters),
           ReportExportButton(
             fileNamePrefix: 'profit_loss_report',
             enabled: !state.isLoading,
@@ -192,10 +194,6 @@ class _PnlReportScreenState extends ConsumerState<PnlReportScreen>
           ),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -368,7 +366,7 @@ class _PnlBody extends StatelessWidget {
 
       // ── Summary Card ─────────────────────────────────
       Container(
-        color:   Colors.white,
+        color:   const Color(0xFFF7F8FC),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
         child: Column(children: [
           Row(children: [
@@ -404,9 +402,9 @@ class _PnlBody extends StatelessWidget {
         color: Colors.white,
         child: TabBar(
           controller:          tabCtrl,
-          labelColor:          AppColor.primary,
+          labelColor:          BranchColor.navy,
           unselectedLabelColor: AppColor.textSecondary,
-          indicatorColor:      AppColor.primary,
+          indicatorColor:      BranchColor.navy,
           indicatorWeight:     2,
           labelStyle: const TextStyle(
               fontSize: 13, fontWeight: FontWeight.w600),
@@ -460,7 +458,7 @@ class _PanelHeader extends StatelessWidget {
     color:   Colors.white,
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     child: Row(children: [
-      AppIcon(icon, size: 16, color: AppColor.primary),
+      AppIcon(icon, size: 16, color: BranchColor.navy),
       const SizedBox(width: 8),
       Text(title,
           style: const TextStyle(
@@ -584,17 +582,35 @@ class _DailyTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (daily.isEmpty) return const _EmptyState();
-    return ListView.separated(
-      padding:          const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      itemCount:        daily.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (_, i) => _DayCard(
-        day:      daily[i],
-        dayFmt:   dayFmt,
-        fmtAmt:   fmtAmt,
-        selected: selectedDay != null && _sameDay(selectedDay!, daily[i].date),
-        onTap:    () => onSelect(daily[i].date),
-      ),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        ReportTableCard(
+          section: ReportSection(
+            name: 'Daily',
+            title: 'Day by Day — tap a day to see its invoices',
+            columns: const ['Date', 'Sale Profit', 'Return', 'Net Profit'],
+            rows: [
+              for (final d in daily)
+                [
+                  dayFmt.format(d.date),
+                  fmtAmt(d.saleProfit),
+                  fmtAmt(d.returnProfit),
+                  '${d.netProfit < 0 ? '-' : ''}${fmtAmt(d.netProfit.abs())}',
+                ],
+            ],
+            textCols: const {0},
+            cellColor: (r, c) => c == 3
+                ? (daily[r].netProfit >= 0 ? kpiGreen : kpiRed)
+                : c == 0 &&
+                        selectedDay != null &&
+                        _sameDay(selectedDay!, daily[r].date)
+                    ? BranchColor.navy
+                    : null,
+          ),
+          onRowTap: (i) => onSelect(daily[i].date),
+        ),
+      ],
     );
   }
 }
@@ -602,115 +618,6 @@ class _DailyTab extends StatelessWidget {
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
-class _DayCard extends StatelessWidget {
-  final PnlDaySummary           day;
-  final DateFormat              dayFmt;
-  final String Function(double) fmtAmt;
-  final bool                    selected;
-  final VoidCallback            onTap;
-
-  const _DayCard({
-    required this.day,
-    required this.dayFmt,
-    required this.fmtAmt,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final net      = day.netProfit;
-    final isProfit = net >= 0;
-    final color    = isProfit ? AppColor.success : AppColor.error;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color:        selected ? AppColor.primary.withOpacity(0.06) : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: selected ? AppColor.primary : Colors.transparent,
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-              color:      Colors.black.withOpacity(0.04),
-              blurRadius: 6,
-              offset:     const Offset(0, 2)),
-        ],
-      ),
-      child: Row(children: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-              horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color:        AppColor.primary.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(dayFmt.format(day.date),
-              style: const TextStyle(
-                  fontSize:   11,
-                  fontWeight: FontWeight.w700,
-                  color:      AppColor.primary)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                const AppIcon('ic_cash_in',
-                    size: 11, color: AppColor.success),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text('Sale: ${fmtAmt(day.saleProfit)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize:   11,
-                          color:      AppColor.success,
-                          fontWeight: FontWeight.w600)),
-                ),
-              ]),
-              if (day.returnProfit > 0) ...[
-                const SizedBox(height: 2),
-                Row(children: [
-                  const AppIcon('ic_cash_out',
-                      size: 11, color: AppColor.error),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text('Return: ${fmtAmt(day.returnProfit)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize:   11,
-                            color:      AppColor.error,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                ]),
-              ],
-            ],
-          ),
-        ),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          const Text('Net',
-              style: TextStyle(
-                  fontSize: 10, color: AppColor.textHint)),
-          const SizedBox(height: 2),
-          Text(fmtAmt(net.abs()),
-              style: TextStyle(
-                  fontSize:   14,
-                  fontWeight: FontWeight.w800,
-                  color:      color)),
-        ]),
-      ]),
-    ),
-    );
-  }
-}
 
 // ═══════════════════════════════════════════════════════════
 //  Invoices Tab (with Profit / Loss filter) — server-paginated,
@@ -808,7 +715,7 @@ class _InvoicesTab extends StatelessWidget {
               label:    'All',
               count:    state.totalCount,
               selected: state.filter == PnlInvoiceFilter.all,
-              color:    AppColor.primary,
+              color:    BranchColor.navy,
               onTap:    () => notifier.setFilter(PnlInvoiceFilter.all),
             ),
           ),
@@ -841,16 +748,35 @@ class _InvoicesTab extends StatelessWidget {
             ? const Center(child: CircularProgressIndicator())
             : rows.isEmpty
             ? const _EmptyState()
-            : ListView.separated(
-          padding:          const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          itemCount:        rows.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
-          itemBuilder: (_, i) => _InvoicePnlCard(
-            row:      rows[i],
-            timeFmt:  timeFmt,
-            fmtAmt:   fmtAmt,
-            notifier: notifier,
-          ),
+            : ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            ReportTableCard(
+              section: ReportSection(
+                name: 'Invoices',
+                title: 'Invoices and returns',
+                columns: const [
+                  'Number', 'Type', 'Customer', 'Time', 'Profit / Loss',
+                ],
+                rows: [
+                  for (final r in rows)
+                    [
+                      r.docNo,
+                      r.isReturn ? 'Return' : 'Sale',
+                      r.customerName ?? 'Walk In',
+                      timeFmt.format(r.date),
+                      '${r.totalProfit < 0 ? '-' : '+'} ${fmtAmt(r.totalProfit.abs())}',
+                    ],
+                ],
+                textCols: const {0, 1, 2, 3},
+                cellColor: (r, c) => c == 4
+                    ? (rows[r].totalProfit >= 0 ? kpiGreen : kpiRed)
+                    : null,
+              ),
+              onRowTap: (i) =>
+                  _openPnlRow(context, rows[i], notifier, timeFmt, fmtAmt),
+            ),
+          ],
         ),
       ),
       BranchReportPaginationControls(
@@ -917,291 +843,7 @@ class _FilterButton extends StatelessWidget {
   );
 }
 
-// ═══════════════════════════════════════════════════════════
-//  Invoice Card — items are fetched lazily (only when expanded),
-//  not already present in the paginated row.
-// ═══════════════════════════════════════════════════════════
 
-class _InvoicePnlCard extends StatefulWidget {
-  final PnlTransactionRow       row;
-  final DateFormat              timeFmt;
-  final String Function(double) fmtAmt;
-  final PnlReportNotifier       notifier;
-
-  const _InvoicePnlCard({
-    required this.row,
-    required this.timeFmt,
-    required this.fmtAmt,
-    required this.notifier,
-  });
-
-  @override
-  State<_InvoicePnlCard> createState() => _InvoicePnlCardState();
-}
-
-class _InvoicePnlCardState extends State<_InvoicePnlCard> {
-  bool             _expanded = false;
-  bool             _loading  = false;
-  String?          _error;
-  List<PnlItem>?   _items;
-
-  Future<void> _toggle() async {
-    setState(() => _expanded = !_expanded);
-    if (_expanded && _items == null && !_loading) {
-      setState(() => _loading = true);
-      try {
-        final items = await widget.notifier.loadItems(widget.row);
-        if (!mounted) return;
-        setState(() {
-          _items   = items;
-          _loading = false;
-        });
-      } catch (e) {
-        if (!mounted) return;
-        setState(() {
-          _error   = 'Failed to load items: $e';
-          _loading = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final row         = widget.row;
-    final isReturn    = row.isReturn;
-    final profit      = row.totalProfit;
-    final isProfit    = profit >= 0;
-    final accentColor = isReturn ? AppColor.error : AppColor.primary;
-    final profitColor = isProfit ? AppColor.success : AppColor.error;
-
-    return Container(
-      decoration: BoxDecoration(
-        color:        Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-              color:      Colors.black.withOpacity(0.04),
-              blurRadius: 6,
-              offset:     const Offset(0, 2)),
-        ],
-      ),
-      child: Column(children: [
-
-        // ── Header ───────────────────────────────────────
-        InkWell(
-          onTap: _toggle,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(children: [
-
-              Container(
-                width:  40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color:        accentColor.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: AppIcon(
-                  isReturn
-                      ? 'sidebar_icons/sale_return_report'
-                      : 'ic_total_sale',
-                  size: 18, color: accentColor,
-                ),
-              ),
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(row.docNo,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontSize:   13,
-                                        fontWeight: FontWeight.w700,
-                                        color:      accentColor)),
-                              ),
-                              if (isReturn) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 5, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: AppColor.error.withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: const Text('Return',
-                                      style: TextStyle(
-                                          fontSize:   9,
-                                          fontWeight: FontWeight.w700,
-                                          color:      AppColor.error)),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: profitColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                                color: profitColor.withOpacity(0.3)),
-                          ),
-                          child: Text(
-                            '${isProfit ? '+' : '-'} ${widget.fmtAmt(profit.abs())}',
-                            style: TextStyle(
-                                fontSize:   12,
-                                fontWeight: FontWeight.w800,
-                                color:      profitColor),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            row.customerName ?? 'Walk In',
-                            style: const TextStyle(
-                                fontSize: 11,
-                                color:    AppColor.textSecondary),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Text(
-                          widget.timeFmt.format(row.date),
-                          style: const TextStyle(
-                              fontSize: 10, color: AppColor.textHint),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              AnimatedRotation(
-                turns:    _expanded ? 0.5 : 0,
-                duration: const Duration(milliseconds: 200),
-                child: const Icon(Icons.keyboard_arrow_down,
-                    size: 20, color: AppColor.grey400),
-              ),
-            ]),
-          ),
-        ),
-
-        // ── Expanded: per-item breakdown (fetched lazily) ─
-        if (_expanded) ...[
-          Container(height: 1, color: const Color(0xFFE5E7EB)),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: _loading
-                ? const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Center(
-                  child: SizedBox(
-                      width: 18, height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2))),
-            )
-                : _error != null
-                ? Text(_error!,
-                style: const TextStyle(fontSize: 12, color: AppColor.error))
-                : Column(children: [
-
-              // Items header
-              const Row(children: [
-                Expanded(flex: 3, child: _IH(text: 'Product')),
-                Expanded(flex: 2, child: _IH(text: 'Formula',      right: false)),
-                Expanded(flex: 2, child: _IH(text: 'Profit/Item',  right: true)),
-              ]),
-              const SizedBox(height: 6),
-
-              ...(_items ?? const <PnlItem>[]).map((item) {
-                final itemProfit = item.profit;
-                final iP         = itemProfit >= 0;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Row(children: [
-                    Expanded(
-                      flex: 3,
-                      child: Text(item.productName,
-                          style: const TextStyle(
-                              fontSize:   12,
-                              fontWeight: FontWeight.w600,
-                              color:      AppColor.textPrimary),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        '(${item.salePrice.toStringAsFixed(1)}'
-                            ' - ${item.purchasePrice.toStringAsFixed(1)})'
-                            ' × ${_fmtQty(item.quantity)}'
-                            '${item.discount > 0 ? ' - ${item.discount.toStringAsFixed(1)}' : ''}',
-                        style: const TextStyle(
-                            fontSize: 9, color: AppColor.textHint),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        '${iP ? '+' : '-'} Rs ${itemProfit.abs().toStringAsFixed(1)}',
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                            fontSize:   12,
-                            fontWeight: FontWeight.w700,
-                            color:      iP
-                                ? AppColor.success
-                                : AppColor.error),
-                      ),
-                    ),
-                  ]),
-                );
-              }),
-
-              // Total row
-              const Divider(height: 16, color: Color(0xFFE5E7EB)),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    isReturn ? 'Return Loss' : 'Invoice Profit',
-                    style: const TextStyle(
-                        fontSize:   13,
-                        fontWeight: FontWeight.w700),
-                  ),
-                  Text(
-                    '${profit >= 0 ? '+' : '-'} ${widget.fmtAmt(profit.abs())}',
-                    style: TextStyle(
-                        fontSize:   14,
-                        fontWeight: FontWeight.w800,
-                        color:      profitColor),
-                  ),
-                ],
-              ),
-            ]),
-          ),
-        ],
-      ]),
-    );
-  }
-}
 
 // ═══════════════════════════════════════════════════════════
 //  Shared Widgets
@@ -1221,15 +863,8 @@ class _StatChip extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: DashboardStatCard(
-      title:     label,
-      value:     value,
-      iconAsset: icon,
-      color:     color,
-      compact:   true,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Expanded(child: DashboardStatCard(title: label, value: value, color: color, iconAsset: icon, compact: true));
 }
 
 class _InfoBadge extends StatelessWidget {
@@ -1264,61 +899,10 @@ class _DateField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize:       MainAxisSize.min,
-    children: [
-      Text(label,
-          style: const TextStyle(
-              fontSize:   11,
-              fontWeight: FontWeight.w600,
-              color:      AppColor.textSecondary)),
-      const SizedBox(height: 4),
-      TextField(
-        controller:   controller,
-        readOnly:     true,
-        onTap:        onTap,
-        cursorHeight: 14,
-        style: const TextStyle(
-            fontSize: 13, fontWeight: FontWeight.w600),
-        decoration: InputDecoration(
-          prefixIcon: const AppIcon('ic_calendar',
-              size: 16, color: AppColor.primary),
-          filled:    true,
-          fillColor: AppColor.grey100,
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10, vertical: 12),
-          border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide:   BorderSide.none),
-          enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide:
-              const BorderSide(color: AppColor.grey200)),
-          focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(
-                  color: AppColor.primary, width: 1.5)),
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      ReportDateField(label: label, value: controller.text, onTap: onTap);
 }
 
-class _IH extends StatelessWidget {
-  final String text;
-  final bool   right;
-  const _IH({required this.text, this.right = false});
-
-  @override
-  Widget build(BuildContext context) => Text(text,
-      textAlign: right ? TextAlign.right : TextAlign.left,
-      style: const TextStyle(
-          fontSize:      10,
-          fontWeight:    FontWeight.w600,
-          color:         AppColor.textHint,
-          letterSpacing: 0.3));
-}
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState();
@@ -1339,5 +923,53 @@ class _EmptyState extends StatelessWidget {
           style: TextStyle(
               fontSize: 13, color: Colors.grey.shade400)),
     ]),
+  );
+}
+
+void _openPnlRow(
+  BuildContext context,
+  PnlTransactionRow row,
+  PnlReportNotifier notifier,
+  DateFormat timeFmt,
+  String Function(double) fmtAmt,
+) {
+  String signed(double v) => '${v < 0 ? '-' : '+'} ${fmtAmt(v.abs())}';
+
+  showReportPanel(
+    context,
+    title: row.docNo,
+    children: [
+      ReportDetailField('Type', row.isReturn ? 'Return' : 'Sale'),
+      ReportDetailField('Customer', row.customerName ?? 'Walk In'),
+      ReportDetailField('Time', timeFmt.format(row.date)),
+      ReportDetailField(row.isReturn ? 'Return Loss' : 'Invoice Profit',
+          signed(row.totalProfit)),
+      const SizedBox(height: 14),
+      ReportAsyncTable<PnlItem>(
+        load: () => notifier.loadItems(row),
+        section: (items) => ReportSection(
+          name: 'Items',
+          title: 'Profit per item',
+          columns: const [
+            'Product', 'Sale Price', 'Purchase Price', 'Qty', 'Discount',
+            'Profit',
+          ],
+          rows: [
+            for (final i in items)
+              [
+                i.productName,
+                i.salePrice.toStringAsFixed(1),
+                i.purchasePrice.toStringAsFixed(1),
+                _fmtQty(i.quantity),
+                i.discount.toStringAsFixed(1),
+                '${i.profit < 0 ? '-' : '+'} Rs ${i.profit.abs().toStringAsFixed(1)}',
+              ],
+          ],
+          textCols: const {0},
+          cellColor: (r, c) =>
+              c == 5 ? (items[r].profit >= 0 ? kpiGreen : kpiRed) : null,
+        ),
+      ),
+    ],
   );
 }

@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,10 +79,7 @@ class _CustomerAccountScreenState
 
   // ── Snack ────────────────────────────────────────────────
   void _showSnack(String msg, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: isError ? AppColor.error : AppColor.success,
-    ));
+    isError ? AppToast.error(msg) : AppToast.success(msg);
   }
 
   // ── Dialogs ──────────────────────────────────────────────
@@ -388,7 +388,14 @@ class _CustomerAccountScreenState
           ),
           const SizedBox(width: 4),
           if (canCreate)
-          IntrinsicWidth(
+          context.isMobileWidth
+              ? IconButton.filled(
+                  tooltip: 'Add Account',
+                  onPressed: _showCreateAccountDialog,
+                  style: IconButton.styleFrom(backgroundColor: BranchColor.navy),
+                  icon: const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                )
+              : IntrinsicWidth(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: ElevatedButton.icon(
@@ -486,21 +493,10 @@ class _CustomerAccountScreenState
       );
     }
 
-    return LayoutBuilder(builder: (context, constraints) {
-      const double minTableWidth = 860;
-      final tableWidth = constraints.maxWidth > minTableWidth
-          ? constraints.maxWidth
-          : minTableWidth;
-
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minWidth: tableWidth),
-          child: SingleChildScrollView(
-            child: IconTheme.merge(
-              // Navy header par sort ka teer safed.
-              data: const IconThemeData(color: BranchColor.onHeader),
-              child: DataTable(
+    return AdaptiveDataTable(
+                minWidth: 860,
+                headerIconColor: BranchColor.onHeader,
+                builder: (context, tableWidth) => DataTable(
               dataRowColor:
               WidgetStateProperty.resolveWith<Color?>((states) {
                 if (states.contains(WidgetState.hovered)) {
@@ -633,11 +629,7 @@ class _CustomerAccountScreenState
                 );
               }),
             ),
-            ),
-          ),
-        ),
-      );
-    });
+              );
   }
 }
 

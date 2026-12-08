@@ -14,6 +14,7 @@ import '../../../common/export/report_export_button.dart';
 import '../../data/service/accountant_customer_excel_service.dart';
 import '../../data/service/customer_report_pdf_service.dart';
 import '../provider/accountant_customer_provider.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class AccountantCustomerReportScreen extends ConsumerStatefulWidget {
   const AccountantCustomerReportScreen(
@@ -119,7 +120,7 @@ class _AccountantCustomerReportScreenState
               decoration: InputDecoration(
                 hintText: 'Name, phone ya code se search karein...',
                 hintStyle: const TextStyle(fontSize: 13, color: AppColor.textHint),
-                prefixIcon: const AppIcon('ic_search', size: 20, color: AppColor.primary),
+                prefixIcon: const AppIcon('ic_search', size: 20, color: BranchColor.navy),
                 suffixIcon: state.searchQuery.isNotEmpty
                     ? IconButton(
                         icon: const AppIcon('ic_clear', size: 18, color: AppColor.textHint),
@@ -142,7 +143,7 @@ class _AccountantCustomerReportScreenState
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+                  borderSide: const BorderSide(color: BranchColor.navy, width: 1.5),
                 ),
               ),
             ),
@@ -154,7 +155,7 @@ class _AccountantCustomerReportScreenState
                 _FilterChip(
                     label:    'All',
                     selected: state.filterType == null,
-                    color:    AppColor.primary,
+                    color:    BranchColor.navy,
                     onTap:    () => notifier.setFilter(null)),
                 _FilterChip(
                     label:    'Credit',
@@ -208,7 +209,7 @@ class _AccountantCustomerReportScreenState
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       body: desktop
           ? _DesktopLayout(
         state:      state,
@@ -254,7 +255,7 @@ class _DesktopLayout extends StatelessWidget {
 
         // ── Top bar ──────────────────────────────────────────────────────────
         Container(
-          color:   Colors.white,
+          color:   const Color(0xFFF7F8FC),
           padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
           child: Row(
             children: [
@@ -263,7 +264,7 @@ class _DesktopLayout extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back_rounded,
                     color: Color(0xFF1A1D23)),
                 style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF5F6FA),
+                  backgroundColor: const Color(0xFFF7F8FC),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
@@ -300,16 +301,16 @@ class _DesktopLayout extends StatelessWidget {
 
         // ── Summary + Search row ─────────────────────────────────────────────
         Container(
-          color:   Colors.white,
+          color:   const Color(0xFFF7F8FC),
           padding: const EdgeInsets.fromLTRB(28, 14, 28, 14),
-          child: Row(
+          child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _DeskSummaryCard(
                 label: 'Total',
                 value: '${state.summary.totalCustomers}',
                 icon:  'ic_top_customers',
-                color: AppColor.primary,
+                color: BranchColor.navy,
               ),
               const SizedBox(width: 10),
               _DeskSummaryCard(
@@ -338,7 +339,7 @@ class _DesktopLayout extends StatelessWidget {
                         : 'exceeded'),
               ),
             ],
-          ),
+          )),
         ),
         const Divider(height: 1, color: Color(0xFFEEEEEE)),
 
@@ -377,17 +378,8 @@ class _DeskSummaryCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 190,
-    child: DashboardStatCard(
-      title:     label,
-      value:     value,
-      iconAsset: icon,
-      color:     color,
-      selected:  selected,
-      onTap:     onTap,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      DashboardStatCard(title: label, value: value, color: color, iconAsset: icon, selected: selected, onTap: onTap);
 }
 
 // ── Customer Table ─────────────────────────────────────────────────────────
@@ -476,9 +468,9 @@ class _TH extends StatelessWidget {
           ? TextAlign.center
           : TextAlign.left,
       style: const TextStyle(
-        fontSize:      11,
+        fontSize:      12,
         fontWeight:    FontWeight.w700,
-        color:         AppColor.textHint,
+        color:         const Color(0xFF4B5160),
         letterSpacing: 0.3,
       ),
     ),
@@ -857,14 +849,14 @@ class _MobileLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor:  Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation:        0,
         surfaceTintColor: Colors.transparent,
         title: const Text('Customer Report',
             style: TextStyle(
-                fontSize:   17,
+                fontSize:   22,
                 fontWeight: FontWeight.w700,
                 color:      Color(0xFF1A1D23))),
         actions: [
@@ -876,11 +868,6 @@ class _MobileLayout extends StatelessWidget {
           ReportRefreshButton(onPressed: notifier.load),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-              height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: Column(
         children: [
@@ -889,7 +876,7 @@ class _MobileLayout extends StatelessWidget {
 
           // ── Summary Cards ────────────────────────────────────────────
           Container(
-            color:   Colors.white,
+            color:   const Color(0xFFF7F8FC),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
             child: Row(
                 children: [
@@ -897,7 +884,7 @@ class _MobileLayout extends StatelessWidget {
                     label: 'Total',
                     value: '${state.summary.totalCustomers}',
                     icon:  'ic_top_customers',
-                    color: AppColor.primary,
+                    color: BranchColor.navy,
                   ),
                   const SizedBox(width: 8),
                   _SummaryCard(
@@ -922,7 +909,7 @@ class _MobileLayout extends StatelessWidget {
                   ),
                 ]),
           ),
-          Container(height: 6, color: const Color(0xFFF5F6FA)),
+          Container(height: 6, color: const Color(0xFFF7F8FC)),
 
           // Result count
           if (!state.isLoading && state.filtered.isNotEmpty)
@@ -1240,7 +1227,7 @@ class _CustomerCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color:        exceeded
                     ? const Color(0xFFEF4444).withOpacity(0.05)
-                    : const Color(0xFFF5F6FA),
+                    : const Color(0xFFF7F8FC),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: exceeded

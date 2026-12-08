@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:jan_ghani_final/core/color/app_color.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 /// Infinite-scroll ke liye chhota wrapper. Kisi bhi descendant scrollable
 /// (ListView / SingleChildScrollView) ke bottom ke paas pahunchne par
@@ -60,7 +60,7 @@ class BranchReportLoadMoreStrip extends StatelessWidget {
           width: 20,
           height: 20,
           child: CircularProgressIndicator(
-              strokeWidth: 2, color: AppColor.primary),
+              strokeWidth: 2, color: BranchColor.navy),
         ),
       );
 }

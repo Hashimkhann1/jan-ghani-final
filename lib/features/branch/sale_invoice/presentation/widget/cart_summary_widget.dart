@@ -6,6 +6,7 @@ import 'package:jan_ghani_final/features/branch/sale_invoice/presentation/screen
 
 import '../../../../../core/color/app_color.dart';
 import '../provider/sale_invoice_provider.dart';
+import '../../../permissions/presentation/provider/permissions_provider.dart';
 
 class CartSummaryWidget extends ConsumerWidget {
   const CartSummaryWidget({super.key});
@@ -62,6 +63,7 @@ class CartSummaryWidget extends ConsumerWidget {
           const SizedBox(width: 6),
 
           // ── Hold ───────────────────────────────────────────
+          if (ref.watch(canProvider('held_invoice.view'))) ...[
           _CompactButton(
             icon:      Icons.pause_circle_outline_rounded,
             iconAsset: 'ic_hold',
@@ -73,6 +75,7 @@ class CartSummaryWidget extends ConsumerWidget {
           ),
 
           const SizedBox(width: 6),
+          ],
 
           // ── Pay Now ────────────────────────────────────────
           Expanded(

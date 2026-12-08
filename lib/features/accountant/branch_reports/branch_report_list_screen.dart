@@ -7,12 +7,16 @@ import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_di
 import 'package:jan_ghani_final/features/accountant/branch_reports/pareto_report/presentation/screen/pareto_report_screen.dart';
 import 'package:jan_ghani_final/core/widget/app_icon.dart';
 import '../../../../../../core/color/app_color.dart';
+import '../../../../../../core/color/branch_color.dart';
 import 'accountant_branch_transaction/presentation/screen/accountant_branch_transaction_report_screen.dart';
 import 'accountant_category_wise_sale_report/presentaion/screen/category_sale_report_screen.dart';
 import 'accountant_customer/presentation/screen/accountant_customer_report_screen.dart';
 import 'accountant_profit_loss_report/presentation/screen/accountant_profit_loss_report_screen.dart';
 import 'accountant_sale_summary_report/presentation/screen/sale_summary_screen.dart';
 import 'common/special_products.dart';
+import 'graph_reports/data/model/graph_report_model.dart';
+import 'graph_reports/presentation/screen/graph_report_screen.dart';
+import 'graph_reports/presentation/screen/simple_report_screen.dart';
 import 'branch_cash_counter_report/presentation/screen/branch_cash_counter_screen.dart';
 import 'branch_cash_difference/presentation/screen/branch_cash_difference_screen.dart';
 import 'branch_stock_damage_report/presentation/screen/accountant_branch_stock_damage_report_screen.dart';
@@ -82,7 +86,7 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
       iconAsset: 'sidebar_icons/dashboard',
       label: 'Dashboard',
       subtitle: 'Overview of branch activities',
-      color: AppColor.primary,
+      color: BranchColor.navy,
     ),
     _ReportItem(
       slug: 'sale-summary',
@@ -91,125 +95,6 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
       subtitle: 'Sale, return, net sale and customer collection',
       color: Color(0xFF10B981),
       group: 'Sale Summary',
-    ),
-    _ReportItem(
-      slug: 'inventory',
-      iconAsset: 'sidebar_icons/branch_stock',
-      label: 'Inventory Report',
-      subtitle: 'Stock and items list',
-      color: Color(0xFF8B5CF6),
-    ),
-    _ReportItem(
-      slug: 'cash-counter',
-      iconAsset: 'sidebar_icons/cash_counter',
-      label: 'Cash Counter Report',
-      subtitle: 'Cash transactions record',
-      color: Color(0xFF06B6D4),
-    ),
-    _ReportItem(
-      slug: 'inventory-counting',
-      iconAsset: 'ic_total_products',
-      label: 'Branch Inventory Counting Report',
-      subtitle: 'Complete Branch Inventory Counting Report',
-      color: Color(0xFFEC4899),
-    ),
-    _ReportItem(
-      slug: 'transactions',
-      iconAsset: 'sidebar_icons/branch_transactions',
-      label: 'Branch Transaction Report',
-      subtitle: 'Details of all transactions',
-      color: Color(0xFFF97316),
-    ),
-    _ReportItem(
-      slug: 'customers',
-      iconAsset: 'sidebar_icons/customer',
-      label: 'Customer Report',
-      subtitle: 'Complete customers list',
-      color: Color(0xFF14B8A6),
-    ),
-    _ReportItem(
-      slug: 'profit-loss',
-      iconAsset: 'ic_sale_price_trend',
-      label: 'Profit and Loss Report',
-      subtitle: 'Sale profit and loss report',
-      color: Color(0xFF059669),
-    ),
-    _ReportItem(
-      slug: 'category-sales',
-      iconAsset: 'ic_top_products',
-      label: 'Category Wise Sale Report',
-      subtitle: 'Track sales by category',
-      color: Color(0xFFD97706),
-    ),
-    _ReportItem(
-      slug: 'discount-sales',
-      iconAsset: 'ic_net_amount',
-      label: 'Discount Wise Sale Report',
-      subtitle: 'Details of Discount Wise items',
-      color: Color(0xFFF59E0B),
-    ),
-    _ReportItem(
-      slug: 'stock-damage',
-      iconAsset: 'sidebar_icons/stock_damage',
-      label: 'Inventory Stock Damage Report',
-      subtitle: 'Show All damage Stock',
-      color: Color(0xFF8B5CF6),
-    ),
-    _ReportItem(
-      slug: 'pareto',
-      iconAsset: 'ic_top_customers',
-      label: 'Pareto Principle Report',
-      subtitle: 'Top 20% products, customers & balance',
-      color: Color(0xFF8B5CF6),
-    ),
-    _ReportItem(
-      slug: 'cash-difference',
-      iconAsset: 'sidebar_icons/difference',
-      label: 'Cash Difference Report',
-      subtitle: 'Cash in/out transaction record',
-      color: Color(0xFF0EA5E9),
-    ),
-    _ReportItem(
-      slug: 'customer-ledger',
-      iconAsset: 'sidebar_icons/customer_account',
-      label: 'Customer Ledger',
-      subtitle: 'Customer payments and balance entries',
-      color: Color(0xFF6366F1),
-    ),
-    _ReportItem(
-      slug: 'customer-logs',
-      iconAsset: 'sidebar_icons/customer_account',
-      label: 'Customer Logs',
-      subtitle: 'Customer balance change history',
-      color: Color(0xFF7C3AED),
-    ),
-    _ReportItem(
-      slug: 'stock-logs',
-      iconAsset: 'sidebar_icons/branch_stock',
-      label: 'Stock Inventory Logs',
-      subtitle: 'Product stock and price change history',
-      color: Color(0xFF0891B2),
-    ),
-    _ReportItem(
-      slug: 'product-profit-loss',
-      iconAsset: 'ic_sale_price_trend',
-      label: 'Product Profit & Loss Report',
-      subtitle: 'Stock, sales, returns and profit per product',
-      color: Color(0xFF16A34A),
-    ),
-    _ReportItem(
-      slug: 'stock-movement',
-      iconAsset: 'sidebar_icons/branch_stock',
-      label: 'Stock Movement Log',
-      subtitle: 'Every stock in/out event with reason',
-      color: Color(0xFF0EA5E9),
-    ),
-    _ReportItem(
-      slug: 'assigned-stock',
-      iconAsset: 'sidebar_icons/branch_stock',
-      label: 'Assigned Stock Report',
-      subtitle: 'Stock assigned to this branch from warehouse',
-      color: Color(0xFF7C3AED),
     ),
     _ReportItem(
       slug: 'sale-summary-digital',
@@ -227,6 +112,181 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
       color: Color(0xFF0369A1),
       group: 'Sale Summary',
     ),
+    _ReportItem(
+      slug: 'cash-counter',
+      iconAsset: 'sidebar_icons/cash_counter',
+      label: 'Cash Counter Report',
+      subtitle: 'Cash transactions record',
+      color: Color(0xFF06B6D4),
+    ),
+    _ReportItem(
+      slug: 'expenses',
+      iconAsset: 'ic_net_amount',
+      label: 'Expense Report',
+      subtitle: 'Branch expenses by head',
+      color: Color(0xFFB91C1C),
+    ),
+    _ReportItem(
+      slug: 'customers',
+      iconAsset: 'sidebar_icons/customer',
+      label: 'Customer Report',
+      subtitle: 'Complete customers list',
+      color: Color(0xFF14B8A6),
+    ),
+    _ReportItem(
+      slug: 'assigned-stock',
+      iconAsset: 'sidebar_icons/branch_stock',
+      label: 'Assigned Stock Report',
+      subtitle: 'Stock assigned to this branch from warehouse',
+      color: Color(0xFF7C3AED),
+    ),
+    _ReportItem(
+      slug: 'stock-return',
+      iconAsset: 'sidebar_icons/branch_stock',
+      label: 'Stock Return Report',
+      subtitle: 'Stock returned to warehouse',
+      color: Color(0xFF9333EA),
+    ),
+    _ReportItem(
+      slug: 'inventory',
+      iconAsset: 'sidebar_icons/branch_stock',
+      label: 'Inventory Report',
+      subtitle: 'Stock and items list',
+      color: Color(0xFF8B5CF6),
+    ),
+    _ReportItem(
+      slug: 'transactions',
+      iconAsset: 'sidebar_icons/branch_transactions',
+      label: 'Branch Transaction Report',
+      subtitle: 'Details of all transactions',
+      color: Color(0xFFF97316),
+    ),
+    _ReportItem(
+      slug: 'profit-loss',
+      iconAsset: 'ic_sale_price_trend',
+      label: 'Profit and Loss Report',
+      subtitle: 'Sale profit and loss report',
+      color: Color(0xFF059669),
+    ),
+    _ReportItem(
+      slug: 'daily-sale',
+      iconAsset: 'sidebar_icons/sale_invoice_report',
+      label: 'Daily Sale Report',
+      subtitle: 'Sale, returns and expense day by day',
+      color: Color(0xFF2563EB),
+    ),
+    _ReportItem(
+      slug: 'hourly-sale',
+      iconAsset: 'ic_sale_price_trend',
+      label: 'Hourly Sale Report',
+      subtitle: 'Sale by hour of the day',
+      color: Color(0xFF0891B2),
+    ),
+    _ReportItem(
+      slug: 'top-products',
+      iconAsset: 'ic_top_products',
+      label: 'Top Selling Products',
+      subtitle: 'Best selling products with profit and stock',
+      color: Color(0xFF16A34A),
+    ),
+    _ReportItem(
+      slug: 'category-sales',
+      iconAsset: 'ic_top_products',
+      label: 'Category Wise Sale Report',
+      subtitle: 'Track sales by category',
+      color: Color(0xFFD97706),
+    ),
+    _ReportItem(
+      slug: 'stock-alert',
+      iconAsset: 'sidebar_icons/branch_stock',
+      label: 'Stock Alert Report',
+      subtitle: 'Low stock and dead stock',
+      color: Color(0xFFDC2626),
+    ),
+    _ReportItem(
+      slug: 'staff-sale',
+      iconAsset: 'sidebar_icons/customer',
+      label: 'Staff Wise Sale',
+      subtitle: 'Sale by user',
+      color: Color(0xFF7C3AED),
+    ),
+    _ReportItem(
+      slug: 'top-customers',
+      iconAsset: 'ic_top_customers',
+      label: 'Top Customers',
+      subtitle: 'Customers with the highest purchases',
+      color: Color(0xFFD97706),
+    ),
+    _ReportItem(
+      slug: 'discount-sales',
+      iconAsset: 'ic_net_amount',
+      label: 'Discount Wise Sale Report',
+      subtitle: 'Details of Discount Wise items',
+      color: Color(0xFFF59E0B),
+    ),
+    _ReportItem(
+      slug: 'product-profit-loss',
+      iconAsset: 'ic_sale_price_trend',
+      label: 'Product Profit & Loss Report',
+      subtitle: 'Stock, sales, returns and profit per product',
+      color: Color(0xFF16A34A),
+    ),
+    _ReportItem(
+      slug: 'pareto',
+      iconAsset: 'ic_top_customers',
+      label: 'Pareto Principle Report',
+      subtitle: 'Top 20% products, customers & balance',
+      color: Color(0xFF8B5CF6),
+    ),
+    _ReportItem(
+      slug: 'customer-ledger',
+      iconAsset: 'sidebar_icons/customer_account',
+      label: 'Customer Ledger',
+      subtitle: 'Customer payments and balance entries',
+      color: Color(0xFF6366F1),
+    ),
+    _ReportItem(
+      slug: 'customer-logs',
+      iconAsset: 'sidebar_icons/customer_account',
+      label: 'Customer Logs',
+      subtitle: 'Customer balance change history',
+      color: Color(0xFF7C3AED),
+    ),
+    _ReportItem(
+      slug: 'cash-difference',
+      iconAsset: 'sidebar_icons/difference',
+      label: 'Cash Difference Report',
+      subtitle: 'Cash in/out transaction record',
+      color: Color(0xFF0EA5E9),
+    ),
+    _ReportItem(
+      slug: 'inventory-counting',
+      iconAsset: 'ic_total_products',
+      label: 'Branch Inventory Counting Report',
+      subtitle: 'Complete Branch Inventory Counting Report',
+      color: Color(0xFFEC4899),
+    ),
+    _ReportItem(
+      slug: 'stock-damage',
+      iconAsset: 'sidebar_icons/stock_damage',
+      label: 'Inventory Stock Damage Report',
+      subtitle: 'Show All damage Stock',
+      color: Color(0xFF8B5CF6),
+    ),
+    _ReportItem(
+      slug: 'stock-logs',
+      iconAsset: 'sidebar_icons/branch_stock',
+      label: 'Stock Inventory Logs',
+      subtitle: 'Product stock and price change history',
+      color: Color(0xFF0891B2),
+    ),
+    _ReportItem(
+      slug: 'stock-movement',
+      iconAsset: 'sidebar_icons/branch_stock',
+      label: 'Stock Movement Log',
+      subtitle: 'Every stock in/out event with reason',
+      color: Color(0xFF0EA5E9),
+    ),
   ];
 
   bool _isDesktop(BuildContext context) =>
@@ -234,49 +294,89 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
 
   /// Index -> uski report screen (mobile push aur desktop pane dono use karte hain).
   Widget _screenForIndex(int index, String branchId) {
-    switch (index) {
-      case 0:
+    switch (_reports[index].slug) {
+      case 'dashboard':
         return AccountantBranchDashboardScreen(branchId: branchId);
-      case 1:
+      case 'sale-summary':
         return SaleSummaryScreen(branchId: branchId);
-      case 2:
-        return AccountantBranchInventoryReportScreen(branchId: branchId);
-      case 3:
-        return BranchCashCounterReportScreen(branchId: branchId);
-      case 4:
-        return InventoryCountingReportScreen(storeId: branchId);
-      case 5:
-        return AccountantBranchTransactionScreen(branchId: branchId);
-      case 6:
-        return AccountantCustomerReportScreen(branchId: branchId);
-      case 7:
-        return PnlReportScreen(branchId: branchId);
-      case 8:
-        return CategorySaleReportScreen(branchId: branchId);
-      case 9:
-        return DiscountWiseSaleReportScreen(branchId: branchId);
-      case 10:
-        return AccountantBranchStockDamageReportScreen(branchId: branchId);
-      case 11:
-        return ParetoReportScreen(branchId: branchId);
-      case 12:
-        return BranchCashDifferenceScreen(branchId: branchId);
-      case 13:
-        return CustomerLedgerReportScreen(branchId: branchId);
-      case 14:
-        return CustomerLogsScreen(branchId: branchId);
-      case 15:
-        return BranchStockInventoryLogsScreen(branchId: branchId);
-      case 16:
-        return ProductProfitLossReportScreen(branchId: branchId);
-      case 17:
-        return StockMovementScreen(branchId: branchId);
-      case 18:
-        return AssignedStockReportScreen(branchId: branchId);
-      case 19:
+      case 'sale-summary-digital':
         return SaleSummaryScreen(branchId: branchId, kind: SaleKind.digital);
-      case 20:
+      case 'sale-summary-pmg':
         return SaleSummaryScreen(branchId: branchId, kind: SaleKind.pmg);
+      case 'cash-counter':
+        return BranchCashCounterReportScreen(branchId: branchId);
+      case 'expenses':
+        return SimpleReportScreen(
+            key: const ValueKey('expenses'),
+            branchId: branchId,
+            report: SimpleReport.expense);
+      case 'customers':
+        return AccountantCustomerReportScreen(branchId: branchId);
+      case 'assigned-stock':
+        return AssignedStockReportScreen(branchId: branchId);
+      case 'stock-return':
+        return SimpleReportScreen(
+            key: const ValueKey('stock-return'),
+            branchId: branchId,
+            report: SimpleReport.stockReturn);
+      case 'inventory':
+        return AccountantBranchInventoryReportScreen(branchId: branchId);
+      case 'transactions':
+        return AccountantBranchTransactionScreen(branchId: branchId);
+      case 'profit-loss':
+        return PnlReportScreen(branchId: branchId);
+      case 'daily-sale':
+        return GraphReportScreen(
+            key: const ValueKey('daily-sale'),
+            branchId: branchId,
+            report: BranchGraphReport.dailySale);
+      case 'hourly-sale':
+        return GraphReportScreen(
+            key: const ValueKey('hourly-sale'),
+            branchId: branchId,
+            report: BranchGraphReport.hourlySale);
+      case 'top-products':
+        return GraphReportScreen(
+            key: const ValueKey('top-products'),
+            branchId: branchId,
+            report: BranchGraphReport.topProducts);
+      case 'category-sales':
+        return CategorySaleReportScreen(branchId: branchId);
+      case 'stock-alert':
+        return GraphReportScreen(
+            key: const ValueKey('stock-alert'),
+            branchId: branchId,
+            report: BranchGraphReport.stockAlert);
+      case 'staff-sale':
+        return GraphReportScreen(
+            key: const ValueKey('staff-sale'),
+            branchId: branchId,
+            report: BranchGraphReport.staffSale);
+      case 'top-customers':
+        return GraphReportScreen(
+            key: const ValueKey('top-customers'),
+            branchId: branchId,
+            report: BranchGraphReport.topCustomers);
+      case 'discount-sales':
+        return DiscountWiseSaleReportScreen(branchId: branchId);
+      case 'product-profit-loss':
+        return ProductProfitLossReportScreen(branchId: branchId);
+      case 'pareto':
+        return ParetoReportScreen(branchId: branchId);
+      case 'customer-ledger':
+        return CustomerLedgerReportScreen(branchId: branchId);
+      case 'customer-logs':
+        return CustomerLogsScreen(branchId: branchId);
+      case 'cash-difference':
+        return BranchCashDifferenceScreen(branchId: branchId);
+      case 'inventory-counting':
+        return InventoryCountingReportScreen(storeId: branchId);
+      case 'stock-damage':
+        return AccountantBranchStockDamageReportScreen(branchId: branchId);
+      case 'stock-logs':
+        return BranchStockInventoryLogsScreen(branchId: branchId);
+      case 'stock-movement':
+        return StockMovementScreen(branchId: branchId);
       default:
         return const SizedBox.shrink();
     }
@@ -329,9 +429,12 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
                         data: mq.copyWith(
                           size: Size(constraints.maxWidth, mq.size.height),
                         ),
-                        child: KeyedSubtree(
-                          key: ValueKey<int>(_selected),
-                          child: _screenForIndex(_selected, widget.branchId),
+                        child: Theme(
+                          data: BranchColor.theme(Theme.of(ctx)),
+                          child: KeyedSubtree(
+                            key: ValueKey<int>(_selected),
+                            child: _screenForIndex(_selected, widget.branchId),
+                          ),
                         ),
                       );
                     },
@@ -348,7 +451,8 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
 }
 
 // ── Desktop Sidebar ───────────────────────────────────────────────────────────
-class _ReportSidebar extends StatelessWidget {
+/// Navy sidebar: upar Dashboard, neeche "Reports" ke andar saari reports.
+class _ReportSidebar extends StatefulWidget {
   final List<_ReportItem> reports;
   final int selected;
   final ValueChanged<int> onSelect;
@@ -364,218 +468,99 @@ class _ReportSidebar extends StatelessWidget {
   });
 
   @override
+  State<_ReportSidebar> createState() => _ReportSidebarState();
+}
+
+class _ReportSidebarState extends State<_ReportSidebar> {
+  bool _open = true;
+
+  Widget _item(int i) => _SidebarItem(
+        item: widget.reports[i],
+        selected: i == widget.selected,
+        collapsed: widget.collapsed,
+        onTap: () => widget.onSelect(i),
+      );
+
+  @override
   Widget build(BuildContext context) {
+    final collapsed = widget.collapsed;
     final toggle = IconButton(
       tooltip: collapsed ? 'Expand' : 'Collapse',
-      onPressed: onToggle,
+      onPressed: widget.onToggle,
       icon: Icon(
         collapsed ? Icons.menu_rounded : Icons.menu_open_rounded,
-        color: const Color(0xFF1A1D23),
+        color: Colors.white,
         size: 20,
-      ),
-      style: IconButton.styleFrom(
-        backgroundColor: const Color(0xFFF5F6FA),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
 
     return Container(
-      width: collapsed ? 76 : 320,
-      color: Colors.white,
+      width: collapsed ? 76 : 280,
+      color: BranchColor.navy,
       child: ClipRect(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Header ───────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
-              child: collapsed
-                  ? Center(child: toggle)
-                  : Row(
-                      children: [
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Branch Reports',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF1A1D23),
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'Select a report',
-                                style: TextStyle(
-                                    fontSize: 12, color: AppColor.textHint),
-                              ),
-                            ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 10, 10),
+                child: Row(
+                  mainAxisAlignment: collapsed
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.spaceBetween,
+                  children: [
+                    if (!collapsed)
+                      const Expanded(
+                        child: Text(
+                          'Branch Reports',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
                           ),
                         ),
-                        toggle,
-                      ],
-                    ),
-            ),
-            const Divider(height: 1, color: Color(0xFFEEEEEE)),
-
-            // ── Report list ──────────────────────────────────────
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                children: _rows(),
+                      ),
+                    toggle,
+                  ],
+                ),
               ),
-            ),
-          ],
+              const Divider(height: 1, color: BranchColor.slate),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  children: [
+                    // Pehla item Dashboard hai.
+                    _item(0),
+                    if (!collapsed)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: ListTile(
+                          dense: true,
+                          onTap: () => setState(() => _open = !_open),
+                          leading: const Icon(Icons.format_list_bulleted,
+                              size: 20, color: Colors.white),
+                          title: const Text('Reports',
+                              style: TextStyle(
+                                  fontSize: 14, color: Colors.white)),
+                          trailing: Icon(
+                            _open
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    if (_open || collapsed)
+                      for (var i = 1; i < widget.reports.length; i++) _item(i),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    );
-  }
-
-  /// Flat list; same group ke items ek expandable header ke andar
-  /// (header pehle member ki jagah par).
-  List<Widget> _rows() {
-    final out = <Widget>[];
-    final done = <String>{};
-    for (var i = 0; i < reports.length; i++) {
-      final g = reports[i].group;
-      if (g == null) {
-        out.add(_SidebarItem(
-          item: reports[i],
-          selected: i == selected,
-          collapsed: collapsed,
-          onTap: () => onSelect(i),
-        ));
-      } else if (done.add(g)) {
-        out.add(_SidebarGroup(
-          title: g,
-          members: [
-            for (var j = 0; j < reports.length; j++)
-              if (reports[j].group == g) j,
-          ],
-          reports: reports,
-          selected: selected,
-          collapsed: collapsed,
-          onSelect: onSelect,
-        ));
-      }
-    }
-    return out;
-  }
-}
-
-/// Expandable group (jaise "Sale Summary" → Physical / Digital / PMG).
-class _SidebarGroup extends StatefulWidget {
-  final String title;
-  final List<int> members;
-  final List<_ReportItem> reports;
-  final int selected;
-  final bool collapsed;
-  final ValueChanged<int> onSelect;
-
-  const _SidebarGroup({
-    required this.title,
-    required this.members,
-    required this.reports,
-    required this.selected,
-    required this.collapsed,
-    required this.onSelect,
-  });
-
-  @override
-  State<_SidebarGroup> createState() => _SidebarGroupState();
-}
-
-class _SidebarGroupState extends State<_SidebarGroup> {
-  late bool _open = widget.members.contains(widget.selected);
-
-  @override
-  void didUpdateWidget(covariant _SidebarGroup old) {
-    super.didUpdateWidget(old);
-    // Group ki koi report select ho to group khula rahe.
-    if (widget.members.contains(widget.selected) &&
-        !old.members.contains(old.selected)) {
-      _open = true;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final first = widget.reports[widget.members.first];
-    final hasSelected = widget.members.contains(widget.selected);
-    final children = [
-      for (final i in widget.members)
-        _SidebarItem(
-          item: widget.reports[i],
-          selected: i == widget.selected,
-          collapsed: widget.collapsed,
-          onTap: () => widget.onSelect(i),
-        ),
-    ];
-
-    // Collapsed sidebar: sirf icons, group header ke bina.
-    if (widget.collapsed) return Column(children: children);
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-          child: Material(
-            color: hasSelected
-                ? first.color.withOpacity(0.06)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              onTap: () => setState(() => _open = !_open),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                child: Row(children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: first.color.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child:
-                        AppIcon(first.iconAsset, color: first.color, size: 18),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      widget.title,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight:
-                            hasSelected ? FontWeight.w800 : FontWeight.w600,
-                        color: const Color(0xFF1A1D23),
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    _open
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: const Color(0xFF6B7280),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-        ),
-        if (_open)
-          Padding(
-            padding: const EdgeInsets.only(left: 14),
-            child: Column(children: children),
-          ),
-      ],
     );
   }
 }
@@ -595,92 +580,43 @@ class _SidebarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (collapsed) {
-      return Tooltip(
-        message: item.label,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-          child: Material(
-            color: selected ? item.color.withOpacity(0.14) : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                height: 46,
-                child: Center(
-                  child: AppIcon(item.iconAsset, color: item.color, size: 20),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    return Padding(
+    final icon = AppIcon(item.iconAsset, color: Colors.white, size: 20);
+    final tile = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Material(
-        color: selected ? item.color.withOpacity(0.10) : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        color: selected ? BranchColor.slate : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          hoverColor: item.color.withOpacity(0.05),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: item.color.withOpacity(selected ? 0.18 : 0.10),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: AppIcon(item.iconAsset, color: item.color, size: 18),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        item.label,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.25,
-                          fontWeight:
-                              selected ? FontWeight.w800 : FontWeight.w600,
-                          color:
-                              selected ? item.color : const Color(0xFF1A1D23),
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (item.subtitle.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          item.subtitle,
-                          style: const TextStyle(
-                              fontSize: 11,
-                              height: 1.3,
-                              color: AppColor.textHint),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+          borderRadius: BorderRadius.circular(10),
+          hoverColor: BranchColor.slate.withValues(alpha: 0.5),
+          child: SizedBox(
+            height: 46,
+            child: collapsed
+                ? Center(child: icon)
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        icon,
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Text(
+                            item.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 14, color: Colors.white),
+                          ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
     );
+    return collapsed ? Tooltip(message: item.label, child: tile) : tile;
   }
 }
 

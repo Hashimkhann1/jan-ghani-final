@@ -207,6 +207,14 @@ final permissionsProvider =
   (ref) => PermissionsNotifier(),
 );
 
+/// Kya logged-in user ke paas yeh permission hai? Owner ke paas sab.
+/// Misal: `ref.watch(canProvider('sale_return.view'))`
+final canProvider = Provider.family<bool, String>((ref, permKey) {
+  final auth  = ref.watch(authProvider);
+  final perms = ref.watch(permissionsProvider);
+  return auth.isOwner || perms.isGranted(auth.userId, auth.role, permKey);
+});
+
 /// Kya logged-in user is module ('sale_invoice' / 'sale_return') mein
 /// discount de sakta hai? Owner hamesha, baqi sirf grant hone par.
 final canDiscountProvider = Provider.family<bool, String>((ref, module) {
@@ -214,4 +222,13 @@ final canDiscountProvider = Provider.family<bool, String>((ref, module) {
   final perms = ref.watch(permissionsProvider);
   return auth.isOwner ||
       perms.isGranted(auth.userId, auth.role, '$module.discount');
+});
+
+/// Kya logged-in user stock se zyada (minus mein) bech sakta hai?
+/// Owner hamesha, baqi sirf jab "Block minus stock sale" switch off ho.
+final canSellMinusProvider = Provider<bool>((ref) {
+  final auth  = ref.watch(authProvider);
+  final perms = ref.watch(permissionsProvider);
+  return auth.isOwner ||
+      perms.isGranted(auth.userId, auth.role, 'sale_invoice.minusSale');
 });

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jan_ghani_final/features/branch/dashboard/presentation/provider/dashboard_provider.dart';
@@ -12,6 +13,7 @@ import '../../../customer/data/model/customer_model.dart';
 import '../../../customer/presentation/provider/customer_provider.dart';
 import '../../data/datasource/sale_invoice_datasource.dart';
 import '../../data/model/held_invoice_model.dart';
+import '../../data/model/pack_barcode_model.dart';
 import '../../data/model/sale_invoice_model.dart';
 import 'held_invoice_provider.dart';
 
@@ -61,6 +63,43 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
     }
   }
 
+  // ── Stock guard ───────────────────────────────────────────
+  /// Taaza stock (held invoice mein purana snapshot ho sakta hai).
+  double _stockOf(BranchStockModel product) =>
+      _ref
+          .read(branchStockProvider)
+          .allProducts
+          .where((p) => p.productId == product.productId)
+          .firstOrNull
+          ?.quantity ??
+      product.quantity;
+
+  /// Is product ki cart mein kul qty — normal aur pack lines mila kar.
+  double qtyInCart(String productId, {String? exceptCartId}) => state.cartItems
+      .where((i) =>
+          i.product.productId == productId && i.cartId != exceptCartId)
+      .fold(0.0, (s, i) => s + i.quantity);
+
+  /// Kya is product ki [qty] bik sakti hai? Digital ka stock nahi hota.
+  bool canSell(BranchStockModel product, double qty) =>
+      product.isDigital ||
+      _ref.read(canSellMinusProvider) ||
+      qty <= _stockOf(product);
+
+  String stockErrorFor(BranchStockModel product) {
+    final stock = _stockOf(product);
+    if (stock <= 0) return '${product.name} — stock khatam hai (0 ya negative)';
+    final s = stock.toStringAsFixed(stock % 1 == 0 ? 0 : 2);
+    return '${product.name} — stock sirf $s hai';
+  }
+
+  bool _rejectStock(BranchStockModel product) {
+    // Pehle null, taake wahi error dobara bhi dikhe.
+    state = state.copyWith(errorMessage: null);
+    state = state.copyWith(errorMessage: stockErrorFor(product));
+    return false;
+  }
+
   // ── Cart ──────────────────────────────────────────────────
   bool addToCartByBarcode(String query) {
     final allProducts = _ref.read(branchStockProvider).allProducts;
@@ -89,10 +128,17 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
     ]);
   }
 
-  void addToCart(BranchStockModel product,
-      {String entryMethod = kEntryManual}) {
-    // Negative stock physical products can't be sold (UI shows a toast).
-    if (!product.isDigital && product.quantity <= 0) return;
+  /// [pack] diya ho to [quantity] = kitne pack.
+  bool addToCart(BranchStockModel product,
+      {double quantity = 1,
+      String entryMethod = kEntryManual,
+      PackBarcode? pack}) {
+    // Digital line ki qty hamesha 1.
+    final count = product.isDigital || quantity <= 0 ? 1.0 : quantity;
+    final qty = pack == null ? count : count * pack.qty;
+    if (!canSell(product, qtyInCart(product.productId) + qty)) {
+      return _rejectStock(product);
+    }
 
     // Digital lines: separate invoice from physical, withdraw stands alone.
     if (state.cartItems.isNotEmpty) {
@@ -100,23 +146,24 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
       if (cartDigital != product.isDigital) {
         state = state.copyWith(
             errorMessage: 'Digital aur normal products alag invoice mein bechein');
-        return;
+        return false;
       }
       if (product.isDigital &&
           (state.hasWithdraw || product.isDigitalWithdraw)) {
         state = state.copyWith(
             errorMessage: 'Cash Withdraw ka alag invoice banayein');
-        return;
+        return false;
       }
     }
 
-    final idx = state.cartItems
-        .indexWhere((i) => i.product.productId == product.productId);
-    if (idx != -1 && product.isDigital) return; // qty stays 1
+    // Pack ki apni line (apna rate), khule maal ki alag.
+    final idx = state.cartItems.indexWhere((i) =>
+        i.product.productId == product.productId && i.packId == pack?.id);
+    if (idx != -1 && product.isDigital) return false; // qty stays 1
     if (idx != -1) {
       final items = [...state.cartItems];
       items[idx] = items[idx].copyWith(
-        quantity:    items[idx].quantity + 1,
+        quantity:    items[idx].quantity + qty,
         entryMethod: mergeEntryMethod(items[idx].entryMethod, entryMethod),
       );
       state = state.copyWith(cartItems: items);
@@ -128,9 +175,13 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
           CartItem(
             entryMethod:    entryMethod,
             cartId:         const Uuid().v4(),
-            product:        product,
-            quantity:       1,
-            salePrice:      product.sellingPrice,
+            packId:         pack?.id,
+            product:        pack == null
+                ? product
+                : product.asPackLine(pack.label, pack.barcode),
+            quantity:       qty,
+            salePrice:      pack?.unitPriceFor(product.sellingPrice) ??
+                product.sellingPrice,
             taxAmount:      0,
             discountAmount: 0,
           ),
@@ -138,6 +189,7 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
       );
     }
     _resetPayments();
+    return true;
   }
 
   void removeFromCart(String cartId) {
@@ -147,13 +199,21 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
     _resetPayments();
   }
 
-  void updateQuantity(String cartId, double qty) {
-    if (qty <= 0) return;
-    if (state.cartItems.any((i) => i.cartId == cartId && i.product.isDigital)) {
-      return;
+  /// `false` = stock kam hai, qty nahi badli.
+  bool updateQuantity(String cartId, double qty) {
+    if (qty <= 0) return true;
+    final item =
+        state.cartItems.where((i) => i.cartId == cartId).firstOrNull;
+    if (item == null || item.product.isDigital) return true;
+    // Qty kam karna hamesha allowed.
+    if (qty > item.quantity &&
+        !canSell(item.product,
+            qtyInCart(item.product.productId, exceptCartId: cartId) + qty)) {
+      return _rejectStock(item.product);
     }
     _update(cartId, (i) => i.copyWith(quantity: qty));
     _resetPayments();
+    return true;
   }
 
   void updateSalePrice(String cartId, double price) {
@@ -193,16 +253,23 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
     _resetPayments();
   }
 
-  void updateSubTotal(String cartId, double newSubTotal) {
-    if (newSubTotal < 0) return;
-    if (_isFeeLine(cartId)) return;
+  /// `false` = is raqam ki qty stock se zyada banti hai.
+  bool updateSubTotal(String cartId, double newSubTotal) {
+    if (newSubTotal < 0) return true;
+    if (_isFeeLine(cartId)) return true;
     final item = state.cartItems.firstWhere((i) => i.cartId == cartId);
-    if (item.salePrice <= 0) return;
+    if (item.salePrice <= 0) return true;
     final newQty =
         (newSubTotal - item.taxAmount + item.discountAmount) / item.salePrice;
-    if (newQty <= 0) return;
+    if (newQty <= 0) return true;
+    if (newQty > item.quantity &&
+        !canSell(item.product,
+            qtyInCart(item.product.productId, exceptCartId: cartId) + newQty)) {
+      return _rejectStock(item.product);
+    }
     _update(cartId, (i) => i.copyWith(quantity: newQty));
     _resetPayments();
+    return true;
   }
 
   bool _isFeeLine(String cartId) =>
@@ -305,6 +372,7 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
   // ── Hold Invoice ──────────────────────────────────────────
   Future<void> holdCurrentInvoice({String? label}) async {
     if (state.cartItems.isEmpty) return;
+    if (!_ref.read(canProvider('held_invoice.view'))) return;
     await _ref.read(heldInvoicesProvider.notifier).holdInvoice(
       invoiceNo:  state.invoiceNo,
       customer:   state.selectedCustomer,
@@ -317,6 +385,7 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
   }
 
   Future<void> resumeHeldInvoice(HeldInvoice held) async {
+    if (!_ref.read(canProvider('held_invoice.edit'))) return;
     if (state.cartItems.isNotEmpty) {
       await holdCurrentInvoice(label: 'Auto-held');
     }
@@ -344,6 +413,13 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
     double? payAmount,
   }) async {
     if (state.cartItems.isEmpty) return false;
+
+    // Aakhri check: held invoice ya switch badalne ke baad bhi minus na ho.
+    for (final i in state.cartItems) {
+      if (!canSell(i.product, qtyInCart(i.product.productId))) {
+        return _rejectStock(i.product);
+      }
+    }
 
     if (state.hasCreditPayment && state.selectedCustomer == null) {
       state = state.copyWith(
@@ -447,6 +523,10 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
 
   void setSaleType(SaleType type) {
     if (type == state.saleType) return;
+    if (type == SaleType.saleReturn &&
+        !_ref.read(canProvider('sale_return.view'))) {
+      return;
+    }
     state = SaleInvoiceState(
       invoiceNo: state.invoiceNo,
       date:      DateTime.now(),

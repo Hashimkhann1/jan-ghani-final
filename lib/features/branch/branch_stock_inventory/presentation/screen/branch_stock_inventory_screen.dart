@@ -1,3 +1,7 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/barcode_scan_screen.dart';
+import 'package:jan_ghani_final/core/widget/barcode_scan_screen.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -138,6 +142,15 @@ class _BranchStockInventoryScreenState
     }
   }
 
+  /// Phone: camera se barcode scan karke product dhundo.
+  Future<void> _scanWithCamera() async {
+    final code = await Navigator.of(context, rootNavigator: true).push<String>(
+        MaterialPageRoute(builder: (_) => const BarcodeScanScreen()));
+    if (code == null || !mounted) return;
+    _searchCtrl.text = code;
+    _onSearchChanged(code);
+  }
+
   // ── Submit: barcode exact match try karo, warna normal search ──
   void _onSearchSubmitted(String value) {
     final query = value.trim();
@@ -217,18 +230,7 @@ class _BranchStockInventoryScreenState
 
     ref.listen<InventoryPageState>(inventoryPageProvider, (_, next) {
       if (next.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:         Text(next.errorMessage!),
-          backgroundColor: AppColor.error,
-          behavior:        SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10)),
-          action: SnackBarAction(
-            label:     'OK',
-            textColor: Colors.white,
-            onPressed: notifier.clearError,
-          ),
-        ));
+        AppToast.error(next.errorMessage!, onClose: () => notifier.clearError());
       }
     });
 
@@ -239,7 +241,18 @@ class _BranchStockInventoryScreenState
         toolbarHeight: 60,
         actions: [
           if (canExchange) ...[
-            FilledButton.icon(
+            context.isMobileWidth
+              ? IconButton.filled(
+                  tooltip: 'Stock Exchange',
+                  onPressed: () => showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (_) => const StockExchangeDialog(),
+                  ),
+                  style: IconButton.styleFrom(backgroundColor: BranchColor.navy),
+                  icon: const Icon(Icons.swap_horiz_rounded, size: 20, color: Colors.white),
+                )
+              : FilledButton.icon(
               onPressed: () => showDialog(
                 context: context,
                 barrierDismissible: false,
@@ -266,7 +279,7 @@ class _BranchStockInventoryScreenState
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
@@ -288,14 +301,13 @@ class _BranchStockInventoryScreenState
                 return 'Rs $s';
               }
 
-              return Row(children: [
+              return ResponsiveRow(childrenAreExpanded: true, children: [
                 SummaryCard(
                   title: 'Total Products',
                   value: '${posState.totalProducts.toStringAsFixed(0)}',
                   iconAsset: 'ic_total_products',
                   color: BranchColor.navy,
                 ),
-                const SizedBox(width: 12),
                 SummaryCard(
                   title: 'Total Quantity',
                   value: totalQty.toStringAsFixed(2),
@@ -303,7 +315,6 @@ class _BranchStockInventoryScreenState
                   color: AppColor.info,
                 ),
                 if (canSeeCost) ...[
-                  const SizedBox(width: 12),
                   SummaryCard(
                     title: 'Total Purchase Price',
                     value: fmtAmt(totalCostVal),
@@ -311,7 +322,6 @@ class _BranchStockInventoryScreenState
                     color: AppColor.warning,
                   ),
                 ],
-                const SizedBox(width: 12),
                 SummaryCard(
                   title: 'Total Sale Price',
                   value: fmtAmt(totalSaleVal),
@@ -324,11 +334,11 @@ class _BranchStockInventoryScreenState
             const SizedBox(height: 16),
 
             // ── Search + Filters ─────────────────────────────────
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                SizedBox(
-                  width: 280,
+            Builder(builder: (context) {
+              final Widget searchBox = SizedBox(
+                  width: context.isMobileWidth
+                      ? MediaQuery.sizeOf(context).width - 32
+                      : 280,
                   child: KeyboardListener(
                     focusNode:  _searchKbFocus,
                     onKeyEvent: _handleSearchKey,
@@ -355,6 +365,13 @@ class _BranchStockInventoryScreenState
                             setState(() => _highlightedIndex = -1);
                           },
                         )
+                            : isMobilePlatform
+                            ? IconButton(
+                          tooltip: 'Camera se barcode scan',
+                          icon: const Icon(Icons.qr_code_scanner_rounded,
+                              size: 20, color: BranchColor.navy),
+                          onPressed: _scanWithCamera,
+                        )
                             : null,
                         filled:    true,
                         contentPadding: const EdgeInsets.symmetric(
@@ -362,8 +379,11 @@ class _BranchStockInventoryScreenState
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
+                );
+              final Widget filters = SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                if (!context.isMobileWidth) ...[searchBox, const SizedBox(width: 12)],
                 ...[
                   ('all',          'All'),
                   ('in_stock',     'In Stock'),
@@ -380,6 +400,7 @@ class _BranchStockInventoryScreenState
                 )),
 
                 // ── Hint text ──────────────────────────────────
+                if (!context.isMobileWidth) ...[
                 const SizedBox(width: 8),
                 const Icon(Icons.info_outline_rounded,
                     size: 12, color: AppColor.textHint),
@@ -388,8 +409,15 @@ class _BranchStockInventoryScreenState
                   'Barcode scan → row highlight  |  ↑↓ navigate  |  Esc clear',
                   style: TextStyle(fontSize: 10, color: AppColor.textHint),
                 ),
+                ],
               ]),
-            ),
+            );
+              if (!context.isMobileWidth) return filters;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [searchBox, const SizedBox(height: 8), filters],
+              );
+            }),
 
             const SizedBox(height: 12),
 
@@ -416,7 +444,8 @@ class _BranchStockInventoryScreenState
             const SizedBox(height: 8),
 
             // ── Pagination Controls (bottom) ─────────────────────
-            _PaginationBar(state: state, notifier: notifier),
+            if (!context.isMobileWidth)
+              _PaginationBar(state: state, notifier: notifier),
           ],
         ),
       ),
@@ -434,6 +463,40 @@ class _PaginationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.totalCount == 0) return const SizedBox.shrink();
+
+    if (context.isMobileWidth) {
+      return Row(children: [
+        Expanded(
+          child: Text(
+            '${state.fromRow}–${state.toRow} of ${state.totalCount}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontSize: 12, color: AppColor.textSecondary),
+          ),
+        ),
+        _NavBtn(
+          icon:      Icons.chevron_left_rounded,
+          tooltip:   'Previous page',
+          enabled:   state.hasPrev,
+          onPressed: notifier.prevPage,
+        ),
+        if (state.totalPages > 1) ...[
+          const SizedBox(width: 6),
+          _PageJumper(state: state, notifier: notifier),
+          Text(' / ${state.totalPages}',
+              style: const TextStyle(
+                  fontSize: 12, color: AppColor.textSecondary)),
+          const SizedBox(width: 6),
+        ],
+        _NavBtn(
+          icon:      Icons.chevron_right_rounded,
+          tooltip:   'Next page',
+          enabled:   state.hasNext,
+          onPressed: notifier.nextPage,
+        ),
+      ]);
+    }
 
     return Row(children: [
       Text(
@@ -687,6 +750,22 @@ class _InventoryTable extends ConsumerWidget {
     final auth       = ref.watch(authProvider);
     final canSeeCost = auth.isOwner || auth.isManager;
 
+    if (context.isMobileWidth) {
+      return ListView.builder(
+        // Apna controller nahi: upar wale cards isi scroll se hat'te hain.
+        itemCount: rows.length,
+        itemBuilder: (context, i) => _MobileStockCard(
+          row: rows[i],
+          canSeeCost: canSeeCost,
+          canDelete: auth.isOwner || auth.isManager,
+          isHighlighted: i == highlightedIndex,
+          onTap: () => onRowTap(i),
+          onEdit: () => _openEditDialog(context, rows[i], auth),
+          onDelete: () => _openDeleteDialog(context, rows[i]),
+        ),
+      );
+    }
+
     return LayoutBuilder(builder: (context, constraints) {
       final hiddenWidth = canSeeCost ? 0.0 : _widths[_costPriceColIdx];
       final tableWidth  = (_totalWidth - hiddenWidth)
@@ -775,19 +854,147 @@ class _InventoryTable extends ConsumerWidget {
       );
 
   void _showDenied(BuildContext ctx, WidgetRef ref, String action) =>
-      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-        content:         Text('Only manager can $action products'),
-        backgroundColor: AppColor.error,
-        behavior:        SnackBarBehavior.floating,
+      AppToast.error('Only manager can $action products', onClose: () =>
+              ref.read(inventoryPageProvider.notifier).clearError());
+}
+
+// ── Phone: ek product ek card ─────────────────────────────────────
+class _MobileStockCard extends StatelessWidget {
+  final BranchStockModel row;
+  final bool canSeeCost;
+  final bool canDelete;
+  final bool isHighlighted;
+  final VoidCallback onTap;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _MobileStockCard({
+    required this.row,
+    required this.canSeeCost,
+    required this.canDelete,
+    required this.isHighlighted,
+    required this.onTap,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final qtyColor = row.isOutOfStock
+        ? AppColor.error
+        : row.isLowStock
+            ? AppColor.warning
+            : AppColor.success;
+    final codes = splitBarcodes(row.barcode);
+    final shelf = (row.shelfName ?? '').isEmpty ? '—' : row.shelfName!;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: isHighlighted
+            ? BranchColor.navy.withValues(alpha: 0.08)
+            : Colors.white,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10)),
-        action: SnackBarAction(
-          label:     'OK',
-          textColor: Colors.white,
-          onPressed: () =>
-              ref.read(inventoryPageProvider.notifier).clearError(),
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+              color: isHighlighted ? BranchColor.navy : BranchColor.line),
         ),
-      ));
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(children: [
+                  Expanded(
+                    child: Text(row.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColor.textPrimary)),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints:
+                        const BoxConstraints.tightFor(width: 36, height: 28),
+                    padding: EdgeInsets.zero,
+                    style: IconButton.styleFrom(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                    tooltip: 'Edit',
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined,
+                        size: 19, color: BranchColor.navy),
+                  ),
+                  if (canDelete)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      constraints:
+                          const BoxConstraints.tightFor(width: 36, height: 28),
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      tooltip: 'Delete',
+                      onPressed: onDelete,
+                      icon: const Icon(Icons.delete_outline_rounded,
+                          size: 19, color: AppColor.error),
+                    ),
+                ]),
+                Text(
+                  '${row.sku}${codes.isEmpty ? '' : '  •  ${codes.join(', ')}'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 11, color: AppColor.textSecondary),
+                ),
+                const SizedBox(height: 5),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _value('Shelf', shelf, BranchColor.navy),
+                      _value(
+                          'Stock',
+                          '${_DataRow._fmt(row.quantity)} ${row.unitOfMeasure}',
+                          qtyColor),
+                      if (canSeeCost)
+                        _value('Purchase', row.costPriceLabel,
+                            AppColor.textPrimary),
+                      _value('Sale', row.sellingPriceLabel, BranchColor.navy),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _value(String label, String value, Color color) => Flexible(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 10, color: AppColor.textSecondary)),
+            Text(value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: color)),
+          ],
+        ),
+      );
 }
 
 // ── Single data row ───────────────────────────────────────────────
@@ -1051,15 +1258,8 @@ class _BarcodeCell extends StatelessWidget {
   const _BarcodeCell({required this.codes, required this.color});
 
   Future<void> _copy(BuildContext context, String code) async {
-    final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: code));
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content:  Text('Barcode copy ho gaya: $code'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ));
+    AppToast.success('Barcode copy ho gaya: $code');
   }
 
   @override

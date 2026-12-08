@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../../../../core/color/app_color.dart';
-import '../../../../../../core/widget/app_icon.dart';
 import '../../../../../../core/widget/dropwdown/app_drop_down.dart';
 import '../../../common/export/report_export_button.dart';
 import '../../data/service/sale_summary_export_sheets.dart';
@@ -17,6 +16,8 @@ import '../provider/sale_summary_provider.dart';
 import '../widget/sale_invoice_detail_panel.dart';
 import '../widget/sale_invoice_table.dart';
 import '../widget/sale_summary_trend_dialog.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class SaleSummaryScreen extends ConsumerStatefulWidget {
   const SaleSummaryScreen(
@@ -44,7 +45,7 @@ class _SaleSummaryScreenState extends ConsumerState<SaleSummaryScreen> {
       '${v < 0 ? '- ' : ''}Rs ${_amtFmt.format(v.abs().round())}';
 
   ThemeData _pickerTheme(BuildContext ctx) => Theme.of(ctx).copyWith(
-        colorScheme: const ColorScheme.light(primary: AppColor.primary),
+        colorScheme: const ColorScheme.light(primary: BranchColor.navy),
       );
 
   // Filter dialog ka draft — "Apply" dabane par hi data load hota hai.
@@ -213,7 +214,7 @@ class _SaleSummaryScreenState extends ConsumerState<SaleSummaryScreen> {
         label: 'Net Sale',
         value: _fmtAmt(summary.netSale),
         icon:  'ic_net_amount',
-        color: AppColor.primary,
+        color: BranchColor.navy,
       ),
       _StatCard(
         label: 'Total Collected (Customers)',
@@ -224,21 +225,21 @@ class _SaleSummaryScreenState extends ConsumerState<SaleSummaryScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor:  Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation:        0,
         surfaceTintColor: Colors.transparent,
         title: Text(
           widget.kind == SaleKind.physical ? 'Sale Summary' : widget.kind.title,
           style: TextStyle(
-            fontSize:   17,
+            fontSize:   22,
             fontWeight: FontWeight.w700,
             color:      Color(0xFF1A1D23),
           ),
         ),
         actions: [
-          ReportFilterButton(
+          ReportFilterButton(range: (state.fromDate, state.toDate), 
             onPressed:   _openFilters,
             activeCount: state.selectedCustomerId != null ? 1 : 0,
           ),
@@ -293,10 +294,6 @@ class _SaleSummaryScreenState extends ConsumerState<SaleSummaryScreen> {
           ),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -313,7 +310,7 @@ class _SaleSummaryScreenState extends ConsumerState<SaleSummaryScreen> {
                           padding: EdgeInsets.symmetric(vertical: 80),
                           child: Center(
                             child: CircularProgressIndicator(
-                                color: AppColor.primary),
+                                color: BranchColor.navy),
                           ),
                         )
                       : isWide
@@ -450,51 +447,8 @@ class _PickerField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize:   11,
-              fontWeight: FontWeight.w600,
-              color:      AppColor.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          InkWell(
-            onTap:        onTap,
-            borderRadius: BorderRadius.circular(8),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-              decoration: BoxDecoration(
-                color:        AppColor.grey100,
-                borderRadius: BorderRadius.circular(8),
-                border:       Border.all(color: AppColor.grey200),
-              ),
-              child: Row(
-                children: [
-                  const AppIcon('ic_calendar',
-                      size: 16, color: AppColor.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize:   13,
-                        fontWeight: FontWeight.w600,
-                        color:      Color(0xFF1A1D23),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
+  Widget build(BuildContext context) =>
+      ReportDateField(label: label, value: value, onTap: onTap);
 }
 
 class _StatCard extends StatelessWidget {
@@ -511,12 +465,8 @@ class _StatCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => DashboardStatCard(
-    title:     label,
-    value:     value,
-    iconAsset: icon,
-    color:     color,
-  );
+  Widget build(BuildContext context) =>
+      DashboardStatCard(title: label, value: value, color: color, iconAsset: icon);
 }
 
 
@@ -560,7 +510,7 @@ class _InvoiceTile extends StatelessWidget {
                         style: const TextStyle(
                             fontSize:   13,
                             fontWeight: FontWeight.w700,
-                            color:      AppColor.primary)),
+                            color:      BranchColor.navy)),
                     const SizedBox(height: 2),
                     Text(inv.customerLabel,
                         maxLines: 1,
@@ -591,7 +541,7 @@ class _InvoiceTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color:        const Color(0xFFF5F6FA),
+                color:        const Color(0xFFF7F8FC),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Row(children: [

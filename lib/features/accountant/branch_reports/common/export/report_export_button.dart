@@ -3,6 +3,7 @@ import '../../../../../core/color/app_color.dart';
 import '../action/report_action_style.dart';
 import 'report_excel_export.dart';
 import 'report_file_export.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 enum _Choice { excel, pdf, csv, all }
 
@@ -104,7 +105,8 @@ class _ReportExportButtonState extends State<ReportExportButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.enabled && !_busy;
-    final wide    = widget.labeled ?? ReportActionStyle.isWide(context);
+    final wide    =
+        widget.labeled ?? MediaQuery.of(context).size.width >= 1100;
     final spinner = const SizedBox(
         width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2));
 
@@ -136,14 +138,14 @@ class _ReportExportButtonState extends State<ReportExportButton> {
           ? Padding(
               padding: ReportActionStyle.wideGap,
               child: IgnorePointer(
-                child: ElevatedButton.icon(
+                child: OutlinedButton.icon(
                   onPressed: enabled ? () {} : null,
-                  style: ReportActionStyle.filled(),
+                  style: ReportActionStyle.outlined(),
                   icon: _busy
                       ? const SizedBox(
                           width: 16, height: 16,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
+                              strokeWidth: 2))
                       : const Icon(Icons.file_download_outlined, size: 18),
                   label: Text(widget.label),
                 ),
@@ -170,7 +172,7 @@ class _Item extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        Icon(icon, size: 20, color: AppColor.primary),
+        Icon(icon, size: 20, color: BranchColor.navy),
         const SizedBox(width: 10),
         Text(label),
       ]);

@@ -14,6 +14,7 @@ import '../../data/model/accountant_branch_stock_inventory_model.dart';
 import '../../data/service/accountant_branch_inventory_excel_service.dart';
 import '../../data/service/accountant_branch_inventory_pdf_service.dart';
 import '../provider/accountant_branch_stock_inventory_provider.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 class AccountantBranchInventoryReportScreen extends ConsumerStatefulWidget {
   const AccountantBranchInventoryReportScreen({super.key, required this.branchId});
@@ -66,7 +67,7 @@ class _AccountantBranchInventoryReportScreenState
               decoration: InputDecoration(
                 hintText: 'Product name, SKU or barcode...',
                 hintStyle: const TextStyle(fontSize: 13, color: AppColor.textHint),
-                prefixIcon: const AppIcon('ic_search', size: 20, color: AppColor.primary),
+                prefixIcon: const AppIcon('ic_search', size: 20, color: BranchColor.navy),
                 suffixIcon: state.searchQuery.isNotEmpty
                     ? IconButton(
                         icon: const AppIcon('ic_clear', size: 18, color: AppColor.textHint),
@@ -85,7 +86,7 @@ class _AccountantBranchInventoryReportScreenState
                     borderSide: const BorderSide(color: AppColor.grey200)),
                 focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: AppColor.primary, width: 1.5)),
+                    borderSide: const BorderSide(color: BranchColor.navy, width: 1.5)),
               ),
             ),
             const SizedBox(height: 12),
@@ -102,7 +103,7 @@ class _AccountantBranchInventoryReportScreenState
               spacing: 8,
               runSpacing: 8,
               children: [
-                _FilterChip(label: 'All', selected: state.stockFilter == null, color: AppColor.primary, onTap: () => notifier.setStockFilter(null)),
+                _FilterChip(label: 'All', selected: state.stockFilter == null, color: BranchColor.navy, onTap: () => notifier.setStockFilter(null)),
                 _FilterChip(
                   label: 'In Stock',
                   selected: state.stockFilter == StockStatus.inStock,
@@ -161,7 +162,7 @@ class _AccountantBranchInventoryReportScreenState
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       body: desktop
           ? _DesktopLayout(
         state: state,
@@ -307,7 +308,7 @@ class _DesktopLayout extends StatelessWidget {
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1A1D23)),
                 style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF5F6FA),
+                  backgroundColor: const Color(0xFFF7F8FC),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
@@ -430,7 +431,7 @@ class _InventorySearchField extends StatelessWidget {
       isDense: true,
       hintText: 'Search product, SKU or barcode...',
       hintStyle: const TextStyle(fontSize: 13, color: AppColor.textHint),
-      prefixIcon: const AppIcon('ic_search', size: 18, color: AppColor.primary),
+      prefixIcon: const AppIcon('ic_search', size: 18, color: BranchColor.navy),
       suffixIcon: query.isNotEmpty
           ? IconButton(
               icon: const AppIcon('ic_clear', size: 16, color: AppColor.textHint),
@@ -441,13 +442,13 @@ class _InventorySearchField extends StatelessWidget {
             )
           : null,
       filled: true,
-      fillColor: const Color(0xFFF5F6FA),
+      fillColor: const Color(0xFFF7F8FC),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColor.primary, width: 1.5)),
+          borderSide: const BorderSide(color: BranchColor.navy, width: 1.5)),
     ),
   );
 }
@@ -539,7 +540,7 @@ class _TH extends StatelessWidget {
     child: Text(
       label,
       textAlign: right ? TextAlign.right : center ? TextAlign.center : TextAlign.left,
-      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColor.textHint, letterSpacing: 0.6),
+      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: const Color(0xFF4B5160), letterSpacing: 0.6),
     ),
   );
 }
@@ -655,7 +656,7 @@ class _TableRow extends StatelessWidget {
             flex: 3,
             child: Text(fmtAmt(item.salePrice),
                 textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColor.primary)),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: BranchColor.navy)),
           ),
           Expanded(
             flex: 3,
@@ -721,13 +722,13 @@ class _MobileLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         title: const Text('Inventory Report',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF1A1D23))),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF1A1D23))),
         actions: [
           ReportFilterButton(
             onPressed:   onFilters,
@@ -737,10 +738,6 @@ class _MobileLayout extends StatelessWidget {
           ReportRefreshButton(onPressed: notifier.load),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: Column(
         children: [
@@ -757,7 +754,7 @@ class _MobileLayout extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: 90,
-                    child: _MobileSummaryCard(label: 'Total', value: '${state.summary.totalProducts}', icon: 'ic_total_products', color: AppColor.primary),
+                    child: _MobileSummaryCard(label: 'Total', value: '${state.summary.totalProducts}', icon: 'ic_total_products', color: BranchColor.navy),
                   ),
                   const SizedBox(width: 8),
                   SizedBox(
@@ -825,7 +822,7 @@ class _MobileLayout extends StatelessWidget {
               fmtQty: fmtQty,
             ),
           ),
-          Container(height: 6, color: const Color(0xFFF5F6FA)),
+          Container(height: 6, color: const Color(0xFFF7F8FC)),
 
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -948,7 +945,7 @@ class _ValuesRow extends StatelessWidget {
           qtyLabel = 'Out of Stock Qty';
           break;
         default:
-          accentColor = AppColor.primary;
+          accentColor = BranchColor.navy;
           qtyLabel = categoryFilter != null ? 'Category Qty' : 'Total Qty';
       }
     }
@@ -969,7 +966,7 @@ class _ValuesRow extends StatelessWidget {
       const SizedBox(width: 8),
       Expanded(child: _ValueCard(label: 'Purchase Value', value: fmtAmt(purchaseVal), icon: 'ic_purchase_price', color: const Color(0xFF8B5CF6))),
       const SizedBox(width: 8),
-      Expanded(child: _ValueCard(label: 'Sale Value', value: fmtAmt(saleVal), icon: 'ic_sale_price_trend', color: AppColor.primary)),
+      Expanded(child: _ValueCard(label: 'Sale Value', value: fmtAmt(saleVal), icon: 'ic_sale_price_trend', color: BranchColor.navy)),
     ]);
   }
 }
@@ -1147,12 +1144,12 @@ class _InventoryCard extends StatelessWidget {
           Container(
             margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            decoration: BoxDecoration(color: const Color(0xFFF5F6FA), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: const Color(0xFFF7F8FC), borderRadius: BorderRadius.circular(10)),
             child: IntrinsicHeight(
               child: Row(children: [
                 Expanded(child: _PriceTile(icon: 'ic_purchase_price', label: 'Purchase', value: fmtAmt(item.purchasePrice), color: const Color(0xFF8B5CF6))),
                 VerticalDivider(width: 1, thickness: 1, color: Colors.grey.shade200),
-                Expanded(child: _PriceTile(icon: 'ic_sale_price_trend', label: 'Sale', value: fmtAmt(item.salePrice), color: AppColor.primary)),
+                Expanded(child: _PriceTile(icon: 'ic_sale_price_trend', label: 'Sale', value: fmtAmt(item.salePrice), color: BranchColor.navy)),
                 VerticalDivider(width: 1, thickness: 1, color: Colors.grey.shade200),
                 Expanded(child: _PriceTile(icon: 'ic_card_sale', label: 'Wholesale', value: fmtAmt(item.wholesalePrice), color: const Color(0xFF0EA5E9))),
               ]),

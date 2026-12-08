@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -178,12 +179,7 @@ class _AddLedgerDialogState extends ConsumerState<AddLedgerDialog> {
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content:         Text('Error: $e'),
-            backgroundColor: AppColor.error,
-          ),
-        );
+        AppToast.error('Error: $e');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -246,14 +242,14 @@ class _AddLedgerDialogState extends ConsumerState<AddLedgerDialog> {
                           size:  20),
                     ),
                     const SizedBox(width: 12),
-                    const Column(
+                    Expanded(
+                      child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Payment Record', style: TextStyle(fontSize:   16, fontWeight: FontWeight.w700)),
                         Text('Record a customer payment', style: TextStyle(fontSize: 12, color:    AppColor.textSecondary)),
                       ],
-                    ),
-                    const Spacer(),
+                    )),
                     IconButton(
                       onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
                       icon:  const Icon(Icons.close_rounded),

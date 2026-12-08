@@ -1,5 +1,6 @@
 // presentation/screen/inventory_counting_screen.dart
 
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../authentication/presentation/provider/auth_provider.dart';
@@ -182,13 +183,7 @@ class _ProductListTileState extends State<_ProductListTile> {
   Future<void> _handleSubmit() async {
     final value = double.tryParse(_controller.text.trim());
     if (value == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sirf number likho'),
-          backgroundColor: Colors.orange,
-          duration: Duration(seconds: 1),
-        ),
-      );
+      AppToast.warning('Sirf number likho');
       return;
     }
 
@@ -199,12 +194,7 @@ class _ProductListTileState extends State<_ProductListTile> {
     // Agar error aaya toh spinner hata do — tile wapas active ho jaye
     if (!success && mounted) {
       setState(() => _isSubmitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Save nahi hua, dobara try karo'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppToast.error('Save nahi hua, dobara try karo');
     }
     // Success pe tile list se remove ho jata hai — setState zaroori nahi
   }

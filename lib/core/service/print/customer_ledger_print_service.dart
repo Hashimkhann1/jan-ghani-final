@@ -1,3 +1,4 @@
+import 'package:jan_ghani_final/core/service/print/print_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -10,8 +11,6 @@ class CustomerLedgerPrintService {
   static const double _paperWidth = 72 * PdfPageFormat.mm;
 
   // ── Printer ─────────────────────────────────────────────
-  static Future<Printer> _getThermalPrinter() =>
-      ThermalPrintService.getThermalPrinter();
 
   // ── Main Print Method ────────────────────────────────────
   static Future<void> printReceipt({
@@ -127,9 +126,7 @@ class CustomerLedgerPrintService {
 
     // ── Print ────────────────────────────────────────────
     try {
-      final printer = await _getThermalPrinter();
-      await Printing.directPrintPdf(
-        printer: printer,
+      await sendToThermal(
         onLayout: (_) async => doc.save(),
         name: 'Ledger_$customerName',
       );
@@ -213,9 +210,7 @@ class CustomerLedgerPrintService {
 
     // ── Print ────────────────────────────────────────────
     try {
-      final printer = await _getThermalPrinter();
-      await Printing.directPrintPdf(
-        printer: printer,
+      await sendToThermal(
         onLayout: (_) async => doc.save(),
         name: 'Balance_$customerName',
       );

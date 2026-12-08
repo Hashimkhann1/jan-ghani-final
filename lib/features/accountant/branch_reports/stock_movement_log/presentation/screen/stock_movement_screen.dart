@@ -13,6 +13,8 @@ import '../../../common/pagination/branch_report_pagination_controls.dart';
 import '../../data/model/stock_movement_model.dart';
 import '../../data/service/stock_movement_excel_service.dart';
 import '../provider/stock_movement_provider.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 
 /// Below this width the log is shown as cards instead of a table.
 const double _kWideBreakpoint = 900;
@@ -41,7 +43,7 @@ class _StockMovementScreenState extends ConsumerState<StockMovementScreen> {
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
           colorScheme: const ColorScheme.light(
-            primary:   AppColor.primary,
+            primary:   BranchColor.navy,
             onPrimary: Colors.white,
             onSurface: Color(0xFF1A1D23),
           ),
@@ -149,21 +151,21 @@ class _StockMovementScreenState extends ConsumerState<StockMovementScreen> {
     });
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor:  Colors.white,
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation:        0,
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'Stock Movement Log',
           style: TextStyle(
-            fontSize:   17,
+            fontSize:   22,
             fontWeight: FontWeight.w700,
             color:      Color(0xFF1A1D23),
           ),
         ),
         actions: [
-          ReportFilterButton(
+          ReportFilterButton(range: (state.fromDate, state.toDate), 
             onPressed:   _openFilters,
             activeCount: state.selectedType != null ? 1 : 0,
           ),
@@ -175,10 +177,6 @@ class _StockMovementScreenState extends ConsumerState<StockMovementScreen> {
           TextButton(onPressed: notifier.setToday, child: const Text('Today')),
           const SizedBox(width: 4),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE5E7EB)),
-        ),
       ),
       body: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= _kWideBreakpoint;
@@ -201,7 +199,7 @@ class _StockMovementScreenState extends ConsumerState<StockMovementScreen> {
                       _StatPill(
                         label: 'Events',
                         value: '${state.filteredRows.length}',
-                        color: AppColor.primary,
+                        color: BranchColor.navy,
                       ),
                       _StatPill(
                         label: 'Stock in',
@@ -499,7 +497,7 @@ class _TypeChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.color = AppColor.primary,
+    this.color = BranchColor.navy,
   });
 
   @override
@@ -533,31 +531,8 @@ class _DateButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(8),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        color:        AppColor.grey100,
-        borderRadius: BorderRadius.circular(8),
-        border:       Border.all(color: AppColor.grey200),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const AppIcon('ic_calendar', size: 16, color: AppColor.primary),
-          const SizedBox(width: 6),
-          Text('$label: ',
-              style: const TextStyle(
-                  fontSize: 12, color: AppColor.textSecondary)),
-          Text(value,
-              style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w700)),
-        ],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      ReportDateField(label: label, value: value, onTap: onTap);
 }
 
 class _StatPill extends StatelessWidget {
@@ -571,15 +546,8 @@ class _StatPill extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 170,
-    child: DashboardStatCard(
-      title:   label,
-      value:   value,
-      color:   color,
-      compact: true,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      DashboardStatCard(title: label, value: value, color: color, compact: true);
 }
 
 class _EmptyState extends StatelessWidget {

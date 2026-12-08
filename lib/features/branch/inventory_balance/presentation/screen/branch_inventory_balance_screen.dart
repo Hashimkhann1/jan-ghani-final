@@ -68,7 +68,7 @@ class _BranchInventoryBalanceScreenState
                   size: 18, color: BranchColor.navy),
             ),
             const SizedBox(width: 12),
-            const Column(
+            const Expanded(child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Stock Balance Requests',
@@ -79,7 +79,7 @@ class _BranchInventoryBalanceScreenState
                 Text('Reviewer-approved stock adjustments accept/reject karo',
                     style: TextStyle(fontSize: 11, color: AppColor.textMuted)),
               ],
-            ),
+            )),
           ]),
         ),
 

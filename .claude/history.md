@@ -1,0 +1,26 @@
+### 2026-12-08 — Branch push + tag br-v1.3.31
+- `feat/branch-ui-redesign` ka saara pending code commit + push; tag `br-v1.3.31` (Windows Branch build). Purani entries ka "Commit nahi hua" ab is commit mein hai.
+- Bahar rakha: `assets/json/branch_config.json` (phone mein typo), root screenshots, nayi `supabase/` SQL files.
+- Pending: branch PC par SQL migrations run karna. `flutter test` 443 pass / 58 fail.
+
+### 2026-12-08 — Printer Settings: logo, QR code, cashier line, "Software by" edit
+- Logo upload (400px PNG, size slider), QR (link + caption + size), cashier label/naam/upar-neeche, "Software by" title + website.
+- Files: `printer_settings/`, `core/service/print/print_service.dart`; receipt PDF test se render karke dekhi.
+- Pending: `supabase/migrations/2026_12_08_invoice_settings_logo_qr.sql` local `store_db` par run karna; app/printer par test. Commit nahi hua.
+
+### 2026-12-08 — Branch app: database Backup (download) screen
+- Sidebar → Shop → Backup: Poora backup (.backup), Sirf schema (.sql), Sirf data (.sql) — `features/branch/database_export/`.
+- `pg_dump` dhoondne ka code ab mushtarka: `core/service/db/pg_dump_locator.dart` (warehouse bhi yahi use karta hai).
+- "WhatsApp par bhejein" button: number save, poora backup, chat + file folder khulte hain; user file drag karta hai (Cloud API nahi lagaya).
+- Supabase upload: `db-backups/<store_code>/backup.sql.gz` (overwrite), alag backup account se. Pending: user banana + `supabase/migrations/2026_12_08_db_backups_bucket.sql` run karna.
+- Teeno `pg_dump` commands local `store_db` par chal gayin; app mein screen dekhna baqi. Commit nahi hua.
+
+### 2026-12-08 — Branch reports: ek "Filter" button + Safi jaise cards
+- Har report ke filters ab ek `Filter` button ke dialog mein (`common/filter/report_filter_dialog.dart`), saath chuni hui date range.
+- Summary cards Safi `ReportSummaryCard` jaise (`dashboard_stat_card.dart`); navy theme; tang width ke overflow theek.
+- `flutter analyze` mein error nahi; `flutter test` 436 pass / 58 fail (pehle bhi yahi). Commit nahi hua; real data par screens dekhna baqi; SQL migration run karni hai.
+
+### 2026-12-08 — Accountant branch reports: Safi Shoes jaisa UI + nayi reports
+- Navy sidebar; nayi reports: Daily/Hourly Sale, Top Products, Stock Alert, Staff Sale, Top Customers, Expense, Stock Return (`branch_reports/graph_reports/`).
+- Purani reports mein Safi jaisa header, cards, date fields; Cash Counter, Category, P&L, Assigned Stock, Stock Logs ab table + side panel.
+- Pending: `supabase/migrations/2026_12_08_branch_graph_reports.sql` Supabase SQL editor mein run karna; app mein screens dekhna; commit nahi hua.

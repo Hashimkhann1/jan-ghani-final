@@ -1,3 +1,5 @@
+import 'package:jan_ghani_final/core/widget/responsive.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -139,6 +141,26 @@ class _Table extends StatelessWidget {
       return const Center(
         child: Text('Is date range mein koi record nahi',
             style: TextStyle(color: AppColor.textSecondary)),
+      );
+    }
+    if (context.isMobileWidth) {
+      return ListView.builder(
+        padding: const EdgeInsets.all(10),
+        itemCount: rows.length,
+        itemBuilder: (_, i) {
+          final r = rows[i];
+          return MobileRecordCard(
+            title: Text(r.name),
+            columns: 4,
+            fields: [
+              RecordField('Scan', Text('${r.scan}')),
+              RecordField('Manual', Text('${r.manual}')),
+              RecordField('Mixed', Text('${r.mixed}')),
+              RecordField('Manual %',
+                  Text('${r.manualPercent.toStringAsFixed(0)}%')),
+            ],
+          );
+        },
       );
     }
     return Column(

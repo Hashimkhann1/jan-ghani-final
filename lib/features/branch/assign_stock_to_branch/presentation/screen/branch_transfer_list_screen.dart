@@ -1,4 +1,5 @@
 // Branch Transfer List Screen — updated with inventory-style summary header
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'dart:async';
 
 import 'package:jan_ghani_final/core/color/branch_color.dart';
@@ -309,11 +310,11 @@ class _BranchTransferListScreenState
                         ? const LinearProgressIndicator(color: BranchColor.navy)
                         : null,
                   ),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 8, 16, 2),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
+                      child: context.isMobileWidth ? const SizedBox.shrink() : Text(
                         'Ctrl+1–3 tabs  •  Ctrl+F search  •  F5 refresh  •  ↑↓ select → Enter open  •  '
                         'PgUp/PgDn page  •  Panel: Ctrl+Enter accept, Ctrl+R reject, '
                         'Esc close',
@@ -624,13 +625,9 @@ class _SummaryBar extends StatelessWidget {
       child: Column(
         children: [
           // Full-width stat cards — each card grows to fit its full value
-          Row(
-            children: [
-              for (int i = 0; i < items.length; i++) ...[
-                if (i > 0) const SizedBox(width: 12),
-                Expanded(child: _StatCard(item: items[i])),
-              ],
-            ],
+          ResponsiveRow(
+            spacing: 12,
+            children: [for (final item in items) _StatCard(item: item)],
           ),
           const SizedBox(height: 14),
           const Divider(height: 1, color: Color(0xFFE5E7EB)),
@@ -788,7 +785,7 @@ class _TransferList extends ConsumerWidget {
     return RefreshIndicator(
       color: accentColor,
       onRefresh: () => ref.read(stockTransferProvider.notifier).refresh(),
-      child: Column(
+      child: CollapsingColumn(
         children: [
           // ← Inventory-style summary bar at top
           _SummaryBar(agg: agg, accentColor: accentColor),

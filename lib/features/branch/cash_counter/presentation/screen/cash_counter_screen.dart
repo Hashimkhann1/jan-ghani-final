@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/widget/branch_ui.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
@@ -66,15 +69,7 @@ class _CashCounterScreenState extends ConsumerState<CashCounterScreen> {
     ref.listen<CashCounterState>(cashCounterProvider, (prev, next) {
       if (next.errorMessage != null &&
           next.errorMessage != prev?.errorMessage) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content:         Text(next.errorMessage!),
-            backgroundColor: AppColor.error,
-            behavior:        SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10)),
-          ),
-        );
+        AppToast.error(next.errorMessage!);
       }
     });
 
@@ -97,12 +92,12 @@ class _CashCounterScreenState extends ConsumerState<CashCounterScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
             // ── Stat Cards ───────────────────────────
-            Row(
+            ResponsiveRow(childrenAreExpanded: true, 
               children: [
                 BranchStatCard(
                   title: 'Total Sale',
@@ -110,21 +105,18 @@ class _CashCounterScreenState extends ConsumerState<CashCounterScreen> {
                   iconAsset: 'ic_cash_registration',
                   color: BranchColor.navy,
                 ),
-                const SizedBox(width: 12),
                 BranchStatCard(
                   title: 'Cash In',
                   value: branchMoney(state.grandCashIn),
                   iconAsset: 'ic_cash_in',
                   color: AppColor.success,
                 ),
-                const SizedBox(width: 12),
                 BranchStatCard(
                   title: 'Cash Out',
                   value: branchMoney(state.grandCashOut),
                   iconAsset: 'ic_cash_out',
                   color: AppColor.error,
                 ),
-                const SizedBox(width: 12),
                 BranchStatCard(
                   title: 'Overall Amount',
                   value: branchMoney(state.grandTotalAmount),
@@ -167,19 +159,9 @@ class _CashCounterScreenState extends ConsumerState<CashCounterScreen> {
                 child: Column(
                 children: [
                   Expanded(
-                    child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final availableWidth = constraints.maxWidth;
-                  const double minTableWidth = 1100;
-                  final tableWidth =
-                  availableWidth > minTableWidth ? availableWidth : minTableWidth;
-
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minWidth: tableWidth),
-                      child: SingleChildScrollView(
-                        child: DataTable(
+                    child: AdaptiveDataTable(
+                minWidth: 1100,
+                builder: (context, tableWidth) => DataTable(
                           dataRowColor: WidgetStateProperty.resolveWith<Color?>(
                                 (s) => s.contains(WidgetState.hovered)
                                 ? BranchColor.navy.withValues(alpha: 0.05)
@@ -252,10 +234,6 @@ class _CashCounterScreenState extends ConsumerState<CashCounterScreen> {
                             );
                           }).toList(),
                         ),
-                      ),
-                    ),
-                  );
-                },
               ),
                   ),
                   Padding(

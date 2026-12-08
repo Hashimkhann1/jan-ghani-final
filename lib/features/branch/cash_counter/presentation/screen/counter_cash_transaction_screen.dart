@@ -1,3 +1,6 @@
+import 'package:jan_ghani_final/core/widget/app_toast.dart';
+import 'package:jan_ghani_final/core/widget/mobile_record_card.dart';
+import 'package:jan_ghani_final/core/widget/responsive.dart';
 import 'package:jan_ghani_final/core/widget/branch_ui.dart';
 import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:flutter/material.dart';
@@ -69,21 +72,8 @@ class _CounterCashTransactionScreenState
     ref.listen<CashTransactionState>(cashTransactionProvider, (prev, next) {
       if (next.errorMessage != null &&
           next.errorMessage != prev?.errorMessage) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.errorMessage!),
-            backgroundColor: AppColor.error,
-            behavior: SnackBarBehavior.floating,
-            shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            action: SnackBarAction(
-              label: 'OK',
-              textColor: Colors.white,
-              onPressed: () =>
-                  ref.read(cashTransactionProvider.notifier).clearError(),
-            ),
-          ),
-        );
+        AppToast.error(next.errorMessage!, onClose: () =>
+                  ref.read(cashTransactionProvider.notifier).clearError());
       }
     });
 
@@ -106,7 +96,7 @@ class _CounterCashTransactionScreenState
           ? const Center(child: CircularProgressIndicator())
           : Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: CollapsingColumn(
           children: [
             // ── Counter Banner ──────────────────────────────
             if (auth.counterId == null)
@@ -136,7 +126,7 @@ class _CounterCashTransactionScreenState
               ),
 
             // ── Stat Cards ──────────────────────────────────
-            Row(
+            ResponsiveRow(childrenAreExpanded: true, 
               children: [
                 BranchStatCard(
                   title: 'Today Total',
@@ -146,7 +136,6 @@ class _CounterCashTransactionScreenState
                       ? AppColor.success
                       : AppColor.error,
                 ),
-                const SizedBox(width: 12),
                 BranchStatCard(
                   title: 'Cash In',
                   value: branchMoney(transactions
@@ -176,21 +165,9 @@ class _CounterCashTransactionScreenState
                 child: Column(
                 children: [
                   Expanded(
-                    child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final availableWidth = constraints.maxWidth;
-                  const double minTableWidth = 750;
-                  final tableWidth = availableWidth > minTableWidth
-                      ? availableWidth
-                      : minTableWidth;
-
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints:
-                      BoxConstraints(minWidth: tableWidth),
-                      child: SingleChildScrollView(
-                        child: DataTable(
+                    child: AdaptiveDataTable(
+                minWidth: 750,
+                builder: (context, tableWidth) => DataTable(
                           dataRowColor: WidgetStateProperty
                               .resolveWith<Color?>(
                                 (s) => s.contains(WidgetState.hovered)
@@ -254,10 +231,6 @@ class _CounterCashTransactionScreenState
                           ))
                               .toList(),
                         ),
-                      ),
-                    ),
-                  );
-                },
               ),
                   ),
                   Padding(
