@@ -33,6 +33,7 @@ class BranchTransactionExportSheets {
         t.payAmount,
         t.afterAmount,
         t.isCashOut ? (t.isReceived ? 'Received' : 'Pending') : '—',
+        t.note,
       ]);
     }
 
@@ -51,6 +52,7 @@ class BranchTransactionExportSheets {
           ExcelColumn('Amount', width: 16, type: ExcelColType.amount),
           ExcelColumn('After Amount', width: 16, type: ExcelColType.amount),
           ExcelColumn('Status', width: 12),
+          ExcelColumn('Note', width: 32),
         ],
         rows: rows,
       ),

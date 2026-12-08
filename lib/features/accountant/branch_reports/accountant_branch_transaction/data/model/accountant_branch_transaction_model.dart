@@ -8,6 +8,7 @@ class BranchTransactionModel {
   final double beforeAmount;
   final double payAmount;
   final double afterAmount;
+  final String note;
   final bool isSynced;
 
   /// Accountant ne cash receive kar liya → amount janghani_net_amount mein add.
@@ -27,6 +28,7 @@ class BranchTransactionModel {
     required this.beforeAmount,
     required this.payAmount,
     required this.afterAmount,
+    this.note = '',
     required this.isSynced,
     required this.isReceived,
     this.receivedAt,
@@ -46,6 +48,7 @@ class BranchTransactionModel {
             double.tryParse(m['before_amount']?.toString() ?? '0') ?? 0,
         payAmount: double.tryParse(m['pay_amount']?.toString() ?? '0') ?? 0,
         afterAmount: double.tryParse(m['after_amount']?.toString() ?? '0') ?? 0,
+        note: m['note'] as String? ?? '',
         isSynced: m['is_synced'] as bool? ?? false,
         isReceived: m['is_received'] as bool? ?? false,
         receivedAt: DateTime.tryParse(m['received_at']?.toString() ?? ''),
@@ -71,6 +74,7 @@ class BranchTransactionModel {
         beforeAmount: beforeAmount,
         payAmount: payAmount,
         afterAmount: afterAmount,
+        note: note,
         isSynced: isSynced,
         isReceived: true,
         receivedAt: DateTime.now(),

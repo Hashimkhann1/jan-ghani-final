@@ -26,11 +26,7 @@ class BranchTransactionDatasource {
   }) async {
     var query = _client
         .from('branch_transaction_to_janghani')
-        .select(
-          'id, branch_id, assign_by_id, assign_by_name, assign_to_id, '
-          'type, before_amount, pay_amount, after_amount, '
-          'is_synced, is_received, received_at, created_at, updated_at',
-        )
+        .select()
         .eq('branch_id', branchId);
 
     if (startDate != null) {
@@ -68,11 +64,7 @@ class BranchTransactionDatasource {
     while (true) {
       var query = _client
           .from('branch_transaction_to_janghani')
-          .select(
-            'id, branch_id, assign_by_id, assign_by_name, assign_to_id, '
-            'type, before_amount, pay_amount, after_amount, '
-            'is_synced, is_received, received_at, created_at, updated_at',
-          )
+          .select()
           .eq('branch_id', branchId);
 
       if (startDate != null) {

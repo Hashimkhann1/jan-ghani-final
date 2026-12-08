@@ -117,7 +117,7 @@ class BranchTransactionNotifier extends StateNotifier<BranchTransactionState> {
   }
 
   // ── Cash Out ───────────────────────────────────────────
-  Future<void> cashOut(double payAmount) async {
+  Future<void> cashOut(double payAmount, {String note = ''}) async {
     if (state.isSubmitting) return;
 
     // Reset any stale success flag from a previous cash out so a failed
@@ -153,6 +153,7 @@ class BranchTransactionNotifier extends StateNotifier<BranchTransactionState> {
         beforeAmount: beforeAmt,
         payAmount:    payAmount,
         afterAmount:  afterAmt,
+        note:         note.trim(),
       );
 
       await loadData();

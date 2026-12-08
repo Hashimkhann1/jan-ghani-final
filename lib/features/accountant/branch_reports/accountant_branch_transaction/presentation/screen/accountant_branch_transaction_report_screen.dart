@@ -514,12 +514,28 @@ class _TransactionTableRow extends StatelessWidget {
           // Assigned By
           Expanded(
             flex: 4,
-            child: Text(
-              item.assignByName.isNotEmpty ? item.assignByName : '—',
-              style:
-                  const TextStyle(fontSize: 12, color: AppColor.textSecondary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.assignByName.isNotEmpty ? item.assignByName : '—',
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColor.textSecondary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (item.note.isNotEmpty)
+                  Tooltip(
+                    message: item.note,
+                    child: Text(
+                      item.note,
+                      style: const TextStyle(
+                          fontSize: 11, color: AppColor.textHint),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
             ),
           ),
 
@@ -934,6 +950,15 @@ class _TransactionCard extends StatelessWidget {
               ),
             ],
           ),
+          if (transaction.note.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Note: ${transaction.note}',
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColor.textSecondary)),
+            ),
+          ],
           // Status alag row mein — "Pending · Receive" button wide hai, right
           // column mein rakhne se branch/assigned-by/date ki jagah khatam ho jati thi.
           if (transaction.isCashOut) ...[
@@ -975,7 +1000,8 @@ class _ReceiveStatusState extends ConsumerState<_ReceiveStatus> {
       builder: (ctx) => AlertDialog(
         title: const Text('Cash Receive karein?'),
         content: Text(
-          'Rs ${amtFmt.format(t.payAmount)} — ${t.assignByName}\n\n'
+          'Rs ${amtFmt.format(t.payAmount)} — ${t.assignByName}\n'
+          '${t.note.isEmpty ? '' : 'Note: ${t.note}\n'}\n'
           'Ye amount Jan Ghani net amount (cash in hand) mein add ho jayega. '
           'Ye wapas nahi hota.',
         ),

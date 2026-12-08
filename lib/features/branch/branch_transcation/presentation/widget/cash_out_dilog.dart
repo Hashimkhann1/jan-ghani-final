@@ -15,6 +15,7 @@ class CashOutDialog extends ConsumerStatefulWidget {
 
 class _CashOutDialogState extends ConsumerState<CashOutDialog> {
   final _payController = TextEditingController();
+  final _noteController = TextEditingController();
   final _formKey       = GlobalKey<FormState>();
   bool _busy = false; // key dobara dabne par double cash out na ho
 
@@ -29,6 +30,7 @@ class _CashOutDialogState extends ConsumerState<CashOutDialog> {
   @override
   void dispose() {
     _payController.dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
@@ -45,7 +47,7 @@ class _CashOutDialogState extends ConsumerState<CashOutDialog> {
     final amount = double.tryParse(_payController.text.trim()) ?? 0.0;
     _busy = true;
     try {
-      await ref.read(branchTransactionProvider.notifier).cashOut(amount);
+      await ref.read(branchTransactionProvider.notifier).cashOut(amount, note: _noteController.text);
     } finally {
       _busy = false;
     }
@@ -83,7 +85,7 @@ class _CashOutDialogState extends ConsumerState<CashOutDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: SizedBox(
         width: 460,
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Form(
             key: _formKey,
@@ -235,7 +237,28 @@ class _CashOutDialogState extends ConsumerState<CashOutDialog> {
                   ),
                 ],
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+
+                // ── Note (optional) ──────────────────────
+                const Text('Note',
+                    style: TextStyle(
+                        fontSize:   12,
+                        fontWeight: FontWeight.w600,
+                        color:      Colors.grey)),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller:        _noteController,
+                  maxLength:         200,
+                  onEditingComplete: () {},
+                  onFieldSubmitted:  (_) => _submit(),
+                  style: const TextStyle(fontSize: 14),
+                  decoration: const InputDecoration(
+                    hintText: 'Optional — e.g. kis ko / kis liye diya',
+                    filled:   true,
+                  ),
+                ),
+
+                const SizedBox(height: 16),
 
                 // ── Buttons ──────────────────────────────
                 Row(

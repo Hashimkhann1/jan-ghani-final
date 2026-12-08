@@ -1,3 +1,9 @@
+### 2026-12-08 — Cash Out mein Note
+- Branch Transactions ke Cash Out dialog mein optional note; branch history, accountant report, receive dialog aur export mein dikhta hai.
+- SQL: `supabase/migrations/2026_12_08_cash_out_note.sql` (`branch_transaction_to_janghani.note`).
+- Pending: pehle Supabase, phir har branch PC ke `store_db` par (`postgres` user) run karna; app mein test.
+- `flutter analyze` mein error nahi; `flutter test` 443 pass / 58 fail (pehle jaisa).
+
 ### 2026-12-08 — Fix: Printer Settings sale invoice / return print par nahi lagti thin
 - Wajah: save login user ki `store_id` par, print `branch_config.json` ki `store_id` se load karta tha; ab dono login wali.
 - Return receipt par ab branch naam/address/phone aur cashier line; held invoice print par bhi branch info (`print_service.dart`).

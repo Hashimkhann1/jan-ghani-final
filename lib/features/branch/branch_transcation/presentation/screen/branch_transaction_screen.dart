@@ -345,6 +345,7 @@ class _BranchTransactionScreenState
                               DataColumn(label: Text('Pay Amount'), numeric: true),
                               DataColumn(label: Text('After Amount'), numeric: true),
                               DataColumn(label: Text('By')),
+                              DataColumn(label: Text('Note')),
                               DataColumn(label: Text('Date & Time')),
                             ],
                             rows: pageSlice(state.history, _page).map((t) {
@@ -396,6 +397,22 @@ class _BranchTransactionScreenState
                                   style: const TextStyle(
                                       fontSize: 13,
                                       color: Colors.black54),
+                                )),
+
+                                DataCell(Tooltip(
+                                  message: t.note,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                        maxWidth: 200),
+                                    child: Text(
+                                      t.note.isEmpty ? '—' : t.note,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.black54),
+                                    ),
+                                  ),
                                 )),
 
                                 DataCell(Text(

@@ -41,6 +41,7 @@ class BranchTransactionDataSource {
     required double beforeAmount,
     required double payAmount,
     required double afterAmount,
+    String note = '',
   }) async {
     final conn = await DataBaseService.getConnection();
 
@@ -81,10 +82,12 @@ class BranchTransactionDataSource {
         Sql.named('''
           INSERT INTO public.branch_transaction_to_janghani
             (branch_id, assign_by_id, assign_by_name, assign_to_id,
-             type, before_amount, pay_amount, after_amount, is_synced)
+             type, before_amount, pay_amount, after_amount, is_synced
+             ${note.isEmpty ? '' : ', note'})
           VALUES
             (@branchId::uuid, @assignById::uuid, @assignByName, NULL,
-             'cash_out', @beforeAmount, @payAmount, @afterAmount, false)
+             'cash_out', @beforeAmount, @payAmount, @afterAmount, false
+             ${note.isEmpty ? '' : ', @note'})
         '''),
         parameters: {
           'branchId':     branchId,
@@ -93,6 +96,7 @@ class BranchTransactionDataSource {
           'beforeAmount': beforeAmount,
           'payAmount':    payAmount,
           'afterAmount':  afterAmount,
+          if (note.isNotEmpty) 'note': note,
         },
       );
     });
@@ -146,6 +150,7 @@ class BranchTransactionDataSource {
       'before_amount':  m['before_amount'],
       'pay_amount':     m['pay_amount'],
       'after_amount':   m['after_amount'],
+      'note':           m['note']?.toString()            ?? '',
       'is_synced':      m['is_synced'] as bool?          ?? false,
       'created_at':     m['created_at']?.toString()      ?? DateTime.now().toIso8601String(),
       'updated_at':     m['updated_at']?.toString()      ?? DateTime.now().toIso8601String(),

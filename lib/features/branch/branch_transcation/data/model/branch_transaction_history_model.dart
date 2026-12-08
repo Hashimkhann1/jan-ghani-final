@@ -8,6 +8,7 @@ class BranchTransactionHistoryModel {
   final double   beforeAmount;
   final double   payAmount;
   final double   afterAmount;
+  final String   note;
   final bool     isSynced;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -22,6 +23,7 @@ class BranchTransactionHistoryModel {
     required this.beforeAmount,
     required this.payAmount,
     required this.afterAmount,
+    this.note = '',
     required this.isSynced,
     required this.createdAt,
     required this.updatedAt,
@@ -38,6 +40,7 @@ class BranchTransactionHistoryModel {
       beforeAmount:  _toDouble(m['before_amount']),
       payAmount:     _toDouble(m['pay_amount']),
       afterAmount:   _toDouble(m['after_amount']),
+      note:          m['note']?.toString()           ?? '',
       isSynced:      m['is_synced'] as bool?         ?? false,
       createdAt:     DateTime.tryParse(m['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
       updatedAt:     DateTime.tryParse(m['updated_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
