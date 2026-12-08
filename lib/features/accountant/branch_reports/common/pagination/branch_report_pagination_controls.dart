@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../action/report_action_style.dart';
 
 /// Reusable Previous / Next page control bar for branch report list screens.
 class BranchReportPaginationControls extends StatelessWidget {
@@ -27,71 +28,43 @@ class BranchReportPaginationControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasPrevious = page > 0;
+    Widget button(String label, bool enabled, VoidCallback? onTap) => Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: OutlinedButton(
+            onPressed: enabled && !isLoading ? onTap : null,
+            // App theme ka minimumSize infinite width hai — Row mein crash.
+            style: ReportActionStyle.outlined(),
+            child: Text(label),
+          ),
+        );
 
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE4E7EC))),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          OutlinedButton.icon(
-            onPressed: hasPrevious && !isLoading ? onPrevious : null,
-            icon: const Icon(Icons.chevron_left_rounded, size: 18),
-            label: const Text('Previous'),
-            style: OutlinedButton.styleFrom(
-              // App theme's OutlinedButtonThemeData sets
-              // minimumSize: Size(double.infinity, 52) — fine for a
-              // Column, but inside this Row it forces an unbounded
-              // width and crashes layout. Override with a finite size.
-              minimumSize: const Size(64, 40),
-              foregroundColor: Colors.black,
-              disabledForegroundColor: Colors.black26,
-              side: BorderSide(
-                color: hasPrevious && !isLoading
-                    ? Colors.black26
-                    : const Color(0xFFEEEEEE),
-              ),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+          Expanded(
+            child: Text(
+              totalPages != null
+                  ? 'Page ${page + 1} of $totalPages'
+                      '${totalCount != null ? ' · $totalCount records' : ''}'
+                  : 'Page ${page + 1}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: Color(0xFF667085)),
             ),
           ),
           if (isLoading)
             const SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: Colors.black),
-            )
-          else
-            Text(
-              totalPages != null
-                  ? 'Page ${page + 1} of $totalPages'
-                      '${totalCount != null ? ' · $totalCount records' : ''}'
-                  : 'Page ${page + 1}',
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.black,
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2),
             ),
-          OutlinedButton.icon(
-            onPressed: hasNextPage && !isLoading ? onNext : null,
-            icon: const Icon(Icons.chevron_right_rounded, size: 18),
-            label: const Text('Next'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(64, 40),
-              foregroundColor: Colors.black,
-              disabledForegroundColor: Colors.black26,
-              side: BorderSide(
-                color: hasNextPage && !isLoading
-                    ? Colors.black26
-                    : const Color(0xFFEEEEEE),
-              ),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-            ),
-          ),
+          button('Previous', page > 0, onPrevious),
+          button('Next', hasNextPage, onNext),
         ],
       ),
     );

@@ -73,7 +73,11 @@ class MyApp extends ConsumerWidget {
       return MaterialApp.router(
         title: 'Jan Ghani',
         debugShowCheckedModeBanner: false,
-        theme: LightTheme.theme,
+        // Page title left par, har screen mein ek jagah.
+        theme: LightTheme.theme.copyWith(
+          appBarTheme:
+              LightTheme.theme.appBarTheme.copyWith(centerTitle: false),
+        ),
         routerConfig: ref.watch(accountantRouterProvider),
       );
     }

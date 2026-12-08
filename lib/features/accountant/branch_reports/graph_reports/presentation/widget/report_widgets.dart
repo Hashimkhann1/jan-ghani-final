@@ -3,17 +3,22 @@ import '../../../../../../core/color/branch_color.dart';
 import '../../../common/export/report_excel_export.dart';
 import '../../../common/filter/report_filter_dialog.dart';
 import '../../data/model/graph_report_model.dart';
+import '../../../accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 
-const reportBorder = Color(0xFFE3E6F0);
-const reportInk = Color(0xFF1A1D23);
-const reportMuted = Color(0xFF8A8FA3);
-const reportBackground = Color(0xFFF7F8FC);
+const reportBorder = Color(0xFFE4E7EC);
+const reportInk = Color(0xFF101828);
+const reportMuted = Color(0xFF667085);
+const reportBackground = Color(0xFFF7F8FA);
+const reportRadius = 8.0;
 
-const kpiGreen = Color(0xFF2E7D32);
+/// Numbers ek jaisi chaurai ke, taake columns seedhe rahein.
+const reportFigures = [FontFeature.tabularFigures()];
+
+const kpiGreen = Color(0xFF067647);
 const kpiBlue = BranchColor.navy;
 const kpiAmber = Color(0xFFE08A00);
 const kpiPink = Color(0xFFC2185B);
-const kpiRed = Color(0xFFC62828);
+const kpiRed = Color(0xFFB42318);
 const kpiTeal = Color(0xFF00897B);
 
 class Kpi {
@@ -60,7 +65,7 @@ class ReportSection {
       );
 }
 
-/// Left rang wali patti ke saath KPI cards.
+/// KPI cards ek row mein; jagah kam ho to wrap.
 class KpiRow extends StatelessWidget {
   const KpiRow(this.kpis, {super.key});
   final List<Kpi> kpis;
@@ -68,7 +73,7 @@ class KpiRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
         final cols = c.maxWidth > 1100 ? 4 : (c.maxWidth > 560 ? 2 : 1);
-        const gap = 14.0;
+        const gap = 12.0;
         final width = (c.maxWidth - gap * (cols - 1)) / cols;
         return Wrap(
           spacing: gap,
@@ -77,40 +82,15 @@ class KpiRow extends StatelessWidget {
             for (final k in kpis)
               SizedBox(
                 width: width,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border(
-                          left: BorderSide(color: k.color, width: 4)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(k.label,
-                            style: const TextStyle(
-                                fontSize: 12, color: reportMuted)),
-                        const SizedBox(height: 4),
-                        Text(k.value,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: k.color)),
-                      ],
-                    ),
-                  ),
-                ),
+                child: DashboardStatCard(
+                    title: k.label, value: k.value, color: k.color),
               ),
           ],
         );
       });
 }
 
-/// Safed card mein table: header, zebra rows, aakhir mein total row.
+/// Card mein table: title, navy header, patli lines, aakhir mein total row.
 class ReportTableCard extends StatelessWidget {
   const ReportTableCard({super.key, required this.section, this.onRowTap});
   final ReportSection section;
@@ -125,10 +105,8 @@ class ReportTableCard extends StatelessWidget {
           color: header
               ? BranchColor.header
               : total
-                  ? const Color(0xFFE9EDF7)
-                  : (index ?? 0).isOdd
-                      ? const Color(0xFFFAFAFD)
-                      : Colors.white,
+                  ? reportBackground
+                  : Colors.white,
         ),
         children: [
           for (var i = 0; i < cells.length; i++)
@@ -137,8 +115,11 @@ class ReportTableCard extends StatelessWidget {
                   ? () => onRowTap!(index)
                   : null,
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: EdgeInsets.fromLTRB(
+                    i == 0 ? 16 : 12,
+                    header ? 9 : 10,
+                    i == cells.length - 1 ? 16 : 12,
+                    header ? 9 : 10),
                 child: Text(
                   cells[i],
                   textAlign: section.textCols.contains(i)
@@ -146,8 +127,10 @@ class ReportTableCard extends StatelessWidget {
                       : TextAlign.right,
                   style: TextStyle(
                     fontSize: header ? 12 : 13,
-                    fontWeight:
-                        header || total ? FontWeight.w700 : FontWeight.w500,
+                    fontFeatures: reportFigures,
+                    fontWeight: header || total
+                        ? FontWeight.w600
+                        : FontWeight.w400,
                     color: header
                         ? BranchColor.onHeader
                         : (index == null
@@ -164,21 +147,27 @@ class ReportTableCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(reportRadius),
+      ),
+      // Border upar se, taake navy header usay dhaanp na de.
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(reportRadius),
         border: Border.all(color: reportBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(section.title,
-              style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: reportInk)),
-          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Text(section.title,
+                style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: reportInk)),
+          ),
           if (section.rows.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
@@ -193,11 +182,9 @@ class ReportTableCard extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minWidth: c.maxWidth),
                   child: Table(
-                    defaultColumnWidth: const IntrinsicColumnWidth(),
+                    defaultColumnWidth: const IntrinsicColumnWidth(flex: 1),
                     border: const TableBorder(
-                      horizontalInside:
-                          BorderSide(color: reportBorder, width: 0.6),
-                      bottom: BorderSide(color: reportBorder),
+                      horizontalInside: BorderSide(color: reportBorder),
                     ),
                     children: [
                       row(section.columns, header: true),

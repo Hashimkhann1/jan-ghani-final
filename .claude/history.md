@@ -1,3 +1,8 @@
+### 2026-12-08 — Branch reports: naya saada design (pehla marhala)
+- Mushtarka KPI card (icon box hataya), table card, toolbar buttons, pagination; web par page title left.
+- Profit & Loss poora redesign (3 cards, 2 tables, All/Profit/Loss tabs, Today/Month toggle).
+- Pending: user ki manzoori ke baad baqi screens ke apne headers / rows isi design par. Push nahi hua.
+
 ### 2026-12-08 — Accountant reports: table header sidebar jaisa navy
 - Saari report tables ka header `BranchColor.header` (navy) + safed text; mushtarka `report_widgets.dart` aur alag screens.
 - Baad mein Sale Summary ki items tables aur Stock Movement ka header bhi same rang.

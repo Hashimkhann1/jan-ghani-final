@@ -146,7 +146,7 @@ class _ReportExportButtonState extends State<ReportExportButton> {
                           width: 16, height: 16,
                           child: CircularProgressIndicator(
                               strokeWidth: 2))
-                      : const Icon(Icons.file_download_outlined, size: 18),
+                      : const Icon(Icons.file_download_outlined, size: 16),
                   label: Text(widget.label),
                 ),
               ),

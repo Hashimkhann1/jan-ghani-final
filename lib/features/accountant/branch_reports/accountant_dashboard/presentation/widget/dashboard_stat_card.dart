@@ -1,25 +1,26 @@
 import 'package:flutter/material.dart';
-import '../../../../../../core/widget/app_icon.dart';
+import '../../../graph_reports/presentation/widget/report_widgets.dart';
+import '../../../../../../core/color/branch_color.dart';
 
-/// Branch dashboard ke SummaryCard jaisa card — white, shadow, rangeen
-/// icon badge — plus ek optional [subtitle] line (e.g. Sale − Return).
+/// Report ka KPI card: label upar, bada number neeche. Rang sirf tab jab
+/// matlab rakhta ho (munafa hara, nuqsan laal), warna number kaala.
 class DashboardStatCard extends StatelessWidget {
   final String title;
   final String value;
   final String? subtitle;
-  final IconData? icon;
-  final String? iconAsset;
   final Color color;
-  final Color? bgColor;
   final Color? valueColor;
 
   /// Chhota padding/fonts — mobile grids aur tang rows ke liye.
   final bool compact;
   final bool selected;
-
-  /// Bohot tang jagah (4 cards phone par) mein icon chhupane ke liye.
-  final bool showIcon;
   final VoidCallback? onTap;
+
+  // Purane call sites ke liye; card ab icon nahi dikhata.
+  final IconData? icon;
+  final String? iconAsset;
+  final Color? bgColor;
+  final bool showIcon;
 
   const DashboardStatCard({
     super.key,
@@ -37,67 +38,52 @@ class DashboardStatCard extends StatelessWidget {
     this.onTap,
   });
 
-  /// Safi Shoes ke ReportSummaryCard jaisa: icon box, label, rangeen value.
+  static Color _tone(Color c) {
+    final hsl = HSLColor.fromColor(c);
+    if (hsl.saturation < 0.3) return reportInk;
+    if (hsl.hue < 15 || hsl.hue > 340) return kpiRed;
+    if (hsl.hue > 85 && hsl.hue < 170) return kpiGreen;
+    return reportInk;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final iconSize = compact ? 16.0 : 20.0;
     final card = Container(
-      padding: EdgeInsets.all(compact ? 12 : 16),
+      padding: EdgeInsets.symmetric(
+          horizontal: compact ? 12 : 16, vertical: compact ? 10 : 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(reportRadius),
+        // Border ki motai fix, taake select karne par card hile nahi.
         border: Border.all(
-            color: selected ? color : const Color(0xFFE7E9F0),
-            width: selected ? 1.5 : 1),
+            color: selected ? BranchColor.navy : reportBorder, width: 1),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (showIcon) ...[
-            Container(
-              padding: EdgeInsets.all(compact ? 8 : 10),
-              decoration: BoxDecoration(
-                color: bgColor ?? color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: iconAsset != null
-                  ? AppIcon(iconAsset!, color: color, size: iconSize)
-                  : Icon(icon ?? Icons.analytics_outlined,
-                      color: color, size: iconSize),
-            ),
-            SizedBox(width: compact ? 8 : 12),
-          ],
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF8A8FA3),
-                        fontWeight: FontWeight.w500)),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(value,
-                      style: TextStyle(
-                          fontSize: compact ? 15 : 17,
-                          fontWeight: FontWeight.w700,
-                          color: valueColor ?? color)),
-                ),
-                if (subtitle != null)
-                  Text(subtitle!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 10.5, color: Color(0xFF9CA3AF))),
-              ],
-            ),
+          Text(title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: reportMuted)),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value,
+                style: TextStyle(
+                    fontSize: compact ? 17 : 20,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: reportFigures,
+                    color: _tone(valueColor ?? color))),
           ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(subtitle!,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: reportMuted)),
+          ],
         ],
       ),
     );

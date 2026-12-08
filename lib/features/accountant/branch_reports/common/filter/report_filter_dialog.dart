@@ -48,7 +48,7 @@ class ReportFilterButton extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onPressed,
                 icon: const AppIcon('ic_filter',
-                    size: 18, color: BranchColor.navy),
+                    size: 16, color: BranchColor.navy),
                 label:
                     Text(activeCount > 0 ? 'Filter ($activeCount)' : 'Filter'),
                 style: ReportActionStyle.outlined(),
