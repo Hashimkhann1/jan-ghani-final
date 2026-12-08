@@ -1,3 +1,7 @@
+### 2026-12-08 — Mobile: Stock Return cards + Inventory Report
+- Graph/Expense/Stock Return reports mein ek row mein 2 KPI cards (`cf75442`).
+- Inventory phone: 2x2 values, tabs mein counts, compact expansion tile product cards. Push nahi hua.
+
 ### 2026-12-08 — Mobile: tables ki jagah ExpansionTile
 - 600px se tang screen par `ReportDataTable` aur `ReportTableCard` expansion tiles banate hain (`ReportExpandTile`).
 - Invoice items (Sale Summary list + detail panel) bhi table ke baghair. Push nahi hua.

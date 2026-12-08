@@ -452,14 +452,65 @@ class _MobileLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = state.summary;
+    final items = state.filtered.isEmpty ? const [] : state.pageItems;
+
+    void only(StockStatus? status) {
+      if (state.deadStockOnly) notifier.toggleDeadStockOnly();
+      notifier.setStockFilter(status);
+    }
+
+    ReportTab tab(String label, int count, StockStatus? status) => ReportTab(
+          label: '$label $count',
+          selected: !state.deadStockOnly && state.stockFilter == status,
+          onTap: () => only(status),
+        );
+
+    // Cards, search aur tabs list ke saath hi scroll hote hain.
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Values hamesha filtered list se
+        _ValuesRow(
+          items: state.filtered,
+          stockFilter: state.stockFilter,
+          deadStockOnly: state.deadStockOnly,
+          categoryFilter: state.categoryFilter,
+          fmtAmt: fmtAmt,
+          fmtQty: fmtQty,
+        ),
+        const SizedBox(height: 12),
+        ReportSearchField(
+          controller: searchCtrl,
+          onChanged: notifier.search,
+          hint: 'Search product, SKU or barcode',
+          width: double.infinity,
+        ),
+        const SizedBox(height: 4),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            tab('All', s.totalProducts, null),
+            tab('In stock', s.inStock, StockStatus.inStock),
+            tab('Low', s.lowStock, StockStatus.lowStock),
+            tab('Out', s.outOfStock, StockStatus.outOfStock),
+            ReportTab(
+              label: 'Diet product ${s.deadStock}',
+              selected: state.deadStockOnly,
+              onTap: () {
+                notifier.setStockFilter(null);
+                if (!state.deadStockOnly) notifier.toggleDeadStockOnly();
+              },
+            ),
+          ]),
+        ),
+      ],
+    );
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F8FC),
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        title: const Text('Inventory Report',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF1A1D23))),
+      backgroundColor: reportBackground,
+      appBar: ReportAppBar(
+        title: 'Inventory Report',
         actions: [
           ReportFilterButton(
             onPressed:   onFilters,
@@ -467,125 +518,36 @@ class _MobileLayout extends StatelessWidget {
           ),
           _exportButton(context, state, notifier),
           ReportRefreshButton(onPressed: notifier.load),
-          const SizedBox(width: 4),
         ],
       ),
       body: Column(
         children: [
-          Container(height: 1, color: const Color(0xFFE5E7EB)),
-
-          // Summary Cards
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: SizedBox(
-              height: 76,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  SizedBox(
-                    width: 90,
-                    child: _MobileSummaryCard(label: 'Total', value: '${state.summary.totalProducts}', icon: 'ic_total_products', color: BranchColor.navy),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 90,
-                    child: _MobileSummaryCard(
-                      label: 'In Stock',
-                      value: '${state.summary.inStock}',
-                      icon: 'ic_active_check',
-                      color: AppColor.success,
-                      selected: state.stockFilter == StockStatus.inStock,
-                      onTap: () => notifier.setStockFilter(state.stockFilter == StockStatus.inStock ? null : StockStatus.inStock),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 90,
-                    child: _MobileSummaryCard(
-                      label: 'Low',
-                      value: '${state.summary.lowStock}',
-                      icon: 'ic_pending',
-                      color: AppColor.warning,
-                      selected: state.stockFilter == StockStatus.lowStock,
-                      onTap: () => notifier.setStockFilter(state.stockFilter == StockStatus.lowStock ? null : StockStatus.lowStock),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 90,
-                    child: _MobileSummaryCard(
-                      label: 'Out',
-                      value: '${state.summary.outOfStock}',
-                      icon: 'ic_inactive',
-                      color: AppColor.error,
-                      selected: state.stockFilter == StockStatus.outOfStock,
-                      onTap: () => notifier.setStockFilter(state.stockFilter == StockStatus.outOfStock ? null : StockStatus.outOfStock),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 90,
-                    child: _MobileSummaryCard(
-                      label: 'Diet Product',
-                      value: '${state.summary.deadStock}',
-                      icon: 'ic_sale_price_trend',
-                      color: const Color(0xFF8B5CF6),
-                      selected: state.deadStockOnly,
-                      onTap: notifier.toggleDeadStockOnly,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Values Row — hamesha filtered list se
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-            child: _ValuesRow(
-              items: state.filtered,
-              stockFilter: state.stockFilter,
-              deadStockOnly: state.deadStockOnly,
-              categoryFilter: state.categoryFilter,
-              fmtAmt: fmtAmt,
-              fmtQty: fmtQty,
-            ),
-          ),
-          Container(height: 6, color: const Color(0xFFF7F8FC)),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: _InventorySearchField(
-              controller: searchCtrl,
-              query: state.searchQuery,
-              onChanged: notifier.search,
-            ),
-          ),
-          if (!state.isLoading && state.filtered.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: Row(children: [
-                Text('${state.filtered.length} products',
-                    style: const TextStyle(fontSize: 12, color: AppColor.textHint)),
-              ]),
-            ),
-
           Expanded(
             child: state.isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : state.filtered.isEmpty
-                ? const _EmptyState()
                 : RefreshIndicator(
-              onRefresh: notifier.load,
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                itemCount: state.pageItems.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (_, i) => _InventoryCard(item: state.pageItems[i], fmtAmt: fmtAmt, fmtQty: fmtQty),
-              ),
-            ),
+                    onRefresh: notifier.load,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                      itemCount: items.isEmpty ? 2 : items.length + 1,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (_, i) {
+                        if (i == 0) return header;
+                        if (items.isEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.only(top: 40),
+                            child: _EmptyState(),
+                          );
+                        }
+                        return _InventoryCard(
+                          key: PageStorageKey<Object>(items[i - 1]),
+                          item: items[i - 1],
+                          fmtAmt: fmtAmt,
+                          fmtQty: fmtQty,
+                        );
+                      },
+                    ),
+                  ),
           ),
           if (!state.isLoading && state.filtered.isNotEmpty)
             BranchReportPaginationControls(
@@ -598,35 +560,6 @@ class _MobileLayout extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MobileSummaryCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String icon;
-  final Color color;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  const _MobileSummaryCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    this.selected = false,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => DashboardStatCard(
-      title:     label,
-      value:     value,
-      iconAsset: icon,
-      color:     color,
-      compact:   true,
-      selected:  selected,
-      onTap:     onTap,
-    );
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -655,68 +588,25 @@ class _ValuesRow extends StatelessWidget {
     final saleVal  = items.fold<double>(0, (s, i) => s + (i.stock * i.salePrice));
     final purchaseVal = items.fold<double>(0, (s, i) => s + (i.stock * i.purchasePrice));
 
-    final Color accentColor;
-    final String qtyLabel;
-
-    if (deadStockOnly) {
-      accentColor = const Color(0xFF8B5CF6);
-      qtyLabel = 'Diet Product Qty';
-    } else {
-      switch (stockFilter) {
-        case StockStatus.inStock:
-          accentColor = AppColor.success;
-          qtyLabel = 'In Stock Qty';
-          break;
-        case StockStatus.lowStock:
-          accentColor = AppColor.warning;
-          qtyLabel = 'Low Stock Qty';
-          break;
-        case StockStatus.outOfStock:
-          accentColor = AppColor.error;
-          qtyLabel = 'Out of Stock Qty';
-          break;
-        default:
-          accentColor = BranchColor.navy;
-          qtyLabel = categoryFilter != null ? 'Category Qty' : 'Total Qty';
-      }
-    }
-
-    final productsLabel = deadStockOnly
-        ? 'Diet Products'
+    final prefix = deadStockOnly
+        ? 'Diet product'
         : switch (stockFilter) {
-            StockStatus.inStock    => 'In Stock Products',
-            StockStatus.lowStock   => 'Low Stock Products',
-            StockStatus.outOfStock => 'Out of Stock Products',
-            _ => categoryFilter != null ? 'Category Products' : 'Total Products',
+            StockStatus.inStock    => 'In stock',
+            StockStatus.lowStock   => 'Low stock',
+            StockStatus.outOfStock => 'Out of stock',
+            _ => categoryFilter != null ? 'Category' : 'Total',
           };
 
-    return Row(children: [
-      Expanded(child: _ValueCard(label: productsLabel, value: '${items.length}', icon: 'ic_total_products', color: accentColor)),
-      const SizedBox(width: 8),
-      Expanded(child: _ValueCard(label: qtyLabel, value: fmtQty(qty), icon: 'ic_total_quantity', color: accentColor)),
-      const SizedBox(width: 8),
-      Expanded(child: _ValueCard(label: 'Purchase Value', value: fmtAmt(purchaseVal), icon: 'ic_purchase_price', color: const Color(0xFF8B5CF6))),
-      const SizedBox(width: 8),
-      Expanded(child: _ValueCard(label: 'Sale Value', value: fmtAmt(saleVal), icon: 'ic_sale_price_trend', color: BranchColor.navy)),
-    ]);
+    DashboardStatCard card(String title, String value) =>
+        DashboardStatCard(title: title, value: value, color: reportInk);
+
+    return ReportKpiBar([
+      card('$prefix products', '${items.length}'),
+      card('$prefix quantity', fmtQty(qty)),
+      card('Purchase value', fmtAmt(purchaseVal)),
+      card('Sale value', fmtAmt(saleVal)),
+    ], padding: EdgeInsets.zero);
   }
-}
-
-class _ValueCard extends StatelessWidget {
-  final String label, value;
-  final String icon;
-  final Color color;
-
-  const _ValueCard({required this.label, required this.value, required this.icon, required this.color});
-
-  @override
-  Widget build(BuildContext context) => DashboardStatCard(
-      title:     label,
-      value:     value,
-      iconAsset: icon,
-      color:     color,
-      compact:   true,
-    );
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -727,196 +617,60 @@ class _InventoryCard extends StatelessWidget {
   final String Function(double) fmtAmt;
   final String Function(double) fmtQty;
 
-  const _InventoryCard({required this.item, required this.fmtAmt, required this.fmtQty});
-
-  Color get _statusColor {
-    switch (item.stockStatus) {
-      case StockStatus.inStock: return AppColor.success;
-      case StockStatus.lowStock: return AppColor.warning;
-      case StockStatus.outOfStock: return AppColor.error;
-    }
-  }
-
-  String get _statusLabel {
-    switch (item.stockStatus) {
-      case StockStatus.inStock: return 'In Stock';
-      case StockStatus.lowStock: return 'Low Stock';
-      case StockStatus.outOfStock: return 'Out of Stock';
-    }
-  }
+  const _InventoryCard(
+      {super.key,
+      required this.item,
+      required this.fmtAmt,
+      required this.fmtQty});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFEEEEEE)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 6, offset: const Offset(0, 2))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 46, height: 46,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [_statusColor.withOpacity(0.15), _statusColor.withOpacity(0.05)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: AppIcon('ic_total_products', color: _statusColor, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          if (item.isDeadStock) ...[
-                            const AppIcon('ic_sale_price_trend', size: 13, color: Color(0xFF8B5CF6)),
-                            const SizedBox(width: 4),
-                          ],
-                          Expanded(
-                            child: Text(item.productName,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF1A1D23)),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(children: [
-                        const AppIcon('ic_barcode', size: 11, color: AppColor.textHint),
-                        const SizedBox(width: 2),
-                        Text(item.sku, style: const TextStyle(fontSize: 11, color: AppColor.textHint)),
-                        const SizedBox(width: 8),
-                        const AppIcon('ic_total_quantity', size: 11, color: AppColor.textHint),
-                        const SizedBox(width: 2),
-                        Text(item.unit, style: const TextStyle(fontSize: 11, color: AppColor.textHint)),
-                      ]),
-                      const SizedBox(height: 4),
-                      Row(children: [
-                        const AppIcon('ic_top_products', size: 11, color: AppColor.textHint),
-                        const SizedBox(width: 2),
-                        Flexible(
-                          child: Text(item.categoryName,
-                              style: const TextStyle(fontSize: 11, color: AppColor.textHint),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis),
-                        ),
-                      ]),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: _statusColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _statusColor.withOpacity(0.35)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(width: 6, height: 6, decoration: BoxDecoration(color: _statusColor, shape: BoxShape.circle)),
-                      const SizedBox(width: 5),
-                      Text(_statusLabel, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _statusColor)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+    final (status, color) = switch (item.stockStatus) {
+      StockStatus.inStock => ('In stock', reportMuted),
+      StockStatus.lowStock => ('Low stock', kpiAmber),
+      StockStatus.outOfStock => ('Out of stock', kpiRed),
+    };
 
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: _statusColor.withOpacity(0.08), borderRadius: BorderRadius.circular(8)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppIcon('ic_total_products', size: 13, color: _statusColor),
-                      const SizedBox(width: 5),
-                      Text('${fmtQty(item.stock)} ${item.unit}',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _statusColor)),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (item.isDeadStock)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(color: const Color(0xFF8B5CF6).withOpacity(0.08), borderRadius: BorderRadius.circular(8)),
-                    child: const Text('No sale today',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF8B5CF6))),
-                  ),
-                const Spacer(),
-                if (item.minStock > 0 || item.maxStock > 0)
-                  Text('Min ${fmtQty(item.minStock)}  ·  Max ${fmtQty(item.maxStock)}',
-                      style: const TextStyle(fontSize: 10, color: AppColor.textHint)),
-              ],
-            ),
+    return ReportPanelCard(
+      margin: EdgeInsets.zero,
+      child: ReportExpandTile(
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: BranchColor.navy,
+            borderRadius: BorderRadius.circular(reportRadius),
           ),
-          const SizedBox(height: 10),
-
-          Container(
-            margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            decoration: BoxDecoration(color: const Color(0xFFF7F8FC), borderRadius: BorderRadius.circular(10)),
-            child: IntrinsicHeight(
-              child: Row(children: [
-                Expanded(child: _PriceTile(icon: 'ic_purchase_price', label: 'Purchase', value: fmtAmt(item.purchasePrice), color: const Color(0xFF8B5CF6))),
-                VerticalDivider(width: 1, thickness: 1, color: Colors.grey.shade200),
-                Expanded(child: _PriceTile(icon: 'ic_sale_price_trend', label: 'Sale', value: fmtAmt(item.salePrice), color: BranchColor.navy)),
-                VerticalDivider(width: 1, thickness: 1, color: Colors.grey.shade200),
-                Expanded(child: _PriceTile(icon: 'ic_card_sale', label: 'Wholesale', value: fmtAmt(item.wholesalePrice), color: const Color(0xFF0EA5E9))),
-              ]),
+          child: const AppIcon('ic_total_products',
+              size: 20, color: Colors.white),
+        ),
+        title: Text(item.productName,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: reportInk)),
+        subtitle: item.sku,
+        value: ReportCell('${fmtQty(item.stock)} ${item.unit}', strong: true),
+        caption: Text(status, style: TextStyle(fontSize: 11, color: color)),
+        details: [
+          ('Category', ReportCell(item.categoryName)),
+          if (item.minStock > 0 || item.maxStock > 0)
+            (
+              'Min / max',
+              ReportCell(
+                  '${fmtQty(item.minStock)} / ${fmtQty(item.maxStock)}')
             ),
-          ),
+          ('Purchase price', ReportCell(fmtAmt(item.purchasePrice))),
+          ('Sale price', ReportCell(fmtAmt(item.salePrice))),
+          ('Wholesale price', ReportCell(fmtAmt(item.wholesalePrice))),
+          if (item.isDeadStock)
+            ('Diet product', const ReportCell('No sale today')),
         ],
       ),
     );
   }
-}
-
-class _PriceTile extends StatelessWidget {
-  final String icon;
-  final String label, value;
-  final Color color;
-
-  const _PriceTile({required this.icon, required this.label, required this.value, required this.color});
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-        child: AppIcon(icon, size: 14, color: color),
-      ),
-      const SizedBox(height: 5),
-      Text(value,
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis),
-      const SizedBox(height: 2),
-      Text(label, style: const TextStyle(fontSize: 9, color: AppColor.textHint)),
-    ],
-  );
 }
 
 class _FilterChip extends StatelessWidget {
@@ -964,22 +718,3 @@ class _EmptyState extends StatelessWidget {
   );
 }
 
-class _InventorySearchField extends StatelessWidget {
-  final TextEditingController controller;
-  final String query;
-  final ValueChanged<String> onChanged;
-
-  const _InventorySearchField({
-    required this.controller,
-    required this.query,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) => ReportSearchField(
-        controller: controller,
-        onChanged: onChanged,
-        hint: 'Search product, SKU or barcode',
-        width: double.infinity,
-      );
-}
