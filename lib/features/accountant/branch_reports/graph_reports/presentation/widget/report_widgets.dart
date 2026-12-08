@@ -76,7 +76,8 @@ class KpiRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
-        final cols = c.maxWidth > 1100 ? 4 : (c.maxWidth > 560 ? 2 : 1);
+        // Phone par bhi ek row mein do card.
+        final cols = c.maxWidth > 1100 ? 4 : 2;
         const gap = 12.0;
         final width = (c.maxWidth - gap * (cols - 1)) / cols;
         return Wrap(

@@ -125,6 +125,7 @@ class _GraphReportScreenState extends ConsumerState<GraphReportScreen> {
             if (widget.report != BranchGraphReport.dailySale) ...[
               ReportSearchField(
                 controller: _searchCtrl,
+                width: isNarrowReport(context) ? double.infinity : 260,
                 hint: _searchHint,
                 onChanged: (v) {
                   // Har keystroke par server call na ho.

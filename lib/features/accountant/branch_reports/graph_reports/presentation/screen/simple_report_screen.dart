@@ -174,6 +174,7 @@ class _SimpleReportScreenState extends ConsumerState<SimpleReportScreen> {
             alignment: Alignment.centerLeft,
             child: ReportSearchField(
               controller: _searchCtrl,
+              width: isNarrowReport(context) ? double.infinity : 260,
               hint: widget.report.searchHint,
               onChanged: (v) => setState(() {
                 _search = v;
