@@ -1,3 +1,7 @@
+### 2026-12-08 — Mobile: Customer Report
+- Compact customer card (navy initial, balance, limit, Remind); search aur tabs screen par, filter dialog hataya.
+- WhatsApp "Rs Rs" bug abhi baqi. Push nahi hua.
+
 ### 2026-12-08 — Mobile: Branch Reports list
 - `branch_report_list_screen.dart`: navy dabbe mein safed icon, border wale cards, rangeen arrows hataye.
 - Baqi reports ke phone layouts abhi pending. Push nahi hua.

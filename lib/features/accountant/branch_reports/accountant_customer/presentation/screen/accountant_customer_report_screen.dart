@@ -1,10 +1,10 @@
+import 'package:jan_ghani_final/features/accountant/branch_reports/common/layout/report_layout.dart';
 import '../../../common/action/report_refresh_button.dart';
 import 'package:jan_ghani_final/features/accountant/branch_reports/accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../common/filter/report_filter_dialog.dart';
 import '../../../../../../core/color/app_color.dart';
 import '../../../../../../core/widget/app_icon.dart';
 import '../../data/model/accountant_customer_model.dart';
@@ -97,90 +97,6 @@ class _AccountantCustomerReportScreenState
         customPdf: () => _exportPdf(context, state),
       );
 
-  void _openFilters() {
-    final provider = accountantCustomerReportProvider(_branchId);
-    showReportFilterDialog(
-      context: context,
-      onReset: () {
-        final n = ref.read(provider.notifier);
-        _searchCtrl.clear();
-        n.search('');
-        n.setFilter(null);
-      },
-      content: Consumer(builder: (ctx, ref, _) {
-        final state    = ref.watch(provider);
-        final notifier = ref.read(provider.notifier);
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _searchCtrl,
-              onChanged:  notifier.search,
-              style: const TextStyle(fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Name, phone ya code se search karein...',
-                hintStyle: const TextStyle(fontSize: 13, color: AppColor.textHint),
-                prefixIcon: const AppIcon('ic_search', size: 20, color: BranchColor.navy),
-                suffixIcon: state.searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const AppIcon('ic_clear', size: 18, color: AppColor.textHint),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          notifier.search('');
-                        },
-                      )
-                    : null,
-                filled:    true,
-                fillColor: AppColor.grey100,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide:   BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColor.grey200),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: BranchColor.navy, width: 1.5),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _FilterChip(
-                    label:    'All',
-                    selected: state.filterType == null,
-                    color:    BranchColor.navy,
-                    onTap:    () => notifier.setFilter(null)),
-                _FilterChip(
-                    label:    'Credit',
-                    selected: state.filterType == 'credit',
-                    color:    const Color(0xFFF59E0B),
-                    onTap:    () => notifier.setFilter('credit')),
-                _FilterChip(
-                    label:    'Petrol',
-                    selected: state.filterType == 'petrol',
-                    color:    const Color(0xFF8B5CF6),
-                    onTap:    () => notifier.setFilter('petrol')),
-                _ExceededChip(
-                  selected: state.filterType == 'exceeded',
-                  count:    state.summary.limitExceededCount,
-                  onTap:    () => notifier.setFilter('exceeded'),
-                ),
-              ],
-            ),
-          ],
-        );
-      }),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final state    = ref.watch(
@@ -217,14 +133,13 @@ class _AccountantCustomerReportScreenState
         state:      state,
         notifier:   notifier,
         fmtAmt:     _fmt,
-        onFilters:  _openFilters,
         exportButton: ({bool filled = false}) => _exportButton(state, filled: filled),
       )
           : _MobileLayout(
+        searchCtrl: _searchCtrl,
         state:      state,
         notifier:   notifier,
         fmtAmt:     _fmt,
-        onFilters:  _openFilters,
         exportButton: ({bool filled = false}) => _exportButton(state, filled: filled),
       ),
     );
@@ -239,7 +154,6 @@ class _DesktopLayout extends StatelessWidget {
   final AccountantCustomerReportState  state;
   final dynamic                        notifier;
   final String Function(double)        fmtAmt;
-  final VoidCallback                   onFilters;
   final Widget Function({bool filled}) exportButton;
 
   const _DesktopLayout({
@@ -247,7 +161,6 @@ class _DesktopLayout extends StatelessWidget {
     required this.state,
     required this.notifier,
     required this.fmtAmt,
-    required this.onFilters,
     required this.exportButton,
   });
 
@@ -595,157 +508,104 @@ Future<void> _sendWhatsApp(
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// MOBILE LAYOUT
-// ══════════════════════════════════════════════════════════════════════════════
-int _activeFilterCount(AccountantCustomerReportState s) =>
-    (s.searchQuery.isNotEmpty ? 1 : 0) + (s.filterType != null ? 1 : 0);
 
 class _MobileLayout extends StatelessWidget {
+  final TextEditingController         searchCtrl;
   final AccountantCustomerReportState state;
   final dynamic                       notifier;
   final String Function(double)       fmtAmt;
-  final VoidCallback                  onFilters;
   final Widget Function({bool filled}) exportButton;
 
   const _MobileLayout({
+    required this.searchCtrl,
     required this.state,
     required this.notifier,
     required this.fmtAmt,
-    required this.onFilters,
     required this.exportButton,
   });
 
   @override
   Widget build(BuildContext context) {
+    final summary = state.summary;
+    final list = state.filtered;
+
+    // Cards, search aur tabs list ke saath hi scroll hote hain.
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ReportKpiBar([
+          DashboardStatCard(
+              title: 'Customers',
+              value: '${summary.totalCustomers}',
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Active',
+              value: '${summary.activeCustomers}',
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Outstanding',
+              value: fmtAmt(summary.totalOutstanding),
+              color: reportInk),
+          DashboardStatCard(
+              title: 'Over limit',
+              value: '${summary.limitExceededCount}',
+              color: summary.limitExceededCount > 0 ? kpiRed : reportInk),
+        ], padding: EdgeInsets.zero),
+        const SizedBox(height: 12),
+        ReportSearchField(
+          controller: searchCtrl,
+          onChanged: notifier.search,
+          hint: 'Search name, phone or code',
+          width: double.infinity,
+        ),
+        const SizedBox(height: 4),
+        Row(children: [
+          for (final t in const [
+            (null, 'All'),
+            ('credit', 'Credit'),
+            ('petrol', 'Petrol'),
+            ('exceeded', 'Over limit'),
+          ])
+            ReportTab(
+              label: t.$2,
+              selected: state.filterType == t.$1,
+              onTap: () => notifier.setFilter(t.$1),
+            ),
+        ]),
+      ],
+    );
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F8FC),
-        elevation:        0,
-        surfaceTintColor: Colors.transparent,
-        title: const Text('Customer Report',
-            style: TextStyle(
-                fontSize:   22,
-                fontWeight: FontWeight.w700,
-                color:      Color(0xFF1A1D23))),
+      backgroundColor: reportBackground,
+      appBar: ReportAppBar(
+        title: 'Customer Report',
         actions: [
-          ReportFilterButton(
-            onPressed:   onFilters,
-            activeCount: _activeFilterCount(state),
-          ),
           exportButton(),
           ReportRefreshButton(onPressed: notifier.load),
-          const SizedBox(width: 4),
         ],
       ),
-      body: Column(
-        children: [
-
-          const Divider(height: 1, color: Color(0xFFE5E7EB)),
-
-          // ── Summary Cards ────────────────────────────────────────────
-          Container(
-            color:   const Color(0xFFF7F8FC),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-            child: Row(
-                children: [
-                  _SummaryCard(
-                    label: 'Total',
-                    value: '${state.summary.totalCustomers}',
-                    icon:  'ic_top_customers',
-                    color: BranchColor.navy,
-                  ),
-                  const SizedBox(width: 8),
-                  _SummaryCard(
-                    label: 'Active',
-                    value: '${state.summary.activeCustomers}',
-                    icon:  'ic_active_check',
-                    color: AppColor.success,
-                  ),
-                  const SizedBox(width: 8),
-                  _SummaryCard(
-                    label: 'Outstanding',
-                    value: fmtAmt(state.summary.totalOutstanding),
-                    icon:  'ic_credit_sale',
-                    color: AppColor.error,
-                  ),
-                  const SizedBox(width: 8),
-                  _SummaryCard(
-                    label: 'Limit Cross',
-                    value: '${state.summary.limitExceededCount}',
-                    icon:  'ic_pending',
-                    color: const Color(0xFFEF4444),
-                  ),
-                ]),
-          ),
-          Container(height: 6, color: const Color(0xFFF7F8FC)),
-
-          // Result count
-          if (!state.isLoading && state.filtered.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: Row(children: [
-                Text('${state.filtered.length} customer',
-                    style: const TextStyle(
-                        fontSize: 12,
-                        color:    AppColor.textHint)),
-              ]),
-            ),
-
-          // ── Customer Cards ───────────────────────────────────────────
-          Expanded(
-            child: state.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : state.filtered.isEmpty
-                ? const _EmptyState()
-                : RefreshIndicator(
+      body: state.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
               onRefresh: notifier.load,
               child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(
-                    16, 0, 16, 24),
-                itemCount:        state.filtered.length,
-                separatorBuilder: (_, __) =>
-                const SizedBox(height: 10),
-                itemBuilder: (_, i) => _CustomerCard(
-                  customer: state.filtered[i],
-                  fmtAmt:   fmtAmt,
-                ),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                itemCount: list.isEmpty ? 2 : list.length + 1,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (_, i) {
+                  if (i == 0) return header;
+                  if (list.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.only(top: 40),
+                      child: _EmptyState(),
+                    );
+                  }
+                  return _CustomerCard(customer: list[i - 1], fmtAmt: fmtAmt);
+                },
               ),
             ),
-          ),
-        ],
-      ),
     );
   }
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// Mobile Summary Card
-// ══════════════════════════════════════════════════════════════════════════════
-class _SummaryCard extends StatelessWidget {
-  final String   label;
-  final String   value;
-  final String   icon;
-  final Color    color;
-
-  const _SummaryCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: DashboardStatCard(
-      title:     label,
-      value:     value,
-      iconAsset: icon,
-      color:     color,
-      compact:   true,
-    ),
-  );
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -759,14 +619,6 @@ class _CustomerCard extends StatelessWidget {
     required this.customer,
     required this.fmtAmt,
   });
-
-  Color get _typeColor {
-    switch (customer.customerType) {
-      case 'credit': return const Color(0xFFF59E0B);
-      case 'petrol': return const Color(0xFF8B5CF6);
-      default:       return AppColor.success;
-    }
-  }
 
   Future<void> _sendWhatsAppReminder(BuildContext context) async {
     final balance   = fmtAmt(customer.balance);
@@ -798,475 +650,119 @@ class _CustomerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final exceeded   = customer.isCreditLimitExceeded;
-    final hasBalance = customer.balance > 0;
-    final balColor   = exceeded
-        ? const Color(0xFFEF4444)
-        : hasBalance
-        ? AppColor.error
-        : AppColor.success;
-    final usageRatio = customer.creditUsageRatio;
+    final c = customer;
+    final over = c.isCreditLimitExceeded;
+    final type = c.customerType.isEmpty
+        ? ''
+        : '${c.customerType[0].toUpperCase()}${c.customerType.substring(1)}';
+    final canRemind = c.phone.isNotEmpty && c.balance > 0;
+    const muted = TextStyle(fontSize: 12, color: reportMuted);
 
     return Container(
       decoration: BoxDecoration(
-        color:        Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: exceeded
-              ? const Color(0xFFEF4444).withOpacity(0.3)
-              : const Color(0xFFEFEFF2),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color:      Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset:     const Offset(0, 3),
-          ),
-        ],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(reportRadius),
+        border: Border.all(color: reportBorder),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-
-          // ── Header strip: avatar + name + limit badge ────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width:  48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color:        _typeColor,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color:      _typeColor.withOpacity(0.35),
-                        blurRadius: 8,
-                        offset:     const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Text(
-                      customer.name.isNotEmpty
-                          ? customer.name[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(
-                        fontSize:   19,
-                        fontWeight: FontWeight.w800,
-                        color:      Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        customer.name,
-                        style: const TextStyle(
-                          fontSize:   15,
-                          fontWeight: FontWeight.w700,
-                          color:      Color(0xFF1A1D23),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 5),
-                      Wrap(
-                        spacing:   10,
-                        runSpacing: 4,
-                        children: [
-                          _MetaChip(
-                            icon: 'ic_message',
-                            text: customer.phone.isEmpty
-                                ? '-' : customer.phone,
-                          ),
-                          _MetaChip(
-                            icon: 'ic_barcode',
-                            text: customer.code,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                if (exceeded)
-                  Container(
-                    margin: const EdgeInsets.only(left: 8),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 7, vertical: 4),
-                    decoration: BoxDecoration(
-                      color:        const Color(0xFFEF4444),
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppIcon('ic_pending',
-                            size: 11, color: Colors.white),
-                        SizedBox(width: 3),
-                        Text('LIMIT',
-                            style: TextStyle(
-                              fontSize:   9,
-                              fontWeight: FontWeight.w800,
-                              color:      Colors.white,
-                              letterSpacing: 0.3,
-                            )),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // ── Balance + Type strip ──────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color:        balColor.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Balance',
-                            style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w600,
-                                color: balColor.withOpacity(0.75))),
-                        const SizedBox(height: 2),
-                        Text(
-                          fmtAmt(customer.balance),
-                          style: TextStyle(
-                            fontSize:   14,
-                            fontWeight: FontWeight.w800,
-                            color:      balColor,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color:        _typeColor.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: _typeColor.withOpacity(0.25)),
-                  ),
-                  child: Text(
-                    customer.customerType.toUpperCase(),
-                    style: TextStyle(
-                      fontSize:   10.5,
-                      fontWeight: FontWeight.w800,
-                      color:      _typeColor,
-                      letterSpacing: 0.4,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // ── Credit Limit Section ───────────────────────────────────────
-          if (customer.creditLimit > 0) ...[
-            const SizedBox(height: 10),
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
-              margin:  const EdgeInsets.symmetric(horizontal: 14),
-              padding: const EdgeInsets.all(10),
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color:        exceeded
-                    ? const Color(0xFFEF4444).withOpacity(0.05)
-                    : const Color(0xFFF7F8FC),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: exceeded
-                      ? const Color(0xFFEF4444).withOpacity(0.2)
-                      : const Color(0xFFEEEEEE),
-                ),
+                color: BranchColor.navy,
+                borderRadius: BorderRadius.circular(reportRadius),
               ),
+              child: Text(
+                c.name.trim().isEmpty ? '?' : c.name.trim()[0].toUpperCase(),
+                style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(children: [
-                        AppIcon(
-                          exceeded ? 'ic_pending' : 'ic_credit_sale',
-                          size:  12,
-                          color: exceeded
-                              ? const Color(0xFFEF4444)
-                              : AppColor.textHint,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Credit Limit',
-                          style: TextStyle(
-                            fontSize:   11,
-                            fontWeight: FontWeight.w600,
-                            color:      exceeded
-                                ? const Color(0xFFEF4444)
-                                : AppColor.textHint,
-                          ),
-                        ),
-                      ]),
-                      Flexible(
-                        child: RichText(
-                          textAlign: TextAlign.right,
-                          text: TextSpan(children: [
-                            TextSpan(
-                              text: fmtAmt(customer.balance),
-                              style: TextStyle(
-                                fontSize:   11,
-                                fontWeight: FontWeight.w700,
-                                color:      exceeded
-                                    ? const Color(0xFFEF4444)
-                                    : AppColor.textSecondary,
-                              ),
-                            ),
-                            TextSpan(
-                              text: ' / ${fmtAmt(customer.creditLimit)}',
-                              style: const TextStyle(
-                                  fontSize: 11,
-                                  color:    AppColor.textHint),
-                            ),
-                          ]),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 7),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value:      usageRatio.clamp(0.0, 1.0),
-                      minHeight:  6,
-                      backgroundColor: exceeded
-                          ? const Color(0xFFEF4444).withOpacity(0.15)
-                          : const Color(0xFFE5E7EB),
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        exceeded
-                            ? const Color(0xFFEF4444)
-                            : usageRatio > 0.75
-                            ? const Color(0xFFF59E0B)
-                            : AppColor.success,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  exceeded
-                      ? Text(
-                    'Limit se ${fmtAmt(customer.balance - customer.creditLimit)} zyada',
-                    style: const TextStyle(
-                      fontSize:   10,
-                      fontWeight: FontWeight.w600,
-                      color:      Color(0xFFEF4444),
-                    ),
-                  )
-                      : Text(
-                    '${(usageRatio * 100).toStringAsFixed(0)}% used',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color:    usageRatio > 0.75
-                          ? const Color(0xFFF59E0B)
-                          : AppColor.textHint,
-                    ),
-                  ),
+                  Text(c.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: reportInk)),
+                  const SizedBox(height: 2),
+                  Text(
+                      [c.phone, c.code].where((v) => v.isNotEmpty).join('  ·  '),
+                      style: muted),
                 ],
               ),
             ),
-          ],
-
-          // ── Address ────────────────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-            child: Row(children: [
-              const Icon(Icons.location_on_outlined,
-                  size: 12, color: AppColor.textHint),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  customer.address.isEmpty
-                      ? 'No address'
-                      : customer.address,
-                  style: const TextStyle(
-                      fontSize: 11.5,
-                      color:    AppColor.textHint),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ]),
-          ),
-
-          // ── WhatsApp Button ────────────────────────────────────────────
-          if (customer.phone.isNotEmpty && customer.balance > 0)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-              child: GestureDetector(
-                onTap: () => _sendWhatsAppReminder(context),
-                child: Container(
-                  width:   double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF25D366).withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: const Color(0xFF25D366).withOpacity(0.35)),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AppIcon('ic_message', size: 15, color: Color(0xFF25D366)),
-                      SizedBox(width: 6),
-                      Text(
-                        'Send Payment Reminder',
-                        style: TextStyle(
-                          fontSize:   12,
-                          fontWeight: FontWeight.w600,
-                          color:      Color(0xFF25D366),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            )
-          else
-            const SizedBox(height: 14),
-        ],
-      ),
-    );
-  }
-}
-// ══════════════════════════════════════════════════════════════════════════════
-// Shared Widgets
-// ══════════════════════════════════════════════════════════════════════════════
-class _FilterChip extends StatelessWidget {
-  final String       label;
-  final bool         selected;
-  final Color        color;
-  final VoidCallback onTap;
-
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(
-          horizontal: 14, vertical: 7),
-      decoration: BoxDecoration(
-        color:        selected ? color : Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: selected ? color : AppColor.grey200,
-          width: 1.5,
-        ),
-      ),
-      child: Text(label,
-          style: TextStyle(
-            fontSize:   12,
-            fontWeight: FontWeight.w600,
-            color:
-            selected ? Colors.white : AppColor.textSecondary,
-          )),
-    ),
-  );
-}
-
-class _ExceededChip extends StatelessWidget {
-  final bool         selected;
-  final int          count;
-  final VoidCallback onTap;
-
-  const _ExceededChip({
-    required this.selected,
-    required this.count,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const red = Color(0xFFEF4444);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(
-            horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color:        selected ? red : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-              color: selected ? red : AppColor.grey200, width: 1.5),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppIcon('ic_pending',
-                size: 13,
-                color: selected ? Colors.white : red),
-            const SizedBox(width: 4),
-            Text('Limit Cross',
-                style: TextStyle(
-                  fontSize:   12,
-                  fontWeight: FontWeight.w600,
-                  color:      selected ? Colors.white : red,
-                )),
-            if (count > 0) ...[
-              const SizedBox(width: 5),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color:        selected
-                      ? Colors.white.withOpacity(0.3)
-                      : red.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text('$count',
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(fmtAmt(c.balance),
                     style: TextStyle(
-                      fontSize:   10,
-                      fontWeight: FontWeight.w800,
-                      color:      selected ? Colors.white : red,
-                    )),
-              ),
-            ],
-          ],
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: reportFigures,
+                        color: over ? kpiRed : reportInk)),
+                const SizedBox(height: 2),
+                Text(type, style: muted),
+              ],
+            ),
+          ]),
         ),
-      ),
+        const Divider(height: 1, color: reportBorder),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+          child: Row(children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (c.creditLimit > 0)
+                    Text(
+                      over
+                          ? 'Limit ${fmtAmt(c.creditLimit)}  ·  '
+                              '${fmtAmt(c.balance - c.creditLimit)} over'
+                          : 'Limit ${fmtAmt(c.creditLimit)}  ·  '
+                              '${(c.creditUsageRatio * 100).toStringAsFixed(0)}% used',
+                      style: over ? muted.copyWith(color: kpiRed) : muted,
+                    ),
+                  Text(c.address.isEmpty ? 'No address' : c.address,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted),
+                ],
+              ),
+            ),
+            // Button na ho tab bhi height barabar rahe.
+            SizedBox(
+              height: 40,
+              child: canRemind
+                  ? TextButton.icon(
+                      onPressed: () => _sendWhatsAppReminder(context),
+                      icon: const AppIcon('ic_message',
+                          size: 15, color: BranchColor.navy),
+                      label: const Text('Remind'),
+                      style: TextButton.styleFrom(
+                          foregroundColor: BranchColor.navy),
+                    )
+                  : null,
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 }
-
 class _EmptyState extends StatelessWidget {
   const _EmptyState();
 
@@ -1290,23 +786,5 @@ class _EmptyState extends StatelessWidget {
                 fontSize: 13, color: Colors.grey.shade400)),
       ],
     ),
-  );
-}
-
-class _MetaChip extends StatelessWidget {
-  final String icon;
-  final String text;
-  const _MetaChip({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      AppIcon(icon, size: 11, color: AppColor.textHint),
-      const SizedBox(width: 3),
-      Text(text,
-          style: const TextStyle(
-              fontSize: 11.5, color: AppColor.textSecondary)),
-    ],
   );
 }
