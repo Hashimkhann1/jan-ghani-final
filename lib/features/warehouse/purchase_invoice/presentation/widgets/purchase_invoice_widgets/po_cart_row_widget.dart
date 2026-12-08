@@ -1,4 +1,4 @@
-// Updated on 2026-11-09 11:37 AM
+// Updated on 2026-12-02 10:47 AM
 
 // =============================================================
 // po_cart_row_widget.dart
@@ -14,6 +14,7 @@ import 'package:jan_ghani_final/core/color/warehouse_color.dart';
 import 'package:jan_ghani_final/features/warehouse/purchase_invoice/data/purchase_invoice_model.dart';
 
 import 'package:jan_ghani_final/features/warehouse/purchase_invoice/presentation/provider/purchase_invoice_provider/purchase_invoice_provider.dart';
+import 'package:jan_ghani_final/features/warehouse/purchase_invoice/presentation/widgets/purchase_invoice_widgets/po_barcode_print_dialog.dart';
 
 class PoCartItemRow extends ConsumerStatefulWidget {
   final PoCartItem cartItem;
@@ -379,6 +380,26 @@ class _PoCartItemRowState extends ConsumerState<PoCartItemRow> {
               onChanged:     null,
             ),
           ),
+
+          // Barcode — dekhein / chunein / print / naya jodein
+          Tooltip(
+            message: 'Barcode print / naya barcode',
+            child: InkWell(
+              onTap: () => PoBarcodePrintDialog.show(context, item),
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                width:  26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color:        WarehouseAppColor.primary.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Icon(Icons.barcode_reader,
+                    size: 15, color: WarehouseAppColor.primary),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
 
           // Delete
           GestureDetector(

@@ -1,4 +1,4 @@
-// Updated on 2026-11-23 12:33 PM
+// Updated on 2026-11-29 12:01 PM
 // =============================================================
 // warehouse_stock_inventory_screen.dart
 // Stitch "Jan Ghani — Stock Inventory v2" design:
@@ -22,6 +22,7 @@ import '../../data/model/product_model.dart';
 import '../../presentation/provider/product_provider.dart';
 import '../widget/stock_inventory_dialog.dart';
 import '../widget/product_audit_dialog.dart';
+import '../widget/product_packs_dialog.dart';
 
 /// Qty display — 12 / 12.5 / 12.125 (trailing zeros hata ke)
 String _fmtQty(double v) =>
@@ -896,6 +897,7 @@ class _ProductTableState extends State<_ProductTable> {
                                       onHistory: () => widget.onHistory(p),
                                       onDelete:  widget.onDelete == null ? null : () => widget.onDelete!(p),
                                       onPrintQR: () => PrintBarcodeWidget.show(context, p),
+                                      onPacks:   () => ProductPacksDialog.show(context, p),
                                     ),
                                   );
                                 },
@@ -984,6 +986,7 @@ class _ProductRow extends StatelessWidget {
   final VoidCallback  onHistory;
   final VoidCallback? onDelete;
   final VoidCallback onPrintQR;
+  final VoidCallback onPacks;     // S33 pack sizes / barcode
 
   const _ProductRow({
     required super.key,
@@ -992,6 +995,7 @@ class _ProductRow extends StatelessWidget {
     required this.onHistory,
     required this.onDelete,
     required this.onPrintQR,
+    required this.onPacks,
   });
 
   static const _thumbBg = [
@@ -1184,6 +1188,7 @@ class _ProductRow extends StatelessWidget {
                     onEdit:    onEdit,
                     onHistory: onHistory,
                     onPrintQR: onPrintQR,
+                    onPacks:   onPacks,
                     onDelete:  onDelete,
                   ),
                 ),
@@ -1294,17 +1299,19 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
-// ── ⋮ menu: Edit · Stock history · Print QR · Delete ─────────
+// ── ⋮ menu: Edit · Stock history · Print QR · Pack sizes · Delete ─
 class _RowMenu extends StatelessWidget {
   final VoidCallback? onEdit;     // null = item nahi dikhta (S31)
   final VoidCallback onHistory;
   final VoidCallback onPrintQR;
+  final VoidCallback onPacks;     // S33
   final VoidCallback? onDelete;   // null = item nahi dikhta (S31)
 
   const _RowMenu({
     required this.onEdit,
     required this.onHistory,
     required this.onPrintQR,
+    required this.onPacks,
     required this.onDelete,
   });
 
@@ -1325,6 +1332,7 @@ class _RowMenu extends StatelessWidget {
           case 'edit':    onEdit?.call();    break;
           case 'history': onHistory(); break;
           case 'printQr': onPrintQR(); break;
+          case 'packs':   onPacks();   break;
           case 'delete':  onDelete?.call();  break;
         }
       },
@@ -1333,6 +1341,7 @@ class _RowMenu extends StatelessWidget {
           _item('edit',    Icons.edit_outlined,           'Edit karein'),
         _item('history', Icons.history_rounded,         'Stock history'),
         _item('printQr', Icons.print_outlined,          'Print QR / barcode'),
+        _item('packs',   Icons.qr_code_2_rounded,       'Pack sizes / barcode'),
         if (onDelete != null) ...[
           const PopupMenuDivider(height: 8),
           _item('delete',  Icons.delete_outline_rounded,  'Delete', danger: true),

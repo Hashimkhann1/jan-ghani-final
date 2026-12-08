@@ -1,4 +1,4 @@
-// Updated on 2026-11-09 11:48 AM
+// Updated on 2026-12-02 10:58 AM
 // =============================================================
 // purchase_invoice_provider.dart
 // SubTotal ↔ QTY / PRICE model — product ke unit par depend karta hai:
@@ -85,7 +85,7 @@ class PurchaseInvoiceNotifier
       : super(PurchaseInvoiceState(
     poNumber:         _generatePoNo(),
     orderDate:        DateTime.now(),
-    deliveryDate:     null,
+    deliveryDate:     DateTime.now(), // default aaj (user badal sakta hai)
     selectedSupplier: null,
     poType:           PoType.purchase,
     invoiceStatus:    InvoiceStatus.completed,
@@ -395,8 +395,8 @@ class PurchaseInvoiceNotifier
       invoiceStatus:         InvoiceStatus.completed,
       paidAmount:            0,
       orderDate:             DateTime.now(),
+      deliveryDate:          DateTime.now(), // naye invoice par default aaj
       notes:                 '',
-      clearDeliveryDate:     true,
       clearSelectedSupplier: true,
     );
   }

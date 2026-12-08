@@ -1,3 +1,4 @@
+// Updated on 2026-12-02 10:47 AM
 // =============================================================
 // product_provider.dart
 // UPDATED: barcode String? → barcodes List<String>
@@ -280,6 +281,29 @@ class ProductNotifier extends StateNotifier<ProductState> {
           isLoading: false,
           errorMessage: await _friendlyError(e, 'Update',
               barcodes: updated.barcodes, excludeId: updated.id));
+    }
+  }
+
+  // ── Add one barcode (New Purchase Invoice → barcode dialog) ──
+  // Return: null = kamyab (state mein product taaza), warna error message.
+  // isLoading/errorMessage NAHI chhoota — Stock screen ka spinner/snackbar
+  // purchase invoice ke dialog se na bhadke.
+  Future<String?> addBarcode(String productId, String barcode) async {
+    try {
+      final user  = await _currentUser();
+      final fresh = await _ds.addBarcode(
+        productId: productId, warehouseId: _wid, barcode: barcode,
+        userId: user.id, userName: user.name,
+      );
+      final found = state.allProducts.any((p) => p.id == fresh.id);
+      final list  = found
+          ? state.allProducts.map((p) => p.id == fresh.id ? fresh : p).toList()
+          : [...state.allProducts, fresh];
+      state = state.copyWith(allProducts: list);
+      return null;
+    } catch (e) {
+      final msg = e.toString();
+      return msg.startsWith('Exception: ') ? msg.substring(11) : 'Barcode save nahi hua: $msg';
     }
   }
 
