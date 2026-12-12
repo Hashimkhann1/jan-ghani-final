@@ -1,3 +1,4 @@
+// Updated on 2026-12-12 12:39 PM
 // =============================================================
 // purchase_order_detail_dialog.dart
 // Purchase Order detail dialog — screenshot UI match
@@ -11,6 +12,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:jan_ghani_final/features/warehouse/purchase_invoice/domain/purchase_order_model.dart';
+import 'package:jan_ghani_final/features/warehouse/purchase_invoice/presentation/widgets/po_invoice_pdf.dart';
 
 // ─────────────────────────────────────────────────────────────
 // ENTRY POINT — static helper
@@ -704,9 +706,34 @@ class _SectionLabel extends StatelessWidget {
 // FOOTER
 // ─────────────────────────────────────────────────────────────
 
-class _DialogFooter extends StatelessWidget {
+class _DialogFooter extends StatefulWidget {
   final PurchaseOrderModel order;
   const _DialogFooter({required this.order});
+
+  @override
+  State<_DialogFooter> createState() => _DialogFooterState();
+}
+
+class _DialogFooterState extends State<_DialogFooter> {
+  bool _printing = false;
+
+  // Ordered → 3 khali "New" columns wala landscape print, baqi → normal
+  Future<void> _print() async {
+    if (_printing) return;
+    setState(() => _printing = true);
+    try {
+      await PoInvoicePdf.printInvoice(widget.order);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Print nahi ho saka: $e'),
+          backgroundColor: const Color(0xFFDC2626),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _printing = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -736,11 +763,13 @@ class _DialogFooter extends StatelessWidget {
 
           // Print Invoice button
           ElevatedButton.icon(
-            onPressed: () {
-              // TODO: connect to your existing print logic
-              Navigator.of(context).pop();
-            },
-            icon: const Icon(Icons.print_rounded, size: 16),
+            onPressed: _printing ? null : _print,
+            icon: _printing
+                ? const SizedBox(
+                    width: 16, height: 16,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Color(0xFF4B73FF)))
+                : const Icon(Icons.print_rounded, size: 16),
             label: const Text('Print Invoice',
                 style: TextStyle(fontWeight: FontWeight.w600)),
             style: ElevatedButton.styleFrom(

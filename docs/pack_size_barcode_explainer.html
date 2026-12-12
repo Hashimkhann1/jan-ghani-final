@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pack Size Barcode Guide</title>
+<meta name="claude:search" content="Developer handover page in Roman Urdu explaining a warehouse pack-size barcode feature in a Flutter POS. Shows the data flow from warehouse to cloud sync to store POS, barcode format, rules, table columns and a checklist of pending work. Reads like an engineering datasheet with a flow diagram and ruled tables.">
+<style>
+/*
+VOICE: clear engineering handover, calm, exact.
+IDEA: an engineering datasheet for one feature.
+PICTURE: a large flow strip, warehouse to sync to store POS, with the unbuilt step drawn dashed.
+COLOUR and TYPE: cobalt title strip, white, black, pale cobalt zones; Space Grotesk + Inter.
+LAYOUT: title strip, flow picture, then dense panels and ruled tables.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mut:light-dark(#4a5068,#9aa3bf);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dbef,#262e4a);--co:#1240e0;--warn:light-dark(#b42318,#ff8a7a);--warnbg:light-dark(#fff1ef,#2a1513);--ok:light-dark(#0b7a3e,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+.strip{background:var(--co);color:#fff;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.strip h1{font-size:clamp(30px,4.6vw,48px);font-weight:600;max-width:900px}
+.strip p{margin:12px 0 0;max-width:760px;color:#dfe6ff;font-size:17px}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.nav{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.nav a{flex:none;color:var(--co);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:6px}
+:root[data-theme=dark] .nav a{color:#9db4ff}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+h2{font-size:28px;font-weight:600;margin-bottom:14px}
+h3{font-size:18px;font-weight:600;margin-bottom:6px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;align-items:stretch;background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:22px}
+.node{background:var(--bg);border:2px solid var(--co);border-radius:8px;padding:14px;position:relative}
+.node b{display:block;font-family:"Space Grotesk",sans-serif;font-size:16px}
+.node span{display:block;font-size:13px;color:var(--mut);margin-top:4px}
+.node.todo{border-style:dashed;border-color:var(--warn)}
+.node.todo b{color:var(--warn)}
+.arr{display:flex;align-items:center;justify-content:center;color:var(--co);font-size:13px;text-align:center;padding:0 6px}
+.arr i{font-style:normal;display:block;font-size:22px;line-height:1}
+.flow{grid-template-columns:minmax(0,1.2fr) 56px minmax(0,1fr) 56px minmax(0,1fr) 56px minmax(0,1.2fr)}
+@media(max-width:760px){.flow{grid-template-columns:1fr}.arr{padding:6px 0}.arr i{transform:rotate(90deg)}}
+.answer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+@media(max-width:760px){.answer{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--bg)}
+.card.w{background:var(--warnbg);border-color:var(--warn)}
+.big{font-family:"Space Grotesk",sans-serif;font-size:22px;font-weight:600}
+.no{color:var(--warn)}.yes{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:start;vertical-align:top}
+th{background:var(--zone);font-family:"Space Grotesk",sans-serif;font-weight:600}
+code{font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--zone);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--zone);border:1px solid var(--line);border-radius:8px;padding:14px;font:13.5px/1.5 ui-monospace,Menlo,monospace;margin:0}
+ol,ul{padding-inline-start:22px;margin:8px 0}li{margin:5px 0}
+.mut{color:var(--mut)}
+.bc{display:flex;gap:0;font:600 20px/1 ui-monospace,Menlo,monospace;flex-wrap:wrap;margin:10px 0}
+.bc span{padding:10px 12px;border:2px solid var(--co)}
+.bc span+span{border-left:0}
+.bc small{display:block;font:12px Inter,sans-serif;color:var(--mut);margin-top:6px}
+.chk li{list-style:none;margin-inline-start:-22px;padding-inline-start:28px;position:relative}
+.chk li::before{content:"";position:absolute;left:0;top:5px;width:16px;height:16px;border:2px solid var(--mut);border-radius:3px}
+.chk li.done::before{background:var(--ok);border-color:var(--ok)}
+.scroll{overflow-x:auto}
+@page{size:A4;margin:12mm 10mm}
+@media print{.nav{display:none}.band{padding:18px 8mm}.node,.card,tr,pre,.flow,.bc{break-inside:avoid}h2,h3{break-after:avoid}.strip,.node,.card,th,pre,code,.flow,.card.w{-webkit-print-color-adjust:exact;print-color-adjust:exact}.flow{grid-template-columns:minmax(0,1.2fr) 40px minmax(0,1fr) 40px minmax(0,1fr) 40px minmax(0,1.2fr)!important;padding:14px}.arr{padding:0 4px!important}.arr i{transform:none!important}.answer{grid-template-columns:repeat(3,minmax(0,1fr))!important}.grid2{grid-template-columns:repeat(2,minmax(0,1fr))!important}body{font-size:14px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="strip">
+  <h1>Pack size barcode: warehouse mein bante hain, branch ko sirf sync se milte hain</h1>
+  <p>Jan Ghani warehouse ka Session 33 feature. Is page mein likha hai ke yeh kaise kaam karta hai, branch tak kaise pahunchta hai, aur store POS mein kya banana baqi hai.</p>
+</header>
+
+<nav class="nav">
+  <a href="#flow">Flow</a><a href="#answer">Branch ko assign?</a><a href="#how">Kaise kaam karta hai</a><a href="#barcode">Barcode format</a><a href="#rules">Rules</a><a href="#table">Table</a><a href="#pos">Store POS contract</a><a href="#migration">Migration checklist</a><a href="#files">Files</a>
+</nav>
+
+<section class="band" id="flow">
+  <h2>Data ka raasta</h2>
+  <div class="flow">
+    <div class="node"><b>1. Warehouse app</b><span>Stock screen → product ⋮ → "Pack sizes / barcode". Pack banta hai, label print hota hai.</span></div>
+    <div class="arr"><div><i>→</i>save</div></div>
+    <div class="node"><b>2. Local DB</b><span><code>product_pack_sizes</code>, har write par <code>is_synced=false</code></span></div>
+    <div class="arr"><div><i>→</i>sync</div></div>
+    <div class="node"><b>3. Supabase</b><span>Same table, upsert. Sync list Level 4 mein shamil.</span></div>
+    <div class="arr"><div><i>→</i>pull</div></div>
+    <div class="node todo"><b>4. Store POS (abhi nahi bana)</b><span>Branch app ko yeh table padh kar local copy rakhni hai aur scan par use karni hai.</span></div>
+  </div>
+  <p class="mut">Dashed box = code abhi exist nahi karta. <code>lib/features/branch</code> mein pack ka koi reference nahi hai.</p>
+</section>
+
+<section class="band" id="answer">
+  <h2>Kya pack branch ko assign hota hai?</h2>
+  <div class="answer">
+    <div class="card w"><div class="big no">Assign Stock se nahi</div><p>Pack sizes stock transfer ka hissa nahi hain. Assign Stock, Purchase Order aur Inventory Balance mein koi pack logic nahi hai, aur in screens mein kuch nahi badla.</p></div>
+    <div class="card"><div class="big yes">Sync se haan</div><p>Pack rows Supabase par upload hoti hain (warehouse ke <code>warehouse_id</code> ke saath). Har branch jo is warehouse ka maal bechti hai, yeh rows padh sakti hai. Pack kisi ek branch ke liye alag se nahi hota.</p></div>
+    <div class="card w"><div class="big no">Branch side abhi khali</div><p>Store POS ka pack scan, price aur receipt wala hissa store developer ko banana hai. Neeche contract diya hai.</p></div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <h2>Warehouse mein kaise kaam karta hai</h2>
+  <div class="grid2">
+    <div>
+      <h3>Pack banana</h3>
+      <ol>
+        <li>Stock screen → product ka ⋮ menu → <b>Pack sizes / barcode</b>. Permission chahiye: <code>stock.packs</code>.</li>
+        <li>Qty product ki apni unit mein likhte hain. Misal: unit kg hai to <code>0.5</code> = 500 g, <code>1</code> = 1 KG.</li>
+        <li>Label khud ban jata hai ("500 G", "1 KG"); badla ja sakta hai.</li>
+        <li>Price optional hai. Khali chhoro to price = product sale price × pack qty (rounded).</li>
+        <li>Barcode system khud banata hai (EAN-13, neeche format). Hath se nahi likha jata.</li>
+        <li>Label print: 40×30 mm, JAN GHANI, pack date, naam, PACK SIZE, EAN-13 barcode, Rs price.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Stock par asar</h3>
+      <p><b>Koi asar nahi.</b> Stock hamesha product ki base unit (kg, litre, piece) mein rehta hai. Pack sirf ek "scan shortcut" hai: barcode → product + qty.</p>
+      <p>Misal: Chini ka stock 100 kg hai. "1 KG" pack ka barcode scan hua to cart mein Chini qty 1 aayegi aur stock se 1 kg katega, jaise normal sale mein.</p>
+      <h3 style="margin-top:18px">Purchase invoice se farq</h3>
+      <p>Session 34 wala purchase invoice barcode popup product ke apne <code>barcode[]</code> array mein barcode jodta hai (qty 1). Woh pack nahi hai. Wahan naya barcode save karte waqt check hota hai ke woh kisi pack ka barcode na ho.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="barcode">
+  <h2>Barcode format</h2>
+  <div class="bc">
+    <span>20<small>prefix (in-store)</small></span><span>0000000001<small>10-digit sequence</small></span><span>5<small>EAN-13 check digit</small></span>
+  </div>
+  <p>Pehle teen pack: <code>2000000000015</code>, <code>2000000000022</code>, <code>2000000000039</code>. Agla number <code>pg_advisory_xact_lock</code> ke andar nikalta hai, aur check hota hai ke woh kisi product barcode ya doosre pack par pehle se na ho. Is liye do log ek saath pack banayen to bhi number duplicate nahi hota.</p>
+</section>
+
+<section class="band" id="rules">
+  <h2>Rules</h2>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Rule</th><th>Matlab</th></tr></thead>
+    <tbody>
+      <tr><td>Barcode aur qty kabhi edit nahi hote</td><td>Sirf label aur price badal sakte hain. Qty galat ho to pack band (inactive) karo aur naya banao. Wajah: purane printed labels ka matlab nahi badalna chahiye.</td></tr>
+      <tr><td>Ek product, ek qty, ek active pack</td><td>Chini ka "1 KG" active ho to doosra 1 kg pack active nahi ho sakta. Purana band karke naya bana sakte ho.</td></tr>
+      <tr><td>Barcode warehouse mein unique</td><td><code>UNIQUE (warehouse_id, barcode)</code>. Pack barcode kabhi product barcode se takrata nahi.</td></tr>
+      <tr><td>Delete nahi, band</td><td>Pack <code>is_active=false</code> hota hai. Row rehti hai taake purani sales ka record na toote.</td></tr>
+      <tr><td>Har write par sync flag</td><td>Insert, update, active/inactive sab par <code>is_synced=false</code>.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="band" id="table">
+  <h2>Table: <code>product_pack_sizes</code></h2>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Column</th><th>Type</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>uuid</td><td>Primary key</td></tr>
+      <tr><td><code>warehouse_id</code></td><td>uuid</td><td>Kis warehouse ka pack</td></tr>
+      <tr><td><code>product_id</code></td><td>uuid</td><td><code>warehouse_products.id</code> (FK nahi hai)</td></tr>
+      <tr><td><code>barcode</code></td><td>text</td><td>EAN-13, <code>20…</code></td></tr>
+      <tr><td><code>pack_label</code></td><td>text</td><td>"1 KG", "500 G"</td></tr>
+      <tr><td><code>pack_qty</code></td><td>numeric(12,3)</td><td>Base unit mein qty; fraction ho sakta hai (0.5)</td></tr>
+      <tr><td><code>sale_price</code></td><td>numeric, nullable</td><td>Null = product price × pack_qty, rounded</td></tr>
+      <tr><td><code>is_active</code></td><td>bool</td><td>Sirf active pack scan ho</td></tr>
+      <tr><td><code>sort_order</code></td><td>int</td><td>List order</td></tr>
+      <tr><td><code>created_by</code>, <code>created_by_name</code></td><td>text</td><td>Audit</td></tr>
+      <tr><td><code>created_at</code>, <code>updated_at</code>, <code>deleted_at</code></td><td>timestamptz</td><td><code>deleted_at</code> soft delete ke liye</td></tr>
+      <tr><td><code>is_synced</code>, <code>synced_at</code></td><td>bool, timestamptz</td><td>Warehouse sync flags</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="mut">Supabase par RLS OFF hai, baqi warehouse tables ki tarah.</p>
+</section>
+
+<section class="band" id="pos">
+  <h2>Store POS contract (store developer ke liye)</h2>
+  <ol>
+    <li><b>Sync down.</b> Supabase se apne warehouse ke pack padho: <code>warehouse_id = &lt;warehouse&gt; AND is_active AND deleted_at IS NULL</code>. Store ke local DB mein copy rakho (misal <code>branch_pack_barcodes</code>) taake internet ke baghair bhi scan chale. Inactive ho chuke pack local se bhi hatao.</li>
+    <li><b>Scan order.</b> Pehle pack barcode dhoondo. Mila to <code>product_id</code> wala item cart mein <code>pack_qty</code> ke saath jao (agar woh product pehle se cart mein hai to qty usi line mein jodo). Na mila to purana tareeqa: product ka <code>barcode[]</code>, qty 1.</li>
+    <li><b>Price.</b> <code>sale_price</code> ho to woh, warna store ki product price × <code>pack_qty</code>, rounded.</li>
+    <li><b>Receipt.</b> Naam ke saath label dikhao: "Chini (1 KG)". Behtar hai invoice line par pack id ya barcode bhi save karo.</li>
+    <li><b>Fractional qty.</b> 0.5, 1.5 jaisi qty cart, stock, sale return aur counting sab mein chalni chahiye. Koi integer column (jaise purana <code>total_items</code> bug) qty ko round na kare.</li>
+  </ol>
+  <pre>scan(code):
+  pack = local_packs.find(barcode = code, active)
+  if pack:
+      cart.add(pack.product_id, qty = pack.pack_qty,
+               price = pack.sale_price ?? round(product.price * pack.pack_qty),
+               label = pack.pack_label)
+  else:
+      product = products.find(code in barcode[])
+      cart.add(product.id, qty = 1)</pre>
+</section>
+
+<section class="band" id="migration">
+  <h2>Migration checklist</h2>
+  <p>Files: <code>janghani pos resourses/db releated/schema v3/zero_start_schema/</code> mein <code>product_pack_sizes_migration_supabase.sql</code> (Supabase SQL editor) aur <code>product_pack_sizes_migration_local.sql</code> (pgAdmin, warehouse_db). <b>Pehle Supabase, phir local.</b></p>
+  <ul class="chk">
+    <li class="done">Local TEST DB (29 Nov 2026)</li>
+    <li>Supabase testing</li>
+    <li>Supabase production</li>
+    <li>Production local DB</li>
+  </ul>
+  <div class="card w" style="margin-top:14px">
+    <p style="margin:0"><b>Dhyan:</b> sync list mein <code>product_pack_sizes</code> pehle se hai. Agar Supabase par table nahi bani to sync is table par error log karega aur aage chal dega (baqi tables nahi rukti), magar pack rows upload nahi hongi. Production build se pehle Supabase migration zaroor chalao. Local par app ka <code>ensureTable()</code> table na ho to khud bana deta hai.</p>
+  </div>
+</section>
+
+<section class="band" id="files">
+  <h2>Code files</h2>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>File</th><th>Kaam</th></tr></thead>
+    <tbody>
+      <tr><td><code>warehouse_stock_inventory/data/datasource/product_pack_datasource.dart</code></td><td>ensureTable, getForProduct, add (lock + barcode number), update (label/price), setActive</td></tr>
+      <tr><td><code>warehouse_stock_inventory/data/model/product_pack_size_model.dart</code></td><td><code>ProductPackSize</code>, <code>effectivePrice</code></td></tr>
+      <tr><td><code>warehouse_stock_inventory/presentation/widget/product_packs_dialog.dart</code></td><td>Pack sizes / barcode popup</td></tr>
+      <tr><td><code>warehouse_stock_inventory/presentation/widget/pack_label_printer.dart</code></td><td>40×30 mm label PDF</td></tr>
+      <tr><td><code>core/service/warehouse_supabase_sync_service/…sync_service.dart</code></td><td><code>_allTables</code> mein <code>product_pack_sizes</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="mut">Sab paths <code>lib/features/warehouse/</code> ya <code>lib/</code> se. Tafseel: <code>WAREHOUSE_CONTEXT.md</code>, Session 33.</p>
+</section>
+
+</body>
+</html>

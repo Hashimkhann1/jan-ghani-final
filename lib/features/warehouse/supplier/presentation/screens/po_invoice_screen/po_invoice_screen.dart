@@ -1,4 +1,4 @@
-// Updated on 2026-10-15 10:24 AM
+// Updated on 2026-12-12 12:45 PM
 
 // =============================================================
 // po_invoice_screen.dart
@@ -68,7 +68,9 @@ class PoInvoiceScreen extends StatelessWidget {
   // ── PDF generate karo aur print karo ──────────────────────
   Future<void> _printInvoice(BuildContext context) async {
     final pdf = await _buildPdf();
-    await Printing.layoutPdf(onLayout: (_) async => pdf);
+    // dynamicLayout: false — macOS par dynamic mode app hang karta tha
+    await Printing.layoutPdf(
+        onLayout: (_) async => pdf, dynamicLayout: false);
   }
 
   // ── PDF save karo ─────────────────────────────────────────

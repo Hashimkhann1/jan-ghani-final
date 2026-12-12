@@ -1,4 +1,4 @@
-<!-- Updated on 2026-12-02 10:58 AM -->
+<!-- Updated on 2026-12-12 12:45 PM -->
 
 # Jan Ghani POS — Project Context
 
@@ -1858,6 +1858,20 @@ Reason dialog → RPC `reject_stock_return` → warehouse stock **nahi** badalta
 - Highlight rang: **neela** (`info` 2px border + `infoLight`) — cart wale purple se alag. Border 2px par padding 1px kam (height same).
 - Sidebar Alt shortcuts yahan band (Purchase Invoice pushed route — S26 guard), takraav nahi.
 - **Test:** temp widget test (asal theme, fake products 42): Enter → list → ↓↓ Enter = 3rd product + text saaf + focus ✅ · 25× tez ↓ → auto-scroll ✅ · ↑ top / Esc → search ✅ · barcode exact (substring wala doosra bhi) → seedha cart, dobara scan qty 2 ✅ · SKU exact ✅ · ek product → seedha cart ✅ · double-click pehle jaisa ✅ → 5/5, test delete. `flutter analyze` — 0 naye issue. **Asal scanner / app mein nahi dekha.**
+
+---
+
+## Session 36 — Purchase Invoice detail popup: "Print Invoice" ab print karta hai ⭐
+
+**Masla:** `po_detail_dialog_widget.dart` ka Print Invoice button sirf `TODO` tha (popup band kar deta tha, print nahi).
+
+**Fix:**
+- Naya file [`po_invoice_pdf.dart`](lib/features/warehouse/purchase_invoice/presentation/widgets/po_invoice_pdf.dart) — `PoInvoicePdf.printInvoice(order)` / `buildPdf(order)`. `Printing.layoutPdf` → system print dialog. Built-in Helvetica (internet nahi chahiye; Urdu/unicode characters print nahi honge — `—` ki jagah `-`).
+- `_DialogFooter` ab Stateful: click → spinner, popup khula rehta hai, error par red SnackBar.
+- **Status `ordered`** → A4 **landscape**, title "PURCHASE ORDER", har product ke aage 3 **khali** columns (amber): **New Qty · New Price · New Subtotal** (row height 24 — hath se likhne ke liye), upar note, totals ke saath khali **NEW TOTAL** box, signature "Checked by (maal aane par)".
+- **Baqi status** (received, partial, draft, cancelled) → A4 portrait normal invoice ("PURCHASE INVOICE"; draft = "PURCHASE ORDER"; return = "PURCHASE RETURN"). Columns: # · Product (+SKU) · Qty · Purchase Price · Discount · Sale Price · Subtotal. Totals: Subtotal, Discount, Tax (agar >0), Total, Paid, Remaining. Notes + 3 signatures. Footer: printed time + page X of Y; table header har page par repeat.
+- Test: temp test se ordered + received PDF bana kar dekhe, phir test delete. `flutter analyze` 0 errors.
+- **macOS HANG fix (12 Dec 2026):** `Printing.layoutPdf` default `dynamicLayout: true` → macOS `PrintJob.swift` `knowsPageRange` main thread ko `semaphore.wait()` par rok kar Dart se PDF mangta hai; naye Flutter (UI + platform thread merged) mein Dart chal hi nahi pata → deadlock, app hang. Ab PDF **pehle** banta hai aur `dynamicLayout: false` (native ek dafa bytes leta hai, phir panel). Yahi fix supplier wale `po_invoice_screen.dart` `_printInvoice` mein bhi. **Rule: warehouse mein har `Printing.layoutPdf` par `dynamicLayout: false` + precomputed bytes.** (Branch `print_service.dart` mein bhi layoutPdf hai magar sirf mobile path — branch code nahi chhoote.) Windows par abhi test baqi.
 
 ---
 
