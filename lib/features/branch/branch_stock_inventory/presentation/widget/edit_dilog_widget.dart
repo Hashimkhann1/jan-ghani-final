@@ -8,6 +8,7 @@ import 'package:jan_ghani_final/core/color/app_color.dart';
 import 'package:jan_ghani_final/features/branch/branch_stock_inventory/presentation/provider/branch_stock_inventory_provider.dart';
 
 import '../../data/datasource/branch_stock_remote_datasource.dart';
+import '../../data/datasource/ground_stock_datasource.dart';
 import '../../data/model/branch_stock_model.dart';
 
 class EditStockDialog extends ConsumerStatefulWidget {
@@ -40,13 +41,16 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
   late TextEditingController _maxStockCtrl;
   late TextEditingController _descriptionCtrl;
   late TextEditingController _shelfNameCtrl; // ✅ NEW
+  late TextEditingController _availableCtrl; // Stock Officer: ground stock
   late String _selectedUnit;
+  bool _savingGround = false;
 
   static const _units = ['pcs', 'kg', 'g', 'ltr', 'ml', 'box', 'dozen', 'pair'];
 
   // ✅ Role helpers
   bool get _isOwner   => widget.auth.isOwner   == true;
   bool get _isManager => widget.auth.isManager == true;
+  bool get _isStock   => widget.auth.isStock   == true && !_isOwner;
 
   @override
   void initState() {
@@ -67,6 +71,7 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
     _maxStockCtrl       = TextEditingController(text: p.maxStockLevel.toString());
     _descriptionCtrl    = TextEditingController(text: p.description ?? '');
     _shelfNameCtrl      = TextEditingController(text: p.shelfName ?? ''); // ✅ NEW
+    _availableCtrl      = TextEditingController();
     _selectedUnit       = _units.contains(p.unitOfMeasure) ? p.unitOfMeasure : 'pcs';
   }
 
@@ -85,6 +90,7 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
     _maxStockCtrl.dispose();
     _descriptionCtrl.dispose();
     _shelfNameCtrl.dispose(); // ✅ NEW
+    _availableCtrl.dispose();
     super.dispose();
   }
 
@@ -93,6 +99,30 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
 
     final notifier = ref.read(inventoryPageProvider.notifier);
     bool success   = false;
+
+    if (_isStock) {
+      // ── Stock Officer: sirf available (ground) stock → ground table ──
+      setState(() => _savingGround = true);
+      try {
+        await GroundStockDataSource().save(
+          storeId:        widget.product.storeId,
+          productId:      widget.product.productId,
+          availableStock: double.parse(_availableCtrl.text.trim()),
+          userId:         widget.auth.userId   as String,
+          userName:       widget.auth.fullName as String,
+        );
+        success = true;
+      } catch (e) {
+        AppToast.error('Save failed: $e');
+      }
+      if (!mounted) return;
+      setState(() => _savingGround = false);
+      if (success) {
+        Navigator.pop(context);
+        AppToast.success('${widget.product.name}: available stock saved');
+      }
+      return;
+    }
 
     if (_isOwner) {
       // ── Owner: full update ─────────────────────────────────
@@ -144,7 +174,8 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
   @override
   Widget build(BuildContext context) {
     final isSaving =
-    ref.watch(inventoryPageProvider.select((s) => s.isMutating));
+        ref.watch(inventoryPageProvider.select((s) => s.isMutating)) ||
+            _savingGround;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -174,7 +205,11 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    _isOwner ? 'Edit Product' : 'Edit Shelf & Stock Levels',
+                    _isOwner
+                        ? 'Edit Product'
+                        : _isStock
+                            ? 'Available Stock'
+                            : 'Edit Shelf & Stock Levels',
                     style: const TextStyle(
                         fontSize:   16,
                         fontWeight: FontWeight.w700,
@@ -199,7 +234,9 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
                   key: _formKey,
                   child: _isOwner
                       ? _buildOwnerForm()   // full form
-                      : _buildManagerForm(), // sirf shelf
+                      : _isStock
+                          ? _buildStockOfficerForm() // sirf available stock
+                          : _buildManagerForm(), // sirf shelf
                 ),
               ),
             ),
@@ -212,56 +249,103 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
                 border: Border(
                     top: BorderSide(color: AppColor.grey200, width: 1)),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Flexible(
-                    child: SizedBox(
-                    width: 100,
-                    child: OutlinedButton(
-                      onPressed:
-                      isSaving ? null : () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColor.textSecondary,
-                        side: const BorderSide(color: BranchColor.line),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                      ),
-                      child: const Text('Cancel'),
+              child: MediaQuery.of(context).size.width < 600
+                  // Mobile: buttons ek ke neeche ek (column), full width.
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _saveButton(isSaving),
+                        const SizedBox(height: 10),
+                        _cancelButton(isSaving),
+                      ],
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Flexible(
+                            child: SizedBox(
+                                width: 100, child: _cancelButton(isSaving))),
+                        const SizedBox(width: 12),
+                        Flexible(
+                            child: SizedBox(
+                                width: 150, child: _saveButton(isSaving))),
+                      ],
                     ),
-                  )),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: SizedBox(
-                    width: 150,
-                    child: ElevatedButton.icon(
-                      onPressed: isSaving ? null : _save,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: BranchColor.navy,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                      ),
-                      icon: isSaving
-                          ? const SizedBox(
-                          width:  16,
-                          height: 16,
-                          child:  CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2))
-                          : const Icon(Icons.save_rounded, size: 18),
-                      label: Text(isSaving ? 'Saving...' : 'Save Changes'),
-                    ),
-                  )),
-                ],
-              ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _cancelButton(bool isSaving) => OutlinedButton(
+        onPressed: isSaving ? null : () => Navigator.pop(context),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColor.textSecondary,
+          side: const BorderSide(color: BranchColor.line),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        child: const Text('Cancel'),
+      );
+
+  Widget _saveButton(bool isSaving) => ElevatedButton.icon(
+        onPressed: isSaving ? null : _save,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: BranchColor.navy,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        icon: isSaving
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                    color: Colors.white, strokeWidth: 2))
+            : const Icon(Icons.save_rounded, size: 18),
+        label: Text(isSaving ? 'Saving...' : 'Save Changes'),
+      );
+
+  // ── Stock Officer Form: sirf Available Stock ──────────────────
+  Widget _buildStockOfficerForm() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color:        AppColor.grey100,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(children: [
+            const Icon(Icons.inventory_2_outlined,
+                size: 16, color: AppColor.textSecondary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                widget.product.name,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w600, fontSize: 14),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        _Field(
+          label:    'Available Stock',
+          ctrl:     _availableCtrl,
+          hint:     'Ground par jitna stock maujood hai',
+          isNumber: true,
+          validator: (v) => double.tryParse((v ?? '').trim()) == null
+              ? 'Available stock likhein'
+              : null,
+        ),
+      ],
     );
   }
 

@@ -293,7 +293,7 @@ class _BranchStockInventoryScreenState
               final totalSaleVal = products.fold(
                   0.0, (s, p) => s + p.sellingPrice * p.quantity);
 
-              final canSeeCost = auth.isOwner || auth.isManager;
+              final canSeeCost = auth.isOwner || auth.isManager || auth.isStock;
 
               String fmtAmt(double v) {
                 if (v == v.truncateToDouble()) return 'Rs ${v.toInt()}';
@@ -748,7 +748,7 @@ class _InventoryTable extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth       = ref.watch(authProvider);
-    final canSeeCost = auth.isOwner || auth.isManager;
+    final canSeeCost = auth.isOwner || auth.isManager || auth.isStock;
 
     if (context.isMobileWidth) {
       return ListView.builder(

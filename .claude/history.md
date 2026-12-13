@@ -1,3 +1,15 @@
+### 2026-12-13 — Reports statement timeout (57014) diagnose
+- Supabase logs: PostgREST `sale_invoice_items WHERE product_id = ANY(...)` (digital/PMG ids) par Parallel Seq Scan — `sale_invoice_items.product_id` par index nahi; 3 mahine range ~4.4s vs 8s authenticated timeout.
+- Fix SQL: `supabase/migrations/2026_12_13_sale_invoice_items_product_index.sql` (user ko Supabase SQL editor mein chalani hai). Pending: chalane ke baad reports dobara check.
+
+### 2026-12-13 — Stock Officer: Available Stock → ground stock table
+- Stock Officer ka edit dialog ab sirf 'Available Stock' field; save par `inventory_ground_stock` mein upsert (barcode, product id/name, sale/purchase price, system stock, available stock, category). `branch_stock_inventory` ka stock nahi badalta.
+- Files: `ground_stock_datasource.dart`, `edit_dilog_widget.dart`; SQL `supabase/migrations/2026_12_13_inventory_ground_stock.sql` (store_db mein pgAdmin se chalani hai; app bhi table khud bana leti hai). Commit nahi kiya.
+
+### 2026-12-13 — Stock Officer: sirf Stock Inventory screen
+- Branch sidebar mein `stock_officer` ko sirf `BranchStockInventoryScreen` (barcode, name, shelf, cost, sale, stock); purchase price ab stock officer ko bhi dikhta hai (`canSeeCost` mein `isStock`).
+- LAN stock screen ka experiment wapas hata diya. Commit nahi kiya.
+
 ### 2026-12-13 — Accountant dashboard purple → branch navy
 - `dashboard_screen.dart`: `AppColor.primary` ki jagah `BranchColor.navy`, cash card gradient navy/slate. Commit nahi kiya.
 
