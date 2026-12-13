@@ -475,9 +475,9 @@ class HeroSection extends StatelessWidget {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final align = mobile ? TextAlign.center : TextAlign.start;
     final titleStyle = TextStyle(
-      fontSize: mobile ? 36 : 60,
+      fontSize: mobile ? 34 : 54,
       fontWeight: FontWeight.w900,
-      letterSpacing: tracking(context, mobile ? -1.2 : -2.2),
+      letterSpacing: tracking(context, mobile ? -1.2 : -2),
       height: rtl ? 1.45 : 1.04,
       color: WebsiteColors.ink,
     );
@@ -585,7 +585,7 @@ class HeroSection extends StatelessWidget {
           delay: const Duration(milliseconds: 500),
           child: Wrap(
             alignment: mobile ? WrapAlignment.center : WrapAlignment.start,
-            spacing: 22,
+            spacing: 10,
             runSpacing: 10,
             children: [
               _TrustPoint(Icons.verified_rounded, t.trustQuality),
@@ -618,8 +618,8 @@ class HeroSection extends StatelessWidget {
             ),
           ),
           const Positioned(
-            bottom: -40,
-            right: 120,
+            top: 40,
+            right: -70,
             child: Floating(
               amplitude: 12,
               phase: 0.4,
@@ -629,7 +629,7 @@ class HeroSection extends StatelessWidget {
           Contained(
             padding: mobile
                 ? const EdgeInsets.fromLTRB(16, 52, 16, 64)
-                : const EdgeInsets.fromLTRB(32, 100, 32, 112),
+                : const EdgeInsets.fromLTRB(32, 80, 40, 96),
             child: mobile
                 ? Column(children: [
                     text,
@@ -642,7 +642,7 @@ class HeroSection extends StatelessWidget {
                 : Row(
                     children: [
                       Expanded(flex: 6, child: text),
-                      const SizedBox(width: 56),
+                      const SizedBox(width: 72),
                       const Expanded(
                         flex: 5,
                         child: Reveal(
@@ -666,17 +666,25 @@ class _TrustPoint extends StatelessWidget {
   const _TrustPoint(this.icon, this.label);
 
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18, color: WebsiteColors.red),
-          const SizedBox(width: 6),
-          Text(label,
-              style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: WebsiteColors.muted)),
-        ],
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: WebsiteColors.line),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: WebsiteColors.red),
+            const SizedBox(width: 7),
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: WebsiteColors.ink)),
+          ],
+        ),
       );
 }
 
@@ -686,24 +694,94 @@ class _HeroVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final t = WebsiteText.of(context);
+    final radius = BorderRadius.circular(compact ? 22 : 30);
+    return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 520),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(compact ? 22 : 30),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 40,
-            offset: const Offset(0, 20),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Peeche red offset card — depth ke liye.
+          Positioned.fill(
+            child: Transform.translate(
+              offset: Offset(compact ? 10 : 18, compact ? 10 : 18),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [WebsiteColors.red, WebsiteColors.redDeep],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: Colors.white, width: 5),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  blurRadius: 40,
+                  offset: const Offset(0, 20),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(compact ? 18 : 26),
+              child: AspectRatio(
+                aspectRatio: 3 / 2,
+                child:
+                    Image.asset('assets/images/home.jpg', fit: BoxFit.cover),
+              ),
+            ),
+          ),
+          // Floating badge.
+          PositionedDirectional(
+            start: compact ? 10 : -22,
+            bottom: compact ? 22 : 36,
+            child: Floating(
+              amplitude: 6,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.14),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: const BoxDecoration(
+                        color: WebsiteColors.tint,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.event_repeat_rounded,
+                          size: 18, color: WebsiteColors.red),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(t.trustPlans,
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: WebsiteColors.ink)),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(compact ? 22 : 30),
-        child: AspectRatio(
-          aspectRatio: 3 / 2,
-          child: Image.asset('assets/images/home.jpg', fit: BoxFit.cover),
-        ),
       ),
     );
   }

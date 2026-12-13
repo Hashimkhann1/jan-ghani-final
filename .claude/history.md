@@ -1,3 +1,21 @@
+### 2026-12-13 — Accountant dashboard purple → branch navy
+- `dashboard_screen.dart`: `AppColor.primary` ki jagah `BranchColor.navy`, cash card gradient navy/slate. Commit nahi kiya.
+
+### 2026-12-13 — Accountant sidebar icons
+- Inventory Review → `ic_total_products`, Investment → `ic_bank_net` (pehle dono same icon the). File: `dashboard_screen.dart`. Commit nahi kiya.
+
+### 2026-12-13 — Accountant dashboard: transaction note, Cash Flow panel hata
+- `branch_transaction_to_janghani.note` ab select hota hai aur transaction tile mein dikhta hai; "Recent Cash Flow" panel hata kar history full width.
+- Files: `dashboard_screen.dart`, `dashboard_model.dart`, `dashboard_remote_datasource.dart`. Commit nahi kiya.
+
+### 2026-12-13 — Website login popup: branch navy theme
+- Popup `BranchColor.theme` mein wrap; `auth_widgets.dart` / `accountant_login_form.dart` ab `colorScheme.primary` lete hain (accountant login screen purple hi rehti hai).
+- Commit nahi kiya (pending).
+
+### 2026-12-13 — Website hero UI improve
+- Hero: chhoti headline, pill trust points, image par red offset card + floating badge, overlapping blob hataya.
+- File: `lib/features/website/presentation/widget/website_sections.dart`; commit nahi kiya (pending).
+
 ### 2026-12-08 — Push main + accountant web release
 - `origin/main` ke warehouse commits merge kiye, phir `feat/branch-ui-redesign` aur `main` push; tag `acc-v1.4.25` (Netlify deploy).
 - Pending: GitHub Actions run check; WhatsApp "Rs Rs" bug.

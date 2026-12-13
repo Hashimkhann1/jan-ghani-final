@@ -119,7 +119,7 @@ class AuthField extends StatelessWidget {
             const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: border(Colors.transparent),
         enabledBorder: border(Colors.transparent),
-        focusedBorder: border(AppColor.primary),
+        focusedBorder: border(Theme.of(context).colorScheme.primary),
       ),
     );
   }
@@ -142,7 +142,7 @@ class AuthPrimaryButton extends StatelessWidget {
         child: ElevatedButton(
           onPressed: loading ? null : onPressed,
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColor.primary,
+            backgroundColor: Theme.of(context).colorScheme.primary,
             foregroundColor: Colors.white,
             elevation: 0,
             shape:
@@ -258,8 +258,9 @@ class AuthSwitchLine extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 minimumSize: const Size(0, 36)),
             child: Text(action,
-                style: const TextStyle(
-                    color: AppColor.primary, fontWeight: FontWeight.w700)),
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w700)),
           ),
         ],
       );

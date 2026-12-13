@@ -78,7 +78,9 @@ class _AccountantLoginFormState extends ConsumerState<AccountantLoginForm> {
                   ? Icons.visibility_off_outlined
                   : Icons.visibility_outlined,
               size: 20,
-              color: _obscure ? AppColor.textMuted : AppColor.primary,
+              color: _obscure
+                  ? AppColor.textMuted
+                  : Theme.of(context).colorScheme.primary,
             ),
             onPressed: () => setState(() => _obscure = !_obscure),
           ),
@@ -92,8 +94,9 @@ class _AccountantLoginFormState extends ConsumerState<AccountantLoginForm> {
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: () => _go(AccPaths.forgotPassword),
-            child: const Text('Forgot password?',
-                style: TextStyle(color: AppColor.primary)),
+            child: Text('Forgot password?',
+                style:
+                    TextStyle(color: Theme.of(context).colorScheme.primary)),
           ),
         ),
         const SizedBox(height: 4),

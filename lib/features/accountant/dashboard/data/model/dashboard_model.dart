@@ -24,6 +24,7 @@ class RecentTransactionModel {
   final String transactionType;
   final double amount;
   final bool isReceived;
+  final String note;
   final DateTime createdAt;
 
   const RecentTransactionModel({
@@ -33,6 +34,7 @@ class RecentTransactionModel {
     required this.transactionType,
     required this.amount,
     required this.isReceived,
+    this.note = '',
     required this.createdAt,
   });
 
@@ -44,6 +46,7 @@ class RecentTransactionModel {
       transactionType: map['type']?.toString() ?? '',
       amount:          (map['pay_amount'] as num?)?.toDouble() ?? 0,
       isReceived:      map['is_received'] as bool? ?? false,
+      note:            map['note']?.toString().trim() ?? '',
       createdAt:       DateTime.tryParse(
         map['created_at']?.toString() ?? '',
       ) ?? DateTime.now(),

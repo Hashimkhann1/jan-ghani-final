@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jan_ghani_final/core/routes/accountant_paths.dart';
 import 'package:jan_ghani_final/core/color/app_color.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:jan_ghani_final/core/widget/app_icon.dart';
 import 'package:jan_ghani_final/core/widget/app_logo_widget.dart';
 import 'package:jan_ghani_final/features/accountant/authentication/presentation/providers/accountant_auth_providers.dart';
@@ -51,13 +52,13 @@ const List<_NavItem> _allNavItems = [
     allowedRoles: ['owner', 'accountant', 'warehouse_manager', 'viewer'],
   ),
   _NavItem(
-    icon: 'ic_sale_price_trend',
+    icon: 'ic_total_products',
     label: 'Inventory Review',
     path: AccPaths.inventoryReview,
     allowedRoles: ['owner', 'accountant', 'warehouse_manager'],
   ),
   _NavItem(
-    icon: 'ic_sale_price_trend',
+    icon: 'ic_bank_net',
     label: 'Investment',
     path: AccPaths.investment,
     allowedRoles: ['owner', 'accountant'],
@@ -215,7 +216,7 @@ class AccountantDashboardScreen extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       decoration: BoxDecoration(
                         color: active
-                            ? AppColor.primary.withValues(alpha: 0.10)
+                            ? BranchColor.navy.withValues(alpha: 0.10)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -226,7 +227,7 @@ class AccountantDashboardScreen extends ConsumerWidget {
                             item.icon,
                             size: 22,
                             color: active
-                                ? AppColor.primary
+                                ? BranchColor.navy
                                 : AppColor.textMuted,
                           ),
                           const SizedBox(height: 4),
@@ -238,7 +239,7 @@ class AccountantDashboardScreen extends ConsumerWidget {
                                   ? FontWeight.w600
                                   : FontWeight.w400,
                               color: active
-                                  ? AppColor.primary
+                                  ? BranchColor.navy
                                   : AppColor.textMuted,
                             ),
                           ),
@@ -282,7 +283,7 @@ class _Sidebar extends ConsumerWidget {
   };
 
   Color _roleColor(String role) => switch (role) {
-    'owner'             => const Color(0xFF6C63FF),
+    'owner'             => BranchColor.navy,
     'manager'           => const Color(0xFF1D9E75),
     'accountant'        => const Color(0xFF378ADD),
     'warehouse_manager' => const Color(0xFFBA7517),
@@ -426,7 +427,7 @@ class _SidebarItem extends StatelessWidget {
     final Color fg = danger
         ? AppColor.error
         : active
-            ? AppColor.primary
+            ? BranchColor.navy
             : AppColor.textMuted;
 
     return Material(
@@ -441,13 +442,13 @@ class _SidebarItem extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
           decoration: BoxDecoration(
             color: active
-                ? AppColor.primary.withValues(alpha: 0.10)
+                ? BranchColor.navy.withValues(alpha: 0.10)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             border: Border(
               left: BorderSide(
                 width: 3,
-                color: active ? AppColor.primary : Colors.transparent,
+                color: active ? BranchColor.navy : Colors.transparent,
               ),
             ),
           ),
@@ -572,11 +573,11 @@ class AccountantDashboardBody extends ConsumerWidget {
                 ],
                 child: CircleAvatar(
                   radius:          20,
-                  backgroundColor: AppColor.primary.withValues(alpha: 0.15),
+                  backgroundColor: BranchColor.navy.withValues(alpha: 0.15),
                   child: Text(
                     initial,
                     style: const TextStyle(
-                      color: AppColor.primary,
+                      color: BranchColor.navy,
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
                     ),
@@ -624,26 +625,6 @@ String _money(num? v, {bool decimals = false}) {
   return 'Rs. ${parts.join('.')}';
 }
 
-class _TxStats {
-  final double cashIn;
-  final double cashOut;
-  final int count;
-  const _TxStats(this.cashIn, this.cashOut, this.count);
-  double get net => cashIn - cashOut;
-
-  factory _TxStats.from(List<RecentTransactionModel> list) {
-    double i = 0, o = 0;
-    for (final t in list) {
-      if (t.transactionType == 'cash_in') {
-        i += t.amount;
-      } else {
-        o += t.amount;
-      }
-    }
-    return _TxStats(i, o, list.length);
-  }
-}
-
 // ── Desktop Content ───────────────────────────────────────────────────────────
 class _DesktopContent extends StatelessWidget {
   final AsyncValue<JanghaniAmountModel?> amountAsync;
@@ -657,10 +638,6 @@ class _DesktopContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stats = recentAsync.asData?.value == null
-        ? null
-        : _TxStats.from(recentAsync.asData!.value);
-
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1180),
@@ -673,18 +650,7 @@ class _DesktopContent extends StatelessWidget {
               error:   (_, __) => const _ErrorCard(),
             ),
             const SizedBox(height: 20),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                      flex: 3,
-                      child: _TransactionsPanel(recentAsync: recentAsync)),
-                  const SizedBox(width: 18),
-                  Expanded(flex: 2, child: _CashFlowPanel(stats: stats)),
-                ],
-              ),
-            ),
+            _TransactionsPanel(recentAsync: recentAsync),
           ],
         ),
       ),
@@ -705,10 +671,6 @@ class _MobileContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stats = recentAsync.asData?.value == null
-        ? null
-        : _TxStats.from(recentAsync.asData!.value);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -717,8 +679,6 @@ class _MobileContent extends StatelessWidget {
           loading: () => const _ShimmerCard(height: 176),
           error:   (_, __) => const _ErrorCard(),
         ),
-        const SizedBox(height: 16),
-        _CashFlowPanel(stats: stats),
         const SizedBox(height: 16),
         _TransactionsPanel(recentAsync: recentAsync),
       ],
@@ -784,14 +744,14 @@ class _TransactionsPanel extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color:        AppColor.primary.withValues(alpha: 0.08),
+              color:        BranchColor.navy.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text('${recentAsync.asData!.value.length} recent',
                 style: const TextStyle(
                     fontSize:   11,
                     fontWeight: FontWeight.w700,
-                    color:      AppColor.primary)),
+                    color:      BranchColor.navy)),
           ),
           const SizedBox(width: 8),
         ],
@@ -805,8 +765,8 @@ class _TransactionsPanel extends StatelessWidget {
                   : AccPaths.branchReport(branchId, 'transactions'));
             },
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColor.primary,
-              side:            const BorderSide(color: AppColor.primary),
+              foregroundColor: BranchColor.navy,
+              side:            const BorderSide(color: BranchColor.navy),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               minimumSize: const Size(0, 34),
               textStyle: const TextStyle(
@@ -839,115 +799,6 @@ class _TransactionsPanel extends StatelessWidget {
       error: (_, __) => const _ErrorCard(),
     ),
   );
-}
-
-// ── Cash Flow Panel (recent activity insight) ────────────────────────────────
-class _CashFlowPanel extends StatelessWidget {
-  final _TxStats? stats;
-  const _CashFlowPanel({required this.stats});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = stats;
-    return _Panel(
-      title: 'Recent Cash Flow',
-      child: s == null
-          ? const _EmptyState(icon: 'ic_bank_net', text: 'No data available')
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _flowRow('Cash In', _money(s.cashIn), AppColor.cashIn,
-                    _share(s.cashIn, s)),
-                const SizedBox(height: 14),
-                _flowRow('Cash Out', _money(s.cashOut), AppColor.cashOut,
-                    _share(s.cashOut, s)),
-                const SizedBox(height: 18),
-                _bar(s),
-                const SizedBox(height: 18),
-                _flowRow('Transactions', '${s.count}',
-                    const Color(0xFF378ADD), null),
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppColor.primary.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Net Flow',
-                          style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppColor.textDark)),
-                      Text(_money(s.net),
-                          style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: s.net >= 0
-                                  ? AppColor.cashIn
-                                  : AppColor.cashOut)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-    );
-  }
-
-  String _share(double v, _TxStats s) {
-    final total = s.cashIn + s.cashOut;
-    return total == 0 ? '0%' : '${(v / total * 100).toStringAsFixed(0)}%';
-  }
-
-  Widget _flowRow(String label, String value, Color color, String? share) => Row(
-        children: [
-          Container(
-              width: 8,
-              height: 8,
-              decoration:
-                  BoxDecoration(color: color, shape: BoxShape.circle)),
-          const SizedBox(width: 8),
-          Expanded(
-              child: Text(label,
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColor.textMuted))),
-          if (share != null) ...[
-            Text(share,
-                style: const TextStyle(
-                    fontSize: 11, color: AppColor.textMuted)),
-            const SizedBox(width: 12),
-          ],
-          Text(value,
-              style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColor.textDark)),
-        ],
-      );
-
-  Widget _bar(_TxStats s) {
-    final total = s.cashIn + s.cashOut;
-    final inFlex = total == 0 ? 1 : (s.cashIn / total * 1000).round();
-    final outFlex = total == 0 ? 1 : (s.cashOut / total * 1000).round();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: Row(
-        children: [
-          Expanded(
-              flex: inFlex == 0 ? 1 : inFlex,
-              child: Container(height: 10, color: AppColor.cashIn)),
-          Expanded(
-              flex: outFlex == 0 ? 1 : outFlex,
-              child: Container(
-                  height: 10,
-                  color: AppColor.cashOut.withValues(alpha: 0.85))),
-        ],
-      ),
-    );
-  }
 }
 
 // ── Empty state ──────────────────────────────────────────────────────────────
@@ -1004,7 +855,7 @@ class _CashCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColor.primary.withValues(alpha: 0.28),
+            color: BranchColor.navy.withValues(alpha: 0.28),
             blurRadius: 28,
             offset: const Offset(0, 12),
           ),
@@ -1016,7 +867,7 @@ class _CashCard extends ConsumerWidget {
           width: double.infinity,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF5B54E8), AppColor.primary, Color(0xFF8A83FF)],
+              colors: [BranchColor.navy, BranchColor.slate, Color(0xFF47587C)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -1360,6 +1211,21 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
                     style: const TextStyle(
                         fontSize: 11, color: AppColor.textMuted)),
               ]),
+              if (tx.note.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Row(children: [
+                  const Icon(Icons.sticky_note_2_outlined,
+                      size: 13, color: AppColor.textMuted),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(tx.note,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColor.textSecondary)),
+                  ),
+                ]),
+              ],
             ],
           ),
         ),

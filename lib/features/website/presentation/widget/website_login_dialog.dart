@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jan_ghani_final/core/color/branch_color.dart';
 import 'package:jan_ghani_final/features/accountant/authentication/presentation/widget/accountant_login_form.dart';
 
 import 'website_sections.dart';
@@ -44,7 +45,10 @@ class _WebsiteLoginDialog extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              const AccountantLoginForm(),
+              Theme(
+                data: BranchColor.theme(Theme.of(context)),
+                child: const AccountantLoginForm(),
+              ),
             ],
           ),
         ),
