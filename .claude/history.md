@@ -1,3 +1,8 @@
+### 2026-12-13 — Push main + tag acc-v1.4.27
+- Commit `bc5361c` (Stock Officer: sirf Stock Inventory + Available Stock → `inventory_ground_stock`) `origin/main` par push; tag `acc-v1.4.27` push (Netlify web deploy).
+- Commit nahi kiya: `pubspec.lock`, `branch_config.json`, screenshot delete, supabase SQL files (local).
+- Pending: Supabase par `2026_12_13_sale_invoice_items_product_index.sql` chalani hai; store_db mein ground stock SQL; branch app ke liye `br-v*` tag; GitHub Actions run check.
+
 ### 2026-12-13 — Reports statement timeout (57014) diagnose
 - Supabase logs: PostgREST `sale_invoice_items WHERE product_id = ANY(...)` (digital/PMG ids) par Parallel Seq Scan — `sale_invoice_items.product_id` par index nahi; 3 mahine range ~4.4s vs 8s authenticated timeout.
 - Fix SQL: `supabase/migrations/2026_12_13_sale_invoice_items_product_index.sql` (user ko Supabase SQL editor mein chalani hai). Pending: chalane ke baad reports dobara check.
