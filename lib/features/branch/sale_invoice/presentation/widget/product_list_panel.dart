@@ -421,8 +421,9 @@ class _ProductListPanelState extends ConsumerState<ProductListPanel> {
     }
   }
 
-  void _showAddedFeedback(String name, double qty) => _showToast(
-      '${qty.toStringAsFixed(qty % 1 == 0 ? 0 : 1)} × $name');
+  // Product add hone par success toast nahi dikhate (user request);
+  // error toasts `_showToast` se dikhte rahenge.
+  void _showAddedFeedback(String name, double qty) {}
 
   void _showToast(String text, {bool error = false}) {
     _feedbackOverlay?.remove();

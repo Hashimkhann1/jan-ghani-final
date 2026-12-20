@@ -63,6 +63,12 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
     }
   }
 
+  /// Cash / Credit toggle. Cash par customer select ho tab bhi udhar nahi banta.
+  void setCredit(bool value) {
+    if (state.hasDigital && value) return;
+    state = state.copyWith(isCredit: value, payments: []);
+  }
+
   // ── Stock guard ───────────────────────────────────────────
   /// Taaza stock (held invoice mein purana snapshot ho sakta hai).
   double _stockOf(BranchStockModel product) =>
@@ -503,6 +509,7 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
       date: DateTime.now(),
       cartItems: [],
       payments:  [],
+      isCredit:  state.isCredit,
     );
   }
 

@@ -1197,6 +1197,12 @@ class InvoiceHeaderWidget extends ConsumerWidget {
               icon:  Icons.calendar_today_outlined,
             ),
           ),
+          const SizedBox(width: 10),
+          _CashCreditToggle(
+            isCredit:  isReturn ? returnState.isCredit : state.isCredit,
+            enabled:   isReturn || !state.hasDigital,
+            onChanged: isReturn ? returnNotifier.setCredit : notifier.setCredit,
+          ),
         ]),
         const SizedBox(height: 10),
 
@@ -1379,6 +1385,67 @@ class _HoldButton extends StatelessWidget {
       ),
     ],
   );
+}
+
+// ── Cash / Credit toggle ──────────────────────────────────────────
+class _CashCreditToggle extends StatelessWidget {
+  final bool isCredit;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+  const _CashCreditToggle({
+    required this.isCredit,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget btn(String label, bool credit, Color color) {
+      final sel = isCredit == credit;
+      return Expanded(
+        child: GestureDetector(
+          onTap: enabled ? () => onChanged(credit) : null,
+          child: Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: sel ? color : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(label,
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: sel ? Colors.white : AppColor.textSecondary)),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Payment', style: _kFieldLabelStyle),
+        const SizedBox(height: 4),
+        Opacity(
+          opacity: enabled ? 1 : 0.5,
+          child: Container(
+            width: 170,
+            height: _kFieldHeight,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: AppColor.grey100,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColor.grey200),
+            ),
+            child: Row(children: [
+              btn('Cash', false, AppColor.success),
+              btn('Credit', true, Colors.orange.shade800),
+            ]),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 // ── Customer Dropdown ─────────────────────────────────────────────

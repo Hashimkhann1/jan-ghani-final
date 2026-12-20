@@ -843,6 +843,8 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
 
   double get _grandTotal      => ref.read(saleInvoiceProvider).grandTotal;
   bool   get _hasCustomer     => ref.read(saleInvoiceProvider).selectedCustomer != null;
+  // Credit tab par hi udhar; Cash par customer ho tab bhi poori raqam cash.
+  bool   get _creditMode      => _hasCustomer && ref.read(saleInvoiceProvider).isCredit;
   double get _existingBalance => ref.read(saleInvoiceProvider).selectedCustomer?.balance ?? 0.0;
   double get _totalDue        => _existingBalance + _grandTotal;
 
@@ -856,7 +858,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   }
 
   double get _returnAmount {
-    if (_hasCustomer) return (_totalPaid - _totalDue).clamp(0.0, double.infinity);
+    if (_creditMode) return (_totalPaid - _totalDue).clamp(0.0, double.infinity);
     return (_totalPaid - _grandTotal).clamp(0.0, double.infinity);
   }
 
@@ -866,7 +868,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   double get _newBalance => (_existingBalance + _creditForInvoice - _extraPayment).clamp(0.0, double.infinity);
 
   bool get _isValid {
-    if (_hasCustomer) return true;
+    if (_creditMode) return true;
     return _totalPaid >= _grandTotal - 0.01;
   }
 
@@ -884,7 +886,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
 
   void _initFields() {
     _adjusting = true;
-    if (_hasCustomer) {
+    if (_creditMode) {
       _cashCtrl.text   = '0';
       _creditCtrl.text = _fmtNum(_grandTotal);
     } else {
@@ -908,7 +910,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
     if (cashText == _prevCash && cardText == _prevCard) return;
     _prevCash = cashText;
     _prevCard = cardText;
-    if (_hasCustomer) {
+    if (_creditMode) {
       _adjusting = true;
       _creditCtrl.text = _fmtNum(_creditForInvoice);
       _adjusting = false;
@@ -939,6 +941,10 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
     // Inactive customer ko udhar (credit) par samaan nahi — dialog khula
     // rakho aur message dikhao (save/pop nahi, warna route khali ho sakta hai).
     final cust = ref.read(saleInvoiceProvider).selectedCustomer;
+    if (ref.read(saleInvoiceProvider).isCredit && cust == null) {
+      _showSnack('Credit ke liye customer select karein', AppColor.error);
+      return;
+    }
     if (cust != null && !cust.isActive && _creditForInvoice > 0) {
       _showSnack(
         'Aap apna samaan nahi le sakte, aap ka credit zyada hai. '
@@ -1116,7 +1122,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   void _resetFields() {
     _adjusting = true;
     _cardCtrl.clear();
-    if (_hasCustomer) {
+    if (_creditMode) {
       _cashCtrl.text   = '0';
       _creditCtrl.text = _fmtNum(_grandTotal);
     } else {
@@ -1207,7 +1213,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
               const SizedBox(height: 10),
 
               // ── Credit ───────────────────────────────────────
-              if (_hasCustomer) ...[
+              if (_creditMode) ...[
                 _PaymentField(
                   label:      'Credit (Rs)',
                   icon:       Icons.account_balance_wallet_outlined,
@@ -1218,7 +1224,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
               ],
 
               // ── Due Amount (sirf jab credit > 0) ─────────────
-              if (_hasCustomer && (_creditForInvoice > 0.01 || _totalPaid > 0)) ...[
+              if (_creditMode && (_creditForInvoice > 0.01 || _totalPaid > 0)) ...[
                 _InfoField(
                   label:      'Due Amount (Rs)',
                   value:      _fmtNum(_newBalance),
@@ -1249,7 +1255,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
               ],
 
               // ── Walk-in remaining ─────────────────────────────
-              if (!_hasCustomer && !_isReturnMode) ...[
+              if (!_creditMode && !_isReturnMode) ...[
                 _buildWalkInStatus(),
                 const SizedBox(height: 10),
               ],

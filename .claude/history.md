@@ -1,3 +1,11 @@
+### 2026-12-20 — Branch sale return: Cash / Credit toggle
+- Toggle ab Sale Return mein bhi (Row 1). Cash = customer ho tab bhi cash refund; Credit + customer = refund customer ke khate (odhar) se kam; Credit bina customer = error.
+- Files: `sale_return_model.dart`, `sale_return_provider.dart`, `return_payment_dialog.dart`, `cart_panel.dart`. Analyze: koi error nahi. Commit nahi kiya, visual check pending.
+
+### 2026-12-20 — Branch sale invoice: Cash / Credit toggle
+- Header mein 2 buttons (Cash default / Credit). Cash par customer select ho tab bhi payment dialog mein poora total cash; udhar nahi banta. Credit + customer = poora total customer ke khate mein; Credit bina customer = save par error.
+- Files: `sale_invoice_model.dart` (`isCredit`), `sale_invoice_provider.dart` (`setCredit`), `cart_panel.dart` (`_CashCreditToggle`), `payment_dialog.dart` (`_creditMode`). Analyze: koi error nahi. Commit nahi kiya, app mein visual check pending.
+
 ### 2026-12-13 — Push main + tag acc-v1.4.27
 - Commit `bc5361c` (Stock Officer: sirf Stock Inventory + Available Stock → `inventory_ground_stock`) `origin/main` par push; tag `acc-v1.4.27` push (Netlify web deploy).
 - Commit nahi kiya: `pubspec.lock`, `branch_config.json`, screenshot delete, supabase SQL files (local).

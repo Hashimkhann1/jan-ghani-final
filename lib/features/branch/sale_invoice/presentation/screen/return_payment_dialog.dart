@@ -555,6 +555,8 @@ class _ReturnPaymentDialogState extends ConsumerState<_ReturnPaymentDialog> {
   double get _remaining   => _grandTotal - _paid;
   bool   get _isValid     => _remaining.abs() < 0.01;
   bool   get _hasCustomer => ref.read(saleReturnProvider).selectedCustomer != null;
+  // Credit tab par hi khate se kam; Cash par customer ho tab bhi cash refund.
+  bool   get _creditMode  => _hasCustomer && ref.read(saleReturnProvider).isCredit;
 
   // ── Customer ka existing credit/odhar balance ─────────────────
   // ✅ FIX: pehle 'creditBalance' field try ho raha tha jo
@@ -576,7 +578,7 @@ class _ReturnPaymentDialogState extends ConsumerState<_ReturnPaymentDialog> {
       final gt = _grandTotal;
 
       // ── CHANGE: Customer select hai to credit mein refund amount, cash = 0 ──
-      if (_hasCustomer) {
+      if (_creditMode) {
         // Credit field mein refund amount — cash auto 0 ho jayega
         _creditCtrl.text = _fmtNum(gt);
         _cashCtrl.text   = '0';
@@ -644,6 +646,10 @@ class _ReturnPaymentDialogState extends ConsumerState<_ReturnPaymentDialog> {
 
   Future<void> _confirm() async {
     if (!_isValid || _saving) return;
+    if (ref.read(saleReturnProvider).isCredit && !_hasCustomer) {
+      AppToast.error('Credit ke liye customer select karein');
+      return;
+    }
     setState(() => _saving = true);
 
     final state         = ref.read(saleReturnProvider);
@@ -891,7 +897,7 @@ class _ReturnPaymentDialogState extends ConsumerState<_ReturnPaymentDialog> {
                 controller: _cardCtrl,
                 onChanged:  (_) {},
               ),
-              if (_hasCustomer) ...[
+              if (_creditMode) ...[
                 const SizedBox(height: 10),
                 _ReturnPayField(
                   label:      'Credit / Udhar (Rs)',
@@ -954,7 +960,7 @@ class _ReturnPaymentDialogState extends ConsumerState<_ReturnPaymentDialog> {
                       _prevCardText   = '';
                       _prevCreditText = '';
                       // ── CHANGE: Reset pe bhi customer check ──
-                      if (_hasCustomer) {
+                      if (_creditMode) {
                         _creditCtrl.text = _fmtNum(_grandTotal);
                         _cashCtrl.text   = '0';
                       } else {
