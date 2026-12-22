@@ -10,6 +10,7 @@ import '../../../branch_stock_inventory/data/model/branch_stock_model.dart';
 import '../../../branch_stock_inventory/presentation/provider/branch_stock_inventory_provider.dart';
 import '../../../cash_counter/presentation/provider/cash_counter_provider.dart';
 import '../../../customer/data/model/customer_model.dart';
+import '../../../customer/data/repository/customer_repository_impl.dart';
 import '../../../customer/presentation/provider/customer_provider.dart';
 import '../../data/datasource/sale_invoice_datasource.dart';
 import '../../data/model/held_invoice_model.dart';
@@ -60,6 +61,20 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
       final updatedPayments =
       state.payments.where((p) => p.method != 'credit').toList();
       state = state.copyWith(payments: updatedPayments);
+    }
+  }
+
+  /// Selected customer ko DB se dobara parho (cached balance stale ho sakta hai:
+  /// doosre counter ne udhaar/wasooli ki ho, ya list purani ho).
+  Future<void> refreshSelectedCustomer() async {
+    final current = state.selectedCustomer;
+    if (current == null) return;
+    try {
+      final fresh = await CustomerRepositoryImpl().getById(current.id);
+      if (fresh == null || state.selectedCustomer?.id != current.id) return;
+      state = state.copyWith(selectedCustomer: fresh);
+    } catch (e) {
+      debugPrint('refreshSelectedCustomer error: $e');
     }
   }
 
@@ -405,17 +420,17 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
     await _ref
         .read(heldInvoicesProvider.notifier)
         .releaseHold(held.id, discard: false);
+    // Held customer ka balance hold karne ke waqt ka snapshot hai — fresh lo.
+    await refreshSelectedCustomer();
   }
 
   // ── Save Invoice ──────────────────────────────────────────
-  // previousAmount/newAmount: customer ka credit balance snapshot
-  // is invoice se theek pehle/baad.
+  // previous_amount/new_amount ab datasource mein DB se (FOR UPDATE ke saath)
+  // bante hain — caller se nahi aate.
   // payAmount: actual cash+card jo is transaction mein pay hua
   // (customer ho ya walk-in) — sab payment dialog se capture
   // karke pass kiya jata hai (state clear hone se pehle).
   Future<bool> saveInvoice({
-    double? previousAmount,
-    double? newAmount,
     double? payAmount,
   }) async {
     if (state.cartItems.isEmpty) return false;
@@ -483,8 +498,6 @@ class SaleInvoiceNotifier extends StateNotifier<SaleInvoiceState> {
         notes:          state.notes,
         items:          state.cartItems,
         payments:       isWithdraw ? const [] : state.payments,
-        previousAmount: previousAmount,
-        newAmount:      newAmount,
         payAmount:      payAmount,
       );
 

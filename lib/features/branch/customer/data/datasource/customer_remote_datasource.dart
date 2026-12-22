@@ -84,7 +84,9 @@ class CustomerRemoteDataSource {
   }
 
   // ── UPDATE ────────────────────────────────────────────────
-// ── UPDATE ────────────────────────────────────────────────
+  // NOTE: balance yahan kabhi nahi likha jata. Balance sirf DB triggers
+  // (sale invoice credit, sale return, customer_ledger) badalte hain; edit
+  // form ki purani (stale) value usay overwrite kar deti thi.
   Future<CustomerModel> update(CustomerModel customer) async {
     final conn = await DataBaseService.getConnection();
 
@@ -98,7 +100,6 @@ class CustomerRemoteDataSource {
         credit_limit  = @creditLimit,
         is_active     = @isActive,
         notes         = @notes,
-        balance       = @balance,     
         updated_at    = NOW()
       WHERE id = @id
     '''),
@@ -111,7 +112,6 @@ class CustomerRemoteDataSource {
         'creditLimit':  customer.creditLimit,
         'isActive':     customer.isActive,
         'notes':        customer.notes,
-        'balance':      customer.balance,   // ← ADD
       },
     );
 

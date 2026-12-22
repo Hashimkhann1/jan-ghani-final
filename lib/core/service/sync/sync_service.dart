@@ -836,6 +836,12 @@ class SyncStatus {
   final String?             lastError;
   final Map<String, String> tableStatus;
 
+  /// Har table ka LAST sync error (poora text). Us table ki agli kamyab
+  /// sync par hi hat'ta hai — `lastError` ki tarah agli table/complete par
+  /// nahi mit'ta. 'connection' key = poori sync ka connection-level error.
+  final Map<String, String>   tableErrors;
+  final Map<String, DateTime> tableErrorAt;
+
   const SyncStatus({
     this.isSyncing    = false,
     this.hasInternet  = false,
@@ -843,6 +849,8 @@ class SyncStatus {
     this.totalSynced  = 0,
     this.lastError,
     this.tableStatus  = const {},
+    this.tableErrors  = const {},
+    this.tableErrorAt = const {},
   });
 
   SyncStatus copyWith({
@@ -852,6 +860,8 @@ class SyncStatus {
     int?                 totalSynced,
     String?              lastError,
     Map<String, String>? tableStatus,
+    Map<String, String>? tableErrors,
+    Map<String, DateTime>? tableErrorAt,
   }) =>
       SyncStatus(
         isSyncing:    isSyncing    ?? this.isSyncing,
@@ -860,6 +870,8 @@ class SyncStatus {
         totalSynced:  totalSynced  ?? this.totalSynced,
         lastError:    lastError,
         tableStatus:  tableStatus  ?? this.tableStatus,
+        tableErrors:  tableErrors  ?? this.tableErrors,
+        tableErrorAt: tableErrorAt ?? this.tableErrorAt,
       );
 }
 
@@ -992,7 +1004,12 @@ class SyncService {
     } catch (e) {
       _log('❌ Isolate error: $e');
       _killIsolate();
-      _emit(_status.copyWith(isSyncing: false, lastError: e.toString()));
+      _emit(_status.copyWith(
+        isSyncing:    false,
+        lastError:    e.toString(),
+        tableErrors:  {..._status.tableErrors, 'connection': e.toString()},
+        tableErrorAt: {..._status.tableErrorAt, 'connection': DateTime.now()},
+      ));
     } finally {
       _receivePort?.close();
       _receivePort = null;
@@ -1009,15 +1026,26 @@ class SyncService {
       case _TableSuccess(:final table, :final count):
         final map = Map<String, String>.from(_status.tableStatus);
         map[table] = count > 0 ? '✅ $count synced' : '✅ up-to-date';
+        // Kamyab sync => is table ka purana error hata do.
+        final errs = Map<String, String>.from(_status.tableErrors)..remove(table);
+        final errAt = Map<String, DateTime>.from(_status.tableErrorAt)..remove(table);
         _emit(_status.copyWith(
           tableStatus: map,
+          tableErrors: errs,
+          tableErrorAt: errAt,
           totalSynced: _status.totalSynced + count,
+          lastError:   _status.lastError,
         ));
       case _TableError(:final table, :final error):
         final map = Map<String, String>.from(_status.tableStatus);
         map[table] = '❌ error';
+        final errs = Map<String, String>.from(_status.tableErrors)..[table] = error;
+        final errAt = Map<String, DateTime>.from(_status.tableErrorAt)
+          ..[table] = DateTime.now();
         _emit(_status.copyWith(
           tableStatus: map,
+          tableErrors: errs,
+          tableErrorAt: errAt,
           lastError:   '[$table] $error',
         ));
       case _SyncComplete():
@@ -1025,10 +1053,17 @@ class SyncService {
           _fullCheckDone = true;
           _log('✅ Full check mukammal — ab normal sync');
         }
+        // Poori sync complete hui => connection-level error khatam.
+        final errs = Map<String, String>.from(_status.tableErrors)
+          ..remove('connection');
+        final errAt = Map<String, DateTime>.from(_status.tableErrorAt)
+          ..remove('connection');
         _emit(_status.copyWith(
           isSyncing:    false,
           lastSyncTime: DateTime.now(),
           lastError:    null,
+          tableErrors:  errs,
+          tableErrorAt: errAt,
         ));
     }
   }

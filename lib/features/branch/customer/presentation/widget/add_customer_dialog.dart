@@ -73,7 +73,6 @@ class _AddCustomerDialogState extends ConsumerState<AddCustomerDialog> {
           address:      _address.text.trim().isEmpty ? null : _address.text.trim(),
           customerType: _type,
           creditLimit:  double.tryParse(_creditLimit.text) ?? 0,
-          balance:      double.tryParse(_balance.text) ?? 0,
           isActive:     _isActive,
           notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         ));
@@ -226,20 +225,24 @@ class _AddCustomerDialogState extends ConsumerState<AddCustomerDialog> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _Field(
-                        label: 'Balance (Rs)',
-                        controller: _balance,
-                        hint: '0',
-                        keyboardType: TextInputType.number,
-                        isNumber: false,
+                // Opening balance sirf naye customer par; baad mein balance
+                // sirf invoice / ledger payment se badalta hai.
+                if (!_isEdit) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Field(
+                          label: 'Balance (Rs)',
+                          controller: _balance,
+                          hint: '0',
+                          keyboardType: TextInputType.number,
+                          isNumber: false,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 12),
                 // ── Customer Type ─────────────────────────
                 const _SectionLabel('Customer Type'),

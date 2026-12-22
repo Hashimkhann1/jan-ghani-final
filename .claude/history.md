@@ -1,3 +1,6 @@
+### 2026-12-22 — Push: customer balance fix, sync tables card, sale invoice report
+- Commit + push `origin/main`: customer balance/stale previous_amount fix, Supabase sync tables card (Backup screen), Credit-without-customer guard, sale invoice report product naam wrap + badge, tests.
+- Commit nahi kiya: `pubspec.lock`, `macos/Podfile.lock`, `branch_config.json`, screenshots, `supabase/` SQL files (local). Pending: live DB par SQL/visual check.
 ### 2026-12-20 — Branch sale return: Cash / Credit toggle
 - Toggle ab Sale Return mein bhi (Row 1). Cash = customer ho tab bhi cash refund; Credit + customer = refund customer ke khate (odhar) se kam; Credit bina customer = error.
 - Files: `sale_return_model.dart`, `sale_return_provider.dart`, `return_payment_dialog.dart`, `cart_panel.dart`. Analyze: koi error nahi. Commit nahi kiya, visual check pending.

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:postgres/postgres.dart';
 
 import '../../../../../core/service/db/db_service.dart';
@@ -26,14 +28,40 @@ class SaleInvoiceDatasource {
     required List<CartItem>     items,
     required List<PaymentEntry> payments,
     required String?            notes,
-    double?                     previousAmount,
-    double?                     newAmount,
     double?                     payAmount,
   }) async {
     final conn = await DataBaseService.getConnection();
     late String invoiceId;
 
     await conn.runTx((tx) async {
+
+      // ── 0. Customer balance snapshot (DB se, lock ke saath) ──
+      // previous_amount / new_amount cached CustomerModel se nahi, balki
+      // is transaction mein customer row ko FOR UPDATE lock kar ke asli
+      // DB balance se banate hain. Lock commit tak rehta hai, is liye
+      // doosra counter beech mein balance nahi badal sakta.
+      double? previousAmount;
+      double? newAmount;
+      if (customerId != null) {
+        final balRow = await tx.execute(
+          Sql.named('SELECT balance FROM public.customer '
+              'WHERE id = @customerId::uuid FOR UPDATE'),
+          parameters: {'customerId': customerId},
+        );
+        if (balRow.isEmpty) {
+          throw StateError('Customer nahi mila: $customerId');
+        }
+        previousAmount = double.parse(
+            balRow.first.toColumnMap()['balance'].toString());
+        newAmount = computeInvoiceNewBalance(
+          previousBalance: previousAmount,
+          creditAmount: payments
+              .where((p) => p.method == 'credit' && p.amount > 0)
+              .fold<double>(0, (s, p) => s + p.amount),
+          grandTotal: grandTotal,
+          payAmount: payAmount,
+        );
+      }
 
       // ── 1. Invoice insert ──────────────────────────────
       final result = await tx.execute(
@@ -130,6 +158,23 @@ class SaleInvoiceDatasource {
     });
 
     return invoiceId;
+  }
+
+  /// Invoice save hone ke baad customer ka balance (invoice ka `new_amount`).
+  ///
+  /// = purana balance + is invoice ka udhaar − extra wasooli
+  /// (jab customer grand total se zyada deta hai, extra purane udhaar mein
+  /// lagta hai, utna hi jitna balance hai). Kabhi negative nahi.
+  static double computeInvoiceNewBalance({
+    required double previousBalance,
+    required double creditAmount,
+    required double grandTotal,
+    double? payAmount,
+  }) {
+    final extra = payAmount == null
+        ? 0.0
+        : (payAmount - grandTotal).clamp(0.0, max(0.0, previousBalance));
+    return max(0.0, previousBalance + creditAmount - extra);
   }
 
   Future<void> applyExtraCustomerPayment({

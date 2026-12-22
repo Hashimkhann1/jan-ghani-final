@@ -209,6 +209,9 @@ class CustomerLedgerRemoteDataSource {
     return CustomerLedgerModel.fromMap(_toMap(fresh.first));
   }
 
+  /// Ledger entry edit. `newAmount` sirf purane signature ke liye hai aur
+  /// IGNORE hota hai: balance ab delta se badalta hai (client ki absolute
+  /// value se nahi), aur ledger ka new_amount DB ke previous_amount se banta hai.
   Future<CustomerLedgerModel> update({
     required String  id,
     required double  payAmount,
@@ -218,7 +221,54 @@ class CustomerLedgerRemoteDataSource {
     final conn = await DataBaseService.getConnection();
 
     await conn.runTx((tx) async {
-      // 1. Ledger update
+      // 1. Ledger row lock + purani values
+      final ledgerResult = await tx.execute(
+        Sql.named('''
+        SELECT customer_id, previous_amount, new_amount, deleted_at
+        FROM public.customer_ledger WHERE id = @id FOR UPDATE
+      '''),
+        parameters: {'id': id},
+      );
+      if (ledgerResult.isEmpty) throw StateError('Ledger entry nahi mili');
+      final row = ledgerResult.first.toColumnMap();
+      if (row['deleted_at'] != null) {
+        throw StateError('Delete ki hui ledger entry edit nahi ho sakti');
+      }
+      final customerId = row['customer_id'].toString();
+
+      // Trigger ne jin rows ko skip kiya ('Sale Invoice:%') unka balance par
+      // koi asar nahi — sirf pay_amount / notes update karo.
+      if (row['previous_amount'] == null || row['new_amount'] == null) {
+        await tx.execute(
+          Sql.named('''
+          UPDATE public.customer_ledger
+          SET pay_amount = @payAmount, notes = @notes, updated_at = NOW()
+          WHERE id = @id
+        '''),
+          parameters: {'id': id, 'payAmount': payAmount, 'notes': notes},
+        );
+        return;
+      }
+      final previous   = double.parse(row['previous_amount'].toString());
+      final oldNew     = double.parse(row['new_amount'].toString());
+
+      // 2. Customer row lock + fresh balance
+      final balResult = await tx.execute(
+        Sql.named('SELECT balance FROM public.customer '
+            'WHERE id = @customerId FOR UPDATE'),
+        parameters: {'customerId': customerId},
+      );
+      final balance =
+          double.parse(balResult.first.toColumnMap()['balance'].toString());
+
+      final calc = computeLedgerEdit(
+        previousAmount: previous,
+        oldNewAmount:   oldNew,
+        newPayAmount:   payAmount,
+        currentBalance: balance,
+      );
+
+      // 3. Ledger update (new_amount DB ke previous_amount se)
       await tx.execute(
         Sql.named('''
         UPDATE public.customer_ledger
@@ -231,32 +281,22 @@ class CustomerLedgerRemoteDataSource {
         parameters: {
           'id':        id,
           'payAmount': payAmount,
-          'newAmount': newAmount,
+          'newAmount': calc.ledgerNewAmount,
           'notes':     notes,
         },
       );
 
-      // 2. Customer balance update
-      final ledgerResult = await tx.execute(
-        Sql.named('''
-        SELECT customer_id FROM public.customer_ledger WHERE id = @id
-      '''),
-        parameters: {'id': id},
-      );
-
-      final customerId =
-      ledgerResult.first.toColumnMap()['customer_id'].toString();
-
+      // 4. Customer balance: delta (absolute overwrite nahi)
       await tx.execute(
         Sql.named('''
         UPDATE public.customer
-        SET balance    = @newAmount,
+        SET balance    = @balance,
             updated_at = NOW()
         WHERE id = @customerId
       '''),
         parameters: {
           'customerId': customerId,
-          'newAmount':  newAmount,
+          'balance':    calc.customerBalance,
         },
       );
     });
@@ -292,6 +332,26 @@ class CustomerLedgerRemoteDataSource {
       '''),
       parameters: {'id': id},
     );
+  }
+
+  /// Ledger edit ka hisaab (pure function, test ho sakta hai).
+  ///
+  /// Purani entry ne balance `previous - oldNew` kam kiya tha; nayi entry
+  /// `previous - max(previous - pay, 0)` kam karegi. Farq current (fresh)
+  /// balance par lagta hai; balance kabhi negative nahi.
+  static ({double ledgerNewAmount, double customerBalance}) computeLedgerEdit({
+    required double previousAmount,
+    required double oldNewAmount,
+    required double newPayAmount,
+    required double currentBalance,
+  }) {
+    final newNew = (previousAmount - newPayAmount) < 0
+        ? 0.0
+        : previousAmount - newPayAmount;
+    final oldApplied = previousAmount - oldNewAmount;
+    final newApplied = previousAmount - newNew;
+    final bal = currentBalance + oldApplied - newApplied;
+    return (ledgerNewAmount: newNew, customerBalance: bal < 0 ? 0.0 : bal);
   }
 
   // ── ROW → MAP ─────────────────────────────────────────────

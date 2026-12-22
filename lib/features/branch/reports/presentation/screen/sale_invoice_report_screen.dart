@@ -1154,10 +1154,12 @@ class _InvoiceCardState extends ConsumerState<_InvoiceCard> {
                         Expanded(
                           flex: 4,
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
                                 width:  5,
                                 height: 5,
+                                margin: const EdgeInsets.only(top: 6),
                                 decoration: BoxDecoration(
                                   color: BranchColor.navy
                                       .withValues(alpha: 0.5),
@@ -1165,16 +1167,22 @@ class _InvoiceCardState extends ConsumerState<_InvoiceCard> {
                                 ),
                               ),
                               const SizedBox(width: 6),
+                              // Poora naam (kat'ta nahi); Manual/Scan badge naam ke neeche.
                               Flexible(
-                                child: Text(
-                                    item.productName,
-                                    style: const TextStyle(
-                                        fontSize:   12,
-                                        fontWeight: FontWeight.w500,
-                                        color:      AppColor.textPrimary),
-                                    overflow: TextOverflow.ellipsis),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                        item.productName,
+                                        style: const TextStyle(
+                                            fontSize:   12,
+                                            fontWeight: FontWeight.w500,
+                                            color:      AppColor.textPrimary)),
+                                    EntryMethodBadge(item.entryMethod,
+                                        margin: const EdgeInsets.only(top: 3)),
+                                  ],
+                                ),
                               ),
-                              EntryMethodBadge(item.entryMethod),
                             ],
                           ),
                         ),

@@ -9,6 +9,7 @@ import 'package:jan_ghani_final/features/branch/authentication/presentation/prov
 import 'package:jan_ghani_final/features/branch/permissions/presentation/provider/permissions_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../backup/presentation/widget/sync_tables_section.dart';
 import '../../data/cloud_backup_service.dart';
 import '../../data/database_export_service.dart';
 
@@ -197,6 +198,8 @@ class _State extends ConsumerState<DatabaseExportScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Local se Supabase sync ka haal: kisi table ka data na ja raha ho to yahan error.
+          const SyncTablesSection(),
           Card(
             margin: const EdgeInsets.only(bottom: 12),
             child: ListTile(

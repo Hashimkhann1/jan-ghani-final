@@ -5,7 +5,9 @@ import '../../../../../core/color/app_color.dart';
 /// Invoice item cart mein kis tareeqe se aaya. Purani sales (null) par kuch nahi.
 class EntryMethodBadge extends StatelessWidget {
   final String? method;
-  const EntryMethodBadge(this.method, {super.key});
+  final EdgeInsetsGeometry margin;
+  const EntryMethodBadge(this.method,
+      {super.key, this.margin = const EdgeInsets.only(left: 6)});
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +20,7 @@ class EntryMethodBadge extends StatelessWidget {
     if (label.isEmpty) return const SizedBox.shrink();
 
     return Container(
-      margin: const EdgeInsets.only(left: 6),
+      margin: margin,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),

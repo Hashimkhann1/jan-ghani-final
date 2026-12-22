@@ -245,7 +245,6 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../authentication/presentation/provider/auth_provider.dart';
-import '../../data/datasource/customer_log_datasource.dart';
 import '../../data/model/customer_model.dart';
 import '../../data/repository/customer_repository_impl.dart';
 import '../../domain/usecase/add_customer_usecase.dart';
@@ -353,11 +352,9 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
   final AddCustomerUseCase        _add;
   final UpdateCustomerUseCase     _update;
   final DeleteCustomerUseCase     _delete;
-  final CustomerLogRemoteDataSource _logDs;
   final Ref _ref;
 
   String get _storeId => _ref.read(authProvider).storeId;
-  String get _userId  => _ref.read(authProvider).userId;
 
   CustomerNotifier(this._ref)
       : _repo   = CustomerRepositoryImpl(),
@@ -365,7 +362,6 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
         _add     = AddCustomerUseCase(CustomerRepositoryImpl()),
         _update  = UpdateCustomerUseCase(CustomerRepositoryImpl()),
         _delete  = DeleteCustomerUseCase(CustomerRepositoryImpl()),
-        _logDs   = CustomerLogRemoteDataSource(),
         super(const CustomerState()) {
     loadCustomers();
   }
@@ -419,26 +415,11 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
     }
   }
 
-  // ── UPDATE — balance change hone par log insert ────────────
+  // ── UPDATE — balance edit se nahi badalta (sirf ledger/invoice se) ──
   Future<void> updateCustomer(CustomerModel updated) async {
     state = state.copyWith(isLoading: true);
     try {
-      // Old customer state list se nikalo
-      final old = state.allCustomers.firstWhere((c) => c.id == updated.id);
-
       final fresh = await _update(updated);
-
-      // ── Balance change hua? ──────────────────────────────
-      if (old.balance != updated.balance) {
-        await _logDs.insertLog(
-          storeId:      _storeId,
-          customerId:   fresh.id,
-          customerName: fresh.name,
-          oldBalance:   old.balance,
-          newBalance:   fresh.balance,
-          createdBy:    _userId,
-        );
-      }
 
       final list = state.allCustomers
           .map((c) => c.id == fresh.id ? fresh : c)

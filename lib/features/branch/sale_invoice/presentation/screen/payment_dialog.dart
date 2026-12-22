@@ -806,7 +806,16 @@ Future<bool?> showPaymentDialog(BuildContext context, WidgetRef ref) async {
   if (_dialogOpen) return null;          // ← guard
   _dialogOpen = true;
   try {
-    final isDigital = ref.read(saleInvoiceProvider).hasDigital;
+    final sale      = ref.read(saleInvoiceProvider);
+    final isDigital = sale.hasDigital;
+
+    // Credit chuna hai magar customer nahi: sale na ho, pehle customer chunna
+    // zaroori. (Digital invoice hamesha walk-in cash hoti hai, us par lagu nahi.)
+    if (sale.isCredit && sale.selectedCustomer == null && !isDigital) {
+      AppToast.error('Pehle customer select karein');
+      return null;
+    }
+
     return await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -878,9 +887,12 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
     _cashCtrl.addListener(_onChanged);
     _cardCtrl.addListener(_onChanged);
     HardwareKeyboard.instance.addHandler(_handleKey);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       _initFields();
+      // Dialog khulte hi customer ka balance DB se fresh lo (cached stale ho sakta hai).
+      await ref.read(saleInvoiceProvider.notifier).refreshSelectedCustomer();
+      if (mounted) setState(() {});
     });
   }
 
@@ -956,6 +968,11 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
 
     setState(() => _saving = true);
 
+    // Save se theek pehle balance dobara DB se lo, taake dikhaya/print hone
+    // wala previous/new balance asli ho (DB snapshot isi lock ke saath banta hai).
+    await ref.read(saleInvoiceProvider.notifier).refreshSelectedCustomer();
+    if (!mounted) return;
+
     // ✅ saveInvoice() se PEHLE — in getters ko baad mein call mat karo
     final capturedHasCustomer     = _hasCustomer;
     final capturedReturnAmount    = _isReturnMode ? _returnAmount    : null;
@@ -1001,9 +1018,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
       }
 
       final success = await notifier.saveInvoice(
-        previousAmount: capturedExistingBalance,
-        newAmount:      capturedNewBalance,
-        payAmount:      capturedPayAmount,
+        payAmount: capturedPayAmount,
       );
       if (!mounted) return;
 
