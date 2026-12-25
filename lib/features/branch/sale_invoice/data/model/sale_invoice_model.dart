@@ -165,8 +165,6 @@ class SaleInvoiceState {
   final SaleType           saleType;
   final List<PaymentEntry> payments;
   final String? notes;
-  /// true = Credit (customer ke khate mein), false = Cash (default).
-  final bool isCredit;
 
   const SaleInvoiceState({
     required this.invoiceNo,
@@ -180,7 +178,6 @@ class SaleInvoiceState {
     this.successMessage,
     this.payments      = const [],
     this.notes,
-    this.isCredit = false,
   });
 
   // ── Computed ──────────────────────────────────────────────────
@@ -220,7 +217,6 @@ class SaleInvoiceState {
     bool                 clearNotes     = false, // ← ADD
     SaleType?            saleType,
     List<PaymentEntry>?  payments,
-    bool?                isCredit,
   }) =>
       SaleInvoiceState(
         invoiceNo:        invoiceNo        ?? this.invoiceNo,
@@ -236,6 +232,5 @@ class SaleInvoiceState {
         notes:            clearNotes ? null : (notes ?? this.notes), // ← ADD
         saleType:         saleType         ?? this.saleType,
         payments:         payments         ?? this.payments,
-        isCredit:         isCredit         ?? this.isCredit,
       );
 }

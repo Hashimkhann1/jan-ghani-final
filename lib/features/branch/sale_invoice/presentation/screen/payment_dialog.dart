@@ -806,15 +806,7 @@ Future<bool?> showPaymentDialog(BuildContext context, WidgetRef ref) async {
   if (_dialogOpen) return null;          // ← guard
   _dialogOpen = true;
   try {
-    final sale      = ref.read(saleInvoiceProvider);
-    final isDigital = sale.hasDigital;
-
-    // Credit chuna hai magar customer nahi: sale na ho, pehle customer chunna
-    // zaroori. (Digital invoice hamesha walk-in cash hoti hai, us par lagu nahi.)
-    if (sale.isCredit && sale.selectedCustomer == null && !isDigital) {
-      AppToast.error('Pehle customer select karein');
-      return null;
-    }
+    final isDigital = ref.read(saleInvoiceProvider).hasDigital;
 
     return await showDialog<bool>(
       context: context,
@@ -852,8 +844,6 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
 
   double get _grandTotal      => ref.read(saleInvoiceProvider).grandTotal;
   bool   get _hasCustomer     => ref.read(saleInvoiceProvider).selectedCustomer != null;
-  // Credit tab par hi udhar; Cash par customer ho tab bhi poori raqam cash.
-  bool   get _creditMode      => _hasCustomer && ref.read(saleInvoiceProvider).isCredit;
   double get _existingBalance => ref.read(saleInvoiceProvider).selectedCustomer?.balance ?? 0.0;
   double get _totalDue        => _existingBalance + _grandTotal;
 
@@ -867,7 +857,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   }
 
   double get _returnAmount {
-    if (_creditMode) return (_totalPaid - _totalDue).clamp(0.0, double.infinity);
+    if (_hasCustomer) return (_totalPaid - _totalDue).clamp(0.0, double.infinity);
     return (_totalPaid - _grandTotal).clamp(0.0, double.infinity);
   }
 
@@ -877,7 +867,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   double get _newBalance => (_existingBalance + _creditForInvoice - _extraPayment).clamp(0.0, double.infinity);
 
   bool get _isValid {
-    if (_creditMode) return true;
+    if (_hasCustomer) return true;
     return _totalPaid >= _grandTotal - 0.01;
   }
 
@@ -898,7 +888,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
 
   void _initFields() {
     _adjusting = true;
-    if (_creditMode) {
+    if (_hasCustomer) {
       _cashCtrl.text   = '0';
       _creditCtrl.text = _fmtNum(_grandTotal);
     } else {
@@ -922,7 +912,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
     if (cashText == _prevCash && cardText == _prevCard) return;
     _prevCash = cashText;
     _prevCard = cardText;
-    if (_creditMode) {
+    if (_hasCustomer) {
       _adjusting = true;
       _creditCtrl.text = _fmtNum(_creditForInvoice);
       _adjusting = false;
@@ -953,10 +943,6 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
     // Inactive customer ko udhar (credit) par samaan nahi — dialog khula
     // rakho aur message dikhao (save/pop nahi, warna route khali ho sakta hai).
     final cust = ref.read(saleInvoiceProvider).selectedCustomer;
-    if (ref.read(saleInvoiceProvider).isCredit && cust == null) {
-      _showSnack('Credit ke liye customer select karein', AppColor.error);
-      return;
-    }
     if (cust != null && !cust.isActive && _creditForInvoice > 0) {
       _showSnack(
         'Aap apna samaan nahi le sakte, aap ka credit zyada hai. '
@@ -1137,7 +1123,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   void _resetFields() {
     _adjusting = true;
     _cardCtrl.clear();
-    if (_creditMode) {
+    if (_hasCustomer) {
       _cashCtrl.text   = '0';
       _creditCtrl.text = _fmtNum(_grandTotal);
     } else {
@@ -1228,7 +1214,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
               const SizedBox(height: 10),
 
               // ── Credit ───────────────────────────────────────
-              if (_creditMode) ...[
+              if (_hasCustomer) ...[
                 _PaymentField(
                   label:      'Credit (Rs)',
                   icon:       Icons.account_balance_wallet_outlined,
@@ -1239,7 +1225,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
               ],
 
               // ── Due Amount (sirf jab credit > 0) ─────────────
-              if (_creditMode && (_creditForInvoice > 0.01 || _totalPaid > 0)) ...[
+              if (_hasCustomer && (_creditForInvoice > 0.01 || _totalPaid > 0)) ...[
                 _InfoField(
                   label:      'Due Amount (Rs)',
                   value:      _fmtNum(_newBalance),
@@ -1270,7 +1256,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
               ],
 
               // ── Walk-in remaining ─────────────────────────────
-              if (!_creditMode && !_isReturnMode) ...[
+              if (!_hasCustomer && !_isReturnMode) ...[
                 _buildWalkInStatus(),
                 const SizedBox(height: 10),
               ],

@@ -68,8 +68,6 @@ class SaleReturnState {
 
   // ── Payment entries — same as SaleInvoiceState ──────────────
   final List<PaymentEntry>   payments;
-  /// true = Credit (customer ke khate se kam), false = Cash refund.
-  final bool                 isCredit;
 
   const SaleReturnState({
     required this.returnNo,
@@ -80,7 +78,6 @@ class SaleReturnState {
     this.isSaving     = false,
     this.errorMessage,
     this.payments     = const [],
-    this.isCredit     = false,
   });
 
   // ── Computed ──────────────────────────────────────────────────
@@ -119,7 +116,6 @@ class SaleReturnState {
     bool?                 isSaving,
     String?               errorMessage,
     List<PaymentEntry>?   payments,
-    bool?                 isCredit,
   }) =>
       SaleReturnState(
         returnNo:         returnNo         ?? this.returnNo,
@@ -130,6 +126,5 @@ class SaleReturnState {
         isSaving:         isSaving         ?? this.isSaving,
         errorMessage:     errorMessage,
         payments:         payments         ?? this.payments,
-        isCredit:         isCredit         ?? this.isCredit,
       );
 }

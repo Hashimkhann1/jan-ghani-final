@@ -236,8 +236,7 @@ class SaleReturnNotifier extends StateNotifier<SaleReturnState> {
       _ref.read(dashboardProvider.notifier).load();
 
       final no = await _ds.generateReturnNo(_storeId);
-      state = SaleReturnState(
-          returnNo: no, date: DateTime.now(), isCredit: state.isCredit);
+      state = SaleReturnState(returnNo: no, date: DateTime.now());
       return true;
     } catch (e) {
       state = state.copyWith(isSaving: false, errorMessage: 'Save error: $e');
@@ -254,9 +253,6 @@ class SaleReturnNotifier extends StateNotifier<SaleReturnState> {
     );
     _initReturnNo();
   }
-
-  void setCredit(bool value) =>
-      state = state.copyWith(isCredit: value, payments: []);
 
   void clearError() => state = state.copyWith(errorMessage: null);
 }
