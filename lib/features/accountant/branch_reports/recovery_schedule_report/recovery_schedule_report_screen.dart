@@ -214,6 +214,7 @@ class _State extends State<RecoveryScheduleReportScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: SegmentedButton<String>(
+            showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 'customers', label: Text('Customers')),
               ButtonSegment(value: 'schedules', label: Text('Schedules')),
@@ -297,6 +298,7 @@ class _State extends State<RecoveryScheduleReportScreen> {
                                             ? 'Overdue'
                                             : '${m['status']}',
                                         strong: true),
+                                    mobileTag: true,
                                     flex: 2),
                               ],
                             ),
@@ -320,41 +322,42 @@ class _State extends State<RecoveryScheduleReportScreen> {
     return [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-        child: Row(children: [
-          SizedBox(
-            width: 130,
-            child: TextField(
-              controller: _minCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                  labelText: 'Credit from',
-                  isDense: true,
-                  border: OutlineInputBorder()),
-              onSubmitted: (_) => _loadCustomers(),
-            ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 130,
-            child: TextField(
-              controller: _maxCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                  labelText: 'Credit to',
-                  isDense: true,
-                  border: OutlineInputBorder()),
-              onSubmitted: (_) => _loadCustomers(),
-            ),
-          ),
-          const SizedBox(width: 10),
-          FilledButton.icon(
-            onPressed: _loadCustomers,
-            icon: const Icon(Icons.filter_alt_outlined, size: 18),
-            label: const Text('Filter'),
-          ),
-          const SizedBox(width: 16),
-          Text('${_customers.length} customers  •  ${_money(total)}'),
-        ]),
+        child: Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 130,
+                child: TextField(
+                  controller: _minCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'Credit from',
+                      isDense: true,
+                      border: OutlineInputBorder()),
+                  onSubmitted: (_) => _loadCustomers(),
+                ),
+              ),
+              SizedBox(
+                width: 130,
+                child: TextField(
+                  controller: _maxCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'Credit to',
+                      isDense: true,
+                      border: OutlineInputBorder()),
+                  onSubmitted: (_) => _loadCustomers(),
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: _loadCustomers,
+                icon: const Icon(Icons.filter_alt_outlined, size: 18),
+                label: const Text('Filter'),
+              ),
+              Text('${_customers.length} customers  •  ${_money(total)}'),
+            ]),
       ),
       Expanded(
         child: ReportPanelCard(
@@ -379,6 +382,7 @@ class _State extends State<RecoveryScheduleReportScreen> {
                                 (c, _) => ReportCell(amt(c['balance']),
                                     strong: true, color: Colors.red.shade700),
                                 right: true,
+                                mobileMain: true,
                                 flex: 3),
                             ReportColumn(
                                 'Last payment',
