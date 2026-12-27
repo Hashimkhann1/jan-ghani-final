@@ -13,6 +13,7 @@ import 'package:jan_ghani_final/features/branch/permissions/presentation/provide
 import 'package:jan_ghani_final/features/branch/permissions/presentation/screen/permissions_screen.dart';
 import 'package:jan_ghani_final/features/branch/customer/presentation/screen/all_customer_screen.dart';
 import 'package:jan_ghani_final/features/branch/customer_account/presentation/screen/customer_account_screen.dart';
+import 'package:jan_ghani_final/features/branch/customer_recovery_schedule/customer_recovery_schedule_screen.dart';
 import 'package:jan_ghani_final/features/branch/reports/presentation/screen/csr_screen.dart';
 import 'package:jan_ghani_final/features/branch/reports/presentation/screen/pnl_report_screen.dart';
 import 'package:jan_ghani_final/features/branch/reports/presentation/screen/product_profit_loss_screen.dart';
@@ -163,6 +164,12 @@ final _managerItems = <NavItem>[
     icon: Icons.account_balance_wallet_outlined, label: 'Customer Recovery',
     screen: const CounterCustomerLedgerScreen(),
     shortcutKey: LogicalKeyboardKey.keyL,
+    section: 'Accounts',
+    permKey: 'customer_ledger',
+  ),
+  NavItem(
+    icon: Icons.event_note_outlined, label: 'Recovery Schedule',
+    screen: const CustomerRecoveryScheduleScreen(),
     section: 'Accounts',
     permKey: 'customer_ledger',
   ),
