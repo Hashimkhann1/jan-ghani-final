@@ -1,4 +1,4 @@
-// Updated on 2026-11-23 12:27 PM
+// Updated on 2026-12-27
 // =============================================================
 // sidebar_widget.dart — WAREHOUSE app shell (Stitch "Improved Sidebar")
 //
@@ -35,6 +35,7 @@ import 'package:jan_ghani_final/features/warehouse/branch_returns/presentation/p
 import 'package:jan_ghani_final/features/warehouse/branch_returns/presentation/screens/branch_returns_screen.dart';
 import 'package:jan_ghani_final/features/warehouse/category/presentation/screens/all_category_screen.dart';
 import 'package:jan_ghani_final/features/warehouse/company/presentation/screens/all_company_screen.dart';
+import 'package:jan_ghani_final/features/warehouse/deleted_products/presentation/screens/deleted_products_screen.dart';
 import 'package:jan_ghani_final/features/warehouse/employee/presentation/screens/salary_tracking_screen.dart';
 import 'package:jan_ghani_final/features/warehouse/inventory_balance/presentation/screens/inventory_balance_screen.dart';
 import 'package:jan_ghani_final/features/warehouse/link_stores/presentation/screens/linked_stores_screen.dart';
@@ -116,7 +117,7 @@ class _SideBarState extends ConsumerState<SideBar> {
 
   // ── Screens (ek hi instance) ───────────────────────────────
   // shortcutKey = Alt + harf (har harf alag; S/C takraav: Supplier=V,
-  // Salary=Y, Company=M, Backup=K, Permissions=G)
+  // Salary=Y, Company=M, Backup=K, Permissions=G, Deleted Products=T/trash)
   // permKey = WarehousePermissionCatalog module (`<permKey>.view`)
   static const _dashboard = NavItem(icon: Icons.dashboard_outlined, label: 'Dashboard',
       screen: WarehouseDashboardScreen(), group: _gOverview,
@@ -150,6 +151,11 @@ class _SideBarState extends ConsumerState<SideBar> {
       screen: AllCompanyScreen(), group: _gInventory,
       permKey: WarehousePermissionCatalog.company,
       shortcutKey: LogicalKeyboardKey.keyM);
+  // S37: access sirf Owner de sakta hai (kisi role ke default mein nahi)
+  static const _deleted   = NavItem(icon: Icons.auto_delete_outlined, label: 'Deleted Products',
+      screen: DeletedProductsScreen(), group: _gInventory,
+      permKey: WarehousePermissionCatalog.deletedProducts,
+      shortcutKey: LogicalKeyboardKey.keyT);
   static const _po        = NavItem(icon: Icons.receipt_long_outlined, label: 'Purchase Order',
       screen: PurchaseOrderScreen(), group: _gPurchasing,
       permKey: WarehousePermissionCatalog.purchaseOrder,
@@ -192,7 +198,7 @@ class _SideBarState extends ConsumerState<SideBar> {
   //  ke zariye — WarehousePermissionCatalog.defaultsForRole)
   late final List<NavItem> _allItems = [
     _dashboard, _reports,
-    _stock, _assign, _returns, _balance, _category, _company,
+    _stock, _assign, _returns, _balance, _category, _company, _deleted,
     _po, _supplier,
     _finance, _expense, _salary,
     _linkStores, /* _user, */ _permissions, _backup,

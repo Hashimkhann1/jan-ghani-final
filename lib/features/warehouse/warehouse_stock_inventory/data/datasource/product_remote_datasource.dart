@@ -586,6 +586,11 @@ class ProductAuditLog {
     required this.changedAt,
   });
 
+  /// Deleted Products screen se wapas laya gaya (S37) — DB mein change_type
+  /// 'update' hi hai (CHECK sirf create/update/delete leta hai).
+  bool get isRestore =>
+      changeType == 'update' && newData?['deleted'] == 'Nahi';
+
   List<String> get changedFields {
     if (oldData == null || newData == null) return [];
     return newData!.keys.where((k) =>

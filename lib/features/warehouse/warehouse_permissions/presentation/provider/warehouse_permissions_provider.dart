@@ -1,4 +1,4 @@
-// Updated on 2026-11-22 06:03 PM
+// Updated on 2026-12-27
 // =============================================================
 // warehouse_permissions_provider.dart (S31)
 //
@@ -119,8 +119,15 @@ class WarehousePermissionsNotifier
   }
 
   void _commit(String userId, Set<String> keys) {
+    // Har badlaav yahin se guzarta hai → owner-only access (Deleted
+    // Products) Owner ke ilawa koi de / le nahi sakta (S37)
+    final guarded = WarehousePermissionCatalog.guardOwnerOnly(
+      editorRole: _ref.read(authProvider).user?.role ?? '',
+      saved:      state.saved[userId] ?? const {},
+      wanted:     keys,
+    );
     state = state.copyWith(
-      draft:        {...state.draft, userId: keys},
+      draft:        {...state.draft, userId: guarded},
       resetPending: {...state.resetPending}..remove(userId),
     );
   }
@@ -171,7 +178,17 @@ class WarehousePermissionsNotifier
   void copyFrom(String userId, String fromUserId, String fromRole) =>
       _commit(userId, {...state.savedKeysFor(fromUserId, fromRole)});
 
-  void resetToRoleDefaults(String userId) {
+  void resetToRoleDefaults(String userId, String role) {
+    // Reset poori row mitata hai. Owner ka diya hua owner-only access koi aur
+    // is raaste se bhi na hata sake → row delete ki jagah default + woh keys.
+    final byOwner = WarehousePermissionCatalog.isFullAccessRole(
+        _ref.read(authProvider).user?.role ?? '');
+    final hasOwnerOnly = (state.saved[userId] ?? const <String>{})
+        .any(WarehousePermissionCatalog.isOwnerGrantOnlyKey);
+    if (!byOwner && hasOwnerOnly) {
+      _commit(userId, WarehousePermissionCatalog.defaultsForRole(role));
+      return;
+    }
     state = state.copyWith(
       draft:        {...state.draft}..remove(userId),
       resetPending: {...state.resetPending, userId},

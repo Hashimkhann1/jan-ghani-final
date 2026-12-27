@@ -1,4 +1,4 @@
-<!-- Updated on 2026-12-12 12:45 PM -->
+<!-- Updated on 2026-12-27 -->
 
 # Jan Ghani POS — Project Context
 
@@ -97,6 +97,7 @@ lib/
     │   ├── auth/                     ← Login, AuthProvider
     │   ├── branch_returns/           ← ⭐ S25 — Branch se wapas aaya stock (Accept/Reject)
     │   ├── category/                 ← Product categories CRUD
+    │   ├── deleted_products/         ← ⭐ S37 — Delete hue products ki list + detail + Recover (access sirf Owner deta hai)
     │   ├── assign_stock/             ← Stock assign to stores
     │   │   ├── data/datasources/
     │   │   │   ├── assign_stock_local_datasource.dart
@@ -206,12 +207,13 @@ SideBar — S17: default COLLAPSED 72px rail ⇄ 248px expanded (Ctrl/Cmd+K = se
 OVERVIEW · INVENTORY · PURCHASING · FINANCE · ADMIN  (badges nahi; footer = sync status + user/logout)
 S31: menu ab PERMISSIONS se (har NavItem.permKey → `<permKey>.view`). Neeche = role DEFAULTS (Permissions screen se user-wise badal sakte):
 ├── Role: warehouse_owner → SAB, hamesha (full access, lock) — kisi ka bhi access de / le sakta hai
-├── Role: warehouse_manager → SAB (default) — Dashboard, Reports | Stock, Assign Stock, Branch Returns, Inventory Balance, Category, Company | Purchase Order, Supplier | Finance, Expense, Salary | Link Stores, Permissions, Backup — Owner kam kar sakta hai
+├── Role: warehouse_manager → SAB (default, **siwaye Deleted Products** — S37) — Dashboard, Reports | Stock, Assign Stock, Branch Returns, Inventory Balance, Category, Company | Purchase Order, Supplier | Finance, Expense, Salary | Link Stores, Permissions, Backup — Owner kam kar sakta hai
+(⭐ S37: **Deleted Products** (INVENTORY, Company ke neeche) — default sirf Owner; Owner Permissions screen se kisi ko bhi de sakta hai)
 (⚠️ 23 Nov 2026: **User** screen sidebar se COMMENT — `_user` NavItem + import + `_allItems` entry `sidebar_widget.dart` mein comment; Alt+U band. Naam / role / password ab Permissions screen se.)
 ├── Role: warehouse_staff → Reports | Stock, Branch Returns, Inventory Balance, Category, Company | Purchase Order, Supplier | Finance, Expense, Salary | Backup
 └── Role: data_entry → Stock, Branch Returns, Category, Company | Supplier | Finance, Expense, Salary
 Home (login / Reports se wapsi) = pehla non-Reports item (manager = Dashboard, baaki = Stock)
-Shortcuts (S26) Alt + harf: D Dashboard · R Reports · S Stock · A Assign Stock · B Branch Returns · I Inventory Balance · C Category · M Company · P Purchase Order · V Supplier · F Finance · E Expense · Y Salary · L Link Stores · ~~U User~~ (band) · G Permissions (S31) · K Backup
+Shortcuts (S26) Alt + harf: D Dashboard · R Reports · S Stock · A Assign Stock · B Branch Returns · I Inventory Balance · C Category · M Company · T Deleted Products (S37) · P Purchase Order · V Supplier · F Finance · E Expense · Y Salary · L Link Stores · ~~U User~~ (band) · G Permissions (S31) · K Backup
 ```
 
 **Special handling for Reports:**
@@ -455,6 +457,7 @@ SectionCard(headerIcon, title, headerTrailing, children, footerLeft, footerRight
 | Provider | File | Type | Description |
 |---|---|---|---|
 | `productProvider` | `warehouse_stock_inventory/presentation/provider/product_provider.dart` | `StateNotifierProvider<ProductNotifier, ProductState>` | All products + stock |
+| `deletedProductsProvider` | `deleted_products/presentation/provider/deleted_products_provider.dart` | `StateNotifierProvider.autoDispose` | ⭐ S37 — delete hue products: load / search / page / barcode conflicts / restore |
 | `authProvider` | `warehouse/auth/presentation/provider/auth_provider.dart` | StateNotifier | Current user + login/logout |
 | `inventoryReportProvider` | `warehouse_reports/inventory/.../inventory_report_provider.dart` | `Provider<InventoryReportData>` | **Platform-aware:** desktop=productProvider, web=Supabase views |
 | `reportsWarehouseIdProvider` | `warehouse_reports/inventory/.../inventory_report_provider.dart` | `StateProvider<String?>` | Web par reports kis warehouse ka data dikhayein (selected) |
@@ -1819,6 +1822,7 @@ Reason dialog → RPC `reject_stock_return` → warehouse stock **nahi** badalta
 | I | Inventory Balance | | L | Link Stores |
 | C | Category | | U | User |
 | M | Company | | K | Backup |
+| T | Deleted Products (S37) | | | |
 
 - **`NavItem.shortcutKey`** (`LogicalKeyboardKey?`) + `shortcutLabel` ("Alt S"). Harf badalna ho to sirf `sidebar_widget.dart` ke NavItem mein.
 - **`_onKey`** — `HardwareKeyboard.instance.addHandler` (initState) / `removeHandler` (dispose) → focus kahin bhi ho (text field ke andar bhi) kaam karta. Sirf `KeyDownEvent` + Alt; **Ctrl/Cmd/Shift ke saath nahi** (Windows AltGr = Ctrl+Alt ignore). `ModalRoute.of(context)?.isCurrent != true` → dialog ya pushed screen (New PO wagaira) khuli ho to kuch nahi. Sirf user ke **role** wale items (data_entry Alt+D = kuch nahi). Match par `_select(i)` + `true` return (Mac par Option+harf ka special char nahi likhta). Reports shell se bhi kaam karta.
@@ -1858,6 +1862,38 @@ Reason dialog → RPC `reject_stock_return` → warehouse stock **nahi** badalta
 - Highlight rang: **neela** (`info` 2px border + `infoLight`) — cart wale purple se alag. Border 2px par padding 1px kam (height same).
 - Sidebar Alt shortcuts yahan band (Purchase Invoice pushed route — S26 guard), takraav nahi.
 - **Test:** temp widget test (asal theme, fake products 42): Enter → list → ↓↓ Enter = 3rd product + text saaf + focus ✅ · 25× tez ↓ → auto-scroll ✅ · ↑ top / Esc → search ✅ · barcode exact (substring wala doosra bhi) → seedha cart, dobara scan qty 2 ✅ · SKU exact ✅ · ek product → seedha cart ✅ · double-click pehle jaisa ✅ → 5/5, test delete. `flutter analyze` — 0 naye issue. **Asal scanner / app mein nahi dekha.**
+
+---
+
+## Session 37 — Deleted Products screen + Recover ⭐
+
+> **Maqsad (27 Dec 2026):** delete hue products alag screen par poori detail ke saath, aur wahan se wapas active stock mein. Access sirf Owner kisi ko de sakta hai. Sidebar INVENTORY → **Deleted Products** (Alt+T).
+
+### Feature (`lib/features/warehouse/deleted_products/`)
+| File | Kaam |
+|---|---|
+| `domain/deleted_product_model.dart` | `DeletedProduct` (ProductModel + deletedBy), `BarcodeConflict`, `RestoreException` |
+| `data/deleted_products_datasource.dart` | `getDeleted` · `barcodeConflicts` · `restore` |
+| `presentation/provider/deleted_products_provider.dart` | state + `kDeletedRestoreKey` |
+| `presentation/screens/deleted_products_screen.dart` | S19 list pattern: search, 50/page, row tap = detail, Recover button |
+| `presentation/widgets/deleted_product_dialogs.dart` | detail dialog (saari fields + History) · recover confirm |
+
+### Recover kaise chalta hai (ek `runTx`)
+- `deleted_at = NULL, is_synced = false` → sync Supabase ko khud bhej deta hai. **Migration nahi chahiye.**
+- Stock qty, price, Active/Inactive wahi jo delete ke waqt the; koi stock movement nahi banti. Inventory row na ho to 0 qty wali ban jati.
+- **Barcode takraav:** delete ke baad wahi barcode kisi aur product ya pack size par lag gaya ho to dialog pehle batata hai; Recover par woh barcode is product se hat jata hai (doosre ka nahi chhedte). Beech mein naya takraav aaye to recover rukta hai aur list taaza hoti hai. Koi barcode na bache to `NULL` (khaali array `{}` UNIQUE se takrata hai).
+- SKU takraav mumkin nahi (UNIQUE deleted rows ko bhi ginta hai).
+- **History:** `product_audit_log.change_type` CHECK sirf create/update/delete leta hai → recover `update` + `deleted: Haan → Nahi` likha jata; `ProductAuditLog.isRestore` se History mein "Product Recover Kiya".
+
+### Access — `ownerGrantOnly` (`warehouse_permission_catalog.dart`)
+- Kisi role ke default mein nahi (Manager bhi nahi). `guardOwnerOnly`: Owner ke ilawa koi editor na de sakta na le sakta — toggle, "Sab", sab access do, doosre user jaisa, role default, sab band rahte hain.
+- `view` = list + detail · `restore` = Recover button (provider bhi check karta hai).
+- Aage koi aur module sirf Owner ke haath mein rakhna ho to `ownerGrantOnly` set mein key daal do.
+
+### Test
+- Temp tests (delete kar diye): alag khaali PostgreSQL (sirf schema copy) par restore, stock/price wapas, history, barcode takraav (product + pack), rollback, dobara recover, inventory row na hona ✅ · fake data se UI poora flow 1366 / 1000 / 420px ✅ · Permissions screen Owner aur Manager dono ✅ · `flutter analyze` 0 errors.
+- Purane warehouse tests: 237 pass / 19 fail — S37 se pehle ke code par bhi bilkul yahi (S37 se pehle ke masle).
+- **NAHI hua:** asal app mein click karke nahi dekha, Supabase sync chala kar nahi dekha, Windows par nahi chalaya.
 
 ---
 
@@ -1987,7 +2023,7 @@ Reason dialog → RPC `reject_stock_return` → warehouse stock **nahi** badalta
 
 > **Maqsad:** Branch ke `PermissionsScreen` jaisi warehouse screen — har user kaun si screen dekhe aur kya kar sake (Add / Edit / Delete / Pay / Reverse / Accept…). Sidebar ADMIN → **Permissions** (Alt+G). Reference: `lib/features/branch/permissions/` (branch code chhuna nahi).
 
-### Catalog (`warehouse_permissions/domain/warehouse_permission_catalog.dart`) — 19 modules · 52 keys
+### Catalog (`warehouse_permissions/domain/warehouse_permission_catalog.dart`) — 20 modules · 55 keys
 Key = `<module>.<action>`. Pehla action hamesha `view` (sidebar + screen).
 | Group | Module (key) | Actions |
 |---|---|---|
@@ -1998,6 +2034,7 @@ Key = `<module>.<action>`. Pehla action hamesha `view` (sidebar + screen).
 | | Inventory Balance (`inventory_balance`) | view, create (Create Request tab; warna sirf History) |
 | | Category (`category`) | view, create, edit (delete UI pehle se band) |
 | | Company (`company`) | view, create, edit, delete |
+| | Deleted Products (`deleted_products`) | view, restore (Recover) — ⭐ S37 **owner-only grant** |
 | Purchasing | Purchase Order (`purchase_order`) | view, create (New PO + Ctrl/Alt+N), edit, return (Purchase Return) |
 | | Supplier (`supplier`) | view, create, edit, delete, pay (list ⋮ + detail "Pay Amount"), reverse (ledger ↺) |
 | Finance | Finance (`finance`) | view, create (Cash In) |
@@ -2011,7 +2048,7 @@ Key = `<module>.<action>`. Pehla action hamesha `view` (sidebar + screen).
 | | Backup (`backup`) | view, create (Backup Lein) |
 
 - **OWNER = `isFullAccessRole`** → hamesha sab, editor mein lock; Owner **kisi ka bhi** access de / le sakta hai (Manager ka bhi). (User ki request, 22 Nov 2026 — pehle Owner ka menu chhota tha.)
-- **Manager** default = sab keys, lekin lock NAHI — Owner kam kar sakta hai. `canEditRole(editor, target)`: Owner → sab (Owner khud lock); baaki → sirf Staff / Data Entry (Manager ka access sirf Owner badle).
+- **Manager** default = sab keys (S37: siwaye `ownerGrantOnly` = Deleted Products), lekin lock NAHI — Owner kam kar sakta hai. `canEditRole(editor, target)`: Owner → sab (Owner khud lock); baaki → sirf Staff / Data Entry (Manager ka access sirf Owner badle).
 - **Staff / Data Entry** defaults = S31 se pehle ke sidebar menus (us module ke saare actions).
 - **Password badlna — SIRF Owner** (26 Nov 2026; 23 Nov ko Manager ko bhi diya tha, wapas liya): `canChangePassword(...)` = `isFullAccessRole(editorRole)`. Owner kisi ka bhi (apna, Manager, Staff…). Baaki kisi role / permission se NAHI.
   - Permissions editor header mein **"Password badlein"** button (rule ke mutabiq) → `_ChangePasswordDialog` (naya + dobara, min 6, show/hide) → `UserNotifier.changePassword()` → `UserRemoteDataSource.updatePassword()` (`password_hash` = `PasswordHelper.hash` SHA-256, `is_synced = false` taake Supabase par bhi jaye; row na mile to error). Users screen ke Edit dialog mein password field bhi isi rule se (ijazat na ho to field chhupa + save par password clear). Naya user banate waqt password sab ke liye (pehle jaisa).
@@ -2051,7 +2088,7 @@ user dialog + users screen (Owner guard) · stock inventory · assign cart summa
 - **NAHI hua:** asal app chala kar har screen ke buttons nahi dekhe; production DB par migration nahi chali.
 
 ### ⚠️ Dhyan
-- Jis ke paas `users.edit` ho woh kisi ka role **Manager** kar sakta hai (Manager default = sab). Owner role sirf Owner de sakta hai.
+- Jis ke paas `users.edit` ho woh kisi ka role **Manager** kar sakta hai (Manager default = sab, siwaye Deleted Products). Owner role sirf Owner de sakta hai.
 - Production par pehle migration chalao (ya `warehouseuser` ko CREATE ijazat ho to app khud table bana legi).
 
 ---

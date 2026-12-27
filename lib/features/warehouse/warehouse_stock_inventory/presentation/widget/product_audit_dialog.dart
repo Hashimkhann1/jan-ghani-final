@@ -157,6 +157,7 @@ class _AuditLogItemState extends State<_AuditLogItem> {
   bool _expanded = false;
 
   Color get _typeColor {
+    if (widget.log.isRestore) return const Color(0xFF10B981);
     switch (widget.log.changeType) {
       case 'create': return const Color(0xFF10B981);
       case 'update': return const Color(0xFF6366F1);
@@ -166,6 +167,7 @@ class _AuditLogItemState extends State<_AuditLogItem> {
   }
 
   IconData get _typeIcon {
+    if (widget.log.isRestore) return Icons.restore_rounded;
     switch (widget.log.changeType) {
       case 'create': return Icons.add_circle_outline_rounded;
       case 'update': return Icons.edit_outlined;
@@ -175,6 +177,7 @@ class _AuditLogItemState extends State<_AuditLogItem> {
   }
 
   String get _typeLabel {
+    if (widget.log.isRestore) return 'Product Recover Kiya';
     switch (widget.log.changeType) {
       case 'create': return 'Product Add Kiya';
       case 'update': return 'Product Update Kiya';
@@ -328,6 +331,7 @@ class _ChangeRow extends StatelessWidget {
   String get _label {
     const labels = {
       'name': 'Name', 'sku': 'SKU', 'barcode': 'Barcode',
+      'barcodes': 'Barcodes', 'deleted': 'Deleted',
       'category': 'Category', 'unit': 'Unit',
       'cost_price': 'Cost Price', 'selling_price': 'Sale Price',
       'wholesale_price': 'Wholesale', 'tax_rate': 'Tax %',

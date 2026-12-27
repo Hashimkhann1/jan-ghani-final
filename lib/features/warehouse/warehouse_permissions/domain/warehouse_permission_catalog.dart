@@ -1,4 +1,4 @@
-// Updated on 2026-11-29 12:01 PM
+// Updated on 2026-12-27
 // =============================================================
 // warehouse_permission_catalog.dart — WAREHOUSE permissions (S31)
 //
@@ -12,6 +12,8 @@
 //     sakta hai (Manager ka bhi). Manager default mein sab kuch, lekin
 //     Owner us ka access kam kar sakta hai. Staff / Data Entry defaults =
 //     S31 se pehle wale role menus.
+//   • ownerGrantOnly (S37) = kisi role ke default mein NAHI, aur sirf Owner
+//     de / le sakta hai (Deleted Products).
 // =============================================================
 
 import 'package:flutter/material.dart';
@@ -39,6 +41,8 @@ class WhPermAction {
   static const qty      = WhPermAction('qty', 'Qty edit', Icons.exposure_outlined);
   // S33: pack sizes (custom pack barcode) banana / badalna / band karna
   static const packs    = WhPermAction('packs', 'Pack sizes', Icons.qr_code_2_rounded);
+  // S37: deleted product wapas laana
+  static const restore  = WhPermAction('restore', 'Recover', Icons.restore_rounded);
 }
 
 /// Ek module = sidebar ka ek screen / feature.
@@ -79,6 +83,7 @@ class WarehousePermissionCatalog {
   static const inventoryBalance = 'inventory_balance';
   static const category         = 'category';
   static const company          = 'company';
+  static const deletedProducts  = 'deleted_products';
   static const purchaseOrder    = 'purchase_order';
   static const supplier         = 'supplier';
   static const finance          = 'finance';
@@ -126,6 +131,10 @@ class WarehousePermissionCatalog {
       WhPermModule(key: company, label: 'Company',
           hint: 'Product companies',
           icon: Icons.business_outlined, actions: [_v, _c, _e, _d]),
+      WhPermModule(key: deletedProducts, label: 'Deleted Products',
+          hint: 'Delete hue products · yeh access sirf Owner de sakta hai',
+          icon: Icons.auto_delete_outlined,
+          actions: [_v, WhPermAction.restore]),
     ]),
     WhPermGroup('Purchasing', [
       WhPermModule(key: purchaseOrder, label: 'Purchase Order',
@@ -180,6 +189,28 @@ class WarehousePermissionCatalog {
         for (final m in allModules)
           for (final a in m.actions) m.actionKey(a),
       ];
+
+  // ── Sirf Owner de sakta hai (S37) ───────────────────────────
+  /// In modules ka access kisi role ke default mein nahi (Manager bhi) aur
+  /// Owner ke ilawa koi editor na de sakta hai na le sakta hai.
+  static const ownerGrantOnly = {deletedProducts};
+
+  static bool isOwnerGrantOnlyKey(String permKey) =>
+      ownerGrantOnly.contains(permKey.split('.').first);
+
+  /// Editor Owner na ho to owner-only keys wahi rehti hain jo save hain —
+  /// chahe toggle, "Sab access do" ya "Doosre user jaisa" dabaya ho.
+  static Set<String> guardOwnerOnly({
+    required String      editorRole,
+    required Set<String> saved,
+    required Set<String> wanted,
+  }) {
+    if (isFullAccessRole(editorRole)) return wanted;
+    return {
+      ...wanted.where((k) => !isOwnerGrantOnlyKey(k)),
+      ...saved.where(isOwnerGrantOnlyKey),
+    };
+  }
 
   static WhPermModule? moduleOf(String key) {
     for (final m in allModules) {
@@ -271,12 +302,13 @@ class WarehousePermissionCatalog {
   }
 
   /// Role → default granted keys (us module ke saare actions).
-  /// Owner + Manager = sab; Staff / Data Entry = S31 se pehle ke menus.
+  /// Owner = sab; Manager = sab siwaye [ownerGrantOnly]; Staff / Data Entry = S31 se pehle ke menus.
   static Set<String> defaultsForRole(String role) {
     switch (role) {
       case 'warehouse_owner':
-      case 'warehouse_manager':
         return allKeys.toSet();
+      case 'warehouse_manager':
+        return allKeys.where((k) => !isOwnerGrantOnlyKey(k)).toSet();
       case 'data_entry':
         return _keysFor(const [
           stock, branchReturns, category, company,

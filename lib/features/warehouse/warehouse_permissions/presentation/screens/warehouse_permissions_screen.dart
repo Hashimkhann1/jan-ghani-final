@@ -873,7 +873,7 @@ class _Editor extends ConsumerWidget {
                           notifier.revokeAll(user.id);
                           break;
                         case 'reset':
-                          notifier.resetToRoleDefaults(user.id);
+                          notifier.resetToRoleDefaults(user.id, user.role);
                           break;
                         case 'copy':
                           final from = await _pickUser(context, others);
@@ -1148,9 +1148,14 @@ class _GroupSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(warehousePermissionsProvider.notifier);
+    // Owner-only modules (S37): Owner ke ilawa editor ke liye band
+    final byOwner = _Cat.isFullAccessRole(ref.watch(authProvider).user?.role ?? '');
+    bool ownerOnly(WhPermModule m) =>
+        !byOwner && _Cat.ownerGrantOnly.contains(m.key);
     final groupKeys = [
       for (final m in group.modules)
-        for (final a in m.actions) m.actionKey(a),
+        if (!ownerOnly(m))
+          for (final a in m.actions) m.actionKey(a),
     ];
     final on = groupKeys.where(keys.contains).length;
     final bool? tri = on == 0 ? false : (on == groupKeys.length ? true : null);
@@ -1218,7 +1223,7 @@ class _GroupSection extends ConsumerWidget {
                   module: group.modules[i],
                   user:   user,
                   keys:   keys,
-                  locked: locked,
+                  locked: locked || ownerOnly(group.modules[i]),
                   last:   i == group.modules.length - 1,
                 ),
             ],
@@ -1597,7 +1602,7 @@ class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
                   roleLocked
                       ? 'Apna role khud nahi badal sakte — sirf naam.'
                       : (_Cat.isFullAccessRole(me?.role ?? '')
-                          ? 'Owner = hamesha full access. Manager = default sab kuch.'
+                          ? 'Owner = hamesha full access. Manager = default sab kuch (siwaye Deleted Products).'
                           : 'Aap sirf Staff / Data Entry role de sakte hain.'),
                   style: const TextStyle(
                       fontSize: 11.5, color: WarehouseAppColor.textSecondary),
