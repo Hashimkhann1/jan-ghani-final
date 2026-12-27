@@ -11,7 +11,6 @@ import '../../../../../../core/widget/dropwdown/app_drop_down.dart';
 import '../../../common/export/report_excel_export.dart';
 import '../../../common/export/report_export_button.dart';
 import '../../../common/filter/report_filter_dialog.dart';
-import '../../../common/pagination/branch_report_pagination_controls.dart';
 import '../../data/model/accountant_branch_stock_inventory_model.dart';
 import '../../data/service/accountant_branch_inventory_excel_service.dart';
 import '../../data/service/accountant_branch_inventory_pdf_service.dart';
@@ -30,6 +29,8 @@ class AccountantBranchInventoryReportScreen extends ConsumerStatefulWidget {
 class _AccountantBranchInventoryReportScreenState
     extends ConsumerState<AccountantBranchInventoryReportScreen> {
   final _searchCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  bool _loadingMore = false;
   final _amtFmt = NumberFormat('#,##,###.##', 'en_IN');
 
   String _fmtAmt(double v) => 'Rs ${_amtFmt.format(v)}';
@@ -37,7 +38,27 @@ class _AccountantBranchInventoryReportScreenState
   bool _isDesktop(BuildContext ctx) => MediaQuery.of(ctx).size.width >= 800;
 
   @override
+  void initState() {
+    super.initState();
+    _scrollCtrl.addListener(_onScroll);
+  }
+
+  /// Neeche pohanchne par agle 20 products spinner ke saath load karo.
+  Future<void> _onScroll() async {
+    if (_loadingMore || !_scrollCtrl.hasClients) return;
+    final pos = _scrollCtrl.position;
+    if (pos.pixels < pos.maxScrollExtent - 200) return;
+    final notifier = ref.read(accountantBranchInventoryProvider(widget.branchId).notifier);
+    if (!ref.read(accountantBranchInventoryProvider(widget.branchId)).hasNextPage) return;
+    setState(() => _loadingMore = true);
+    await Future.delayed(const Duration(milliseconds: 400));
+    notifier.nextPage();
+    if (mounted) setState(() => _loadingMore = false);
+  }
+
+  @override
   void dispose() {
+    _scrollCtrl.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -173,6 +194,8 @@ class _AccountantBranchInventoryReportScreenState
         fmtAmt: _fmtAmt,
         fmtQty: _fmtQty,
         onFilters: _openFilters,
+        scrollCtrl: _scrollCtrl,
+        loadingMore: _loadingMore,
       )
           : _MobileLayout(
         state: state,
@@ -181,6 +204,8 @@ class _AccountantBranchInventoryReportScreenState
         fmtAmt: _fmtAmt,
         fmtQty: _fmtQty,
         onFilters: _openFilters,
+        scrollCtrl: _scrollCtrl,
+        loadingMore: _loadingMore,
       ),
     );
   }
@@ -279,6 +304,8 @@ class _DesktopLayout extends StatelessWidget {
   final String Function(double) fmtAmt;
   final String Function(double) fmtQty;
   final VoidCallback onFilters;
+  final ScrollController scrollCtrl;
+  final bool loadingMore;
 
   const _DesktopLayout({
     required this.state,
@@ -287,6 +314,8 @@ class _DesktopLayout extends StatelessWidget {
     required this.fmtAmt,
     required this.fmtQty,
     required this.onFilters,
+    required this.scrollCtrl,
+    required this.loadingMore,
   });
 
   @override
@@ -358,15 +387,10 @@ class _DesktopLayout extends StatelessWidget {
                         : _InventoryTable(
                             items: state.pageItems,
                             fmtAmt: fmtAmt,
-                            fmtQty: fmtQty),
+                            fmtQty: fmtQty,
+                            controller: scrollCtrl,
+                            loadingMore: loadingMore),
               ),
-              if (!state.isLoading && state.filtered.isNotEmpty)
-                BranchReportPaginationControls(
-                  page:        state.pagination.page,
-                  hasNextPage: state.hasNextPage,
-                  onNext:      notifier.nextPage,
-                  onPrevious:  notifier.previousPage,
-                ),
             ]),
           ),
         ),
@@ -379,15 +403,23 @@ class _InventoryTable extends StatelessWidget {
   final List<AccountantBranchInventoryModel> items;
   final String Function(double) fmtAmt;
   final String Function(double) fmtQty;
+  final ScrollController controller;
+  final bool loadingMore;
 
   const _InventoryTable(
-      {required this.items, required this.fmtAmt, required this.fmtQty});
+      {required this.items,
+      required this.fmtAmt,
+      required this.fmtQty,
+      required this.controller,
+      required this.loadingMore});
 
   @override
   Widget build(BuildContext context) =>
       ReportDataTable<AccountantBranchInventoryModel>(
         minWidth: 900,
         items: items,
+        controller: controller,
+        footer: loadingMore ? const _LoadMoreSpinner() : null,
         columns: [
           ReportColumn('Product',
               (p, _) => ReportTitleCell(p.productName, p.categoryName),
@@ -440,6 +472,8 @@ class _MobileLayout extends StatelessWidget {
   final String Function(double) fmtAmt;
   final String Function(double) fmtQty;
   final VoidCallback onFilters;
+  final ScrollController scrollCtrl;
+  final bool loadingMore;
 
   const _MobileLayout({
     required this.state,
@@ -448,6 +482,8 @@ class _MobileLayout extends StatelessWidget {
     required this.fmtAmt,
     required this.fmtQty,
     required this.onFilters,
+    required this.scrollCtrl,
+    required this.loadingMore,
   });
 
   @override
@@ -528,11 +564,15 @@ class _MobileLayout extends StatelessWidget {
                 : RefreshIndicator(
                     onRefresh: notifier.load,
                     child: ListView.separated(
+                      controller: scrollCtrl,
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                      itemCount: items.isEmpty ? 2 : items.length + 1,
+                      itemCount: items.isEmpty ? 2 : items.length + 1 + (loadingMore ? 1 : 0),
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (_, i) {
                         if (i == 0) return header;
+                        if (items.isNotEmpty && i > items.length) {
+                          return const _LoadMoreSpinner();
+                        }
                         if (items.isEmpty) {
                           return const Padding(
                             padding: EdgeInsets.only(top: 40),
@@ -549,13 +589,6 @@ class _MobileLayout extends StatelessWidget {
                     ),
                   ),
           ),
-          if (!state.isLoading && state.filtered.isNotEmpty)
-            BranchReportPaginationControls(
-              page:        state.pagination.page,
-              hasNextPage: state.hasNextPage,
-              onNext:      notifier.nextPage,
-              onPrevious:  notifier.previousPage,
-            ),
         ],
       ),
     );
@@ -718,3 +751,18 @@ class _EmptyState extends StatelessWidget {
   );
 }
 
+
+class _LoadMoreSpinner extends StatelessWidget {
+  const _LoadMoreSpinner();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Center(
+          child: SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2.5)),
+        ),
+      );
+}

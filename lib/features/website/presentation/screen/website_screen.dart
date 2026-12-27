@@ -68,16 +68,39 @@ class _WebsiteScreenState extends ConsumerState<WebsiteScreen> {
         .setString(_langKey, lang.name);
   }
 
-  /// Urdu / Pashto ke liye Arabic-script font (Poppins mein ye huroof nahi).
+  /// Urdu ke liye Nastaliq (asli Urdu khat), Pashto ke liye Naskh.
+  /// Poppins mein Arabic-script huroof nahi hote.
   ThemeData _theme(BuildContext context) {
     final theme = Theme.of(context);
     if (!_lang.rtl) return theme;
+    final urdu = _lang == WebsiteLang.ur;
+    TextTheme font(TextTheme t) => urdu
+        ? _withHeight(GoogleFonts.notoNastaliqUrduTextTheme(t), 1.9)
+        : GoogleFonts.notoNaskhArabicTextTheme(t);
     return theme.copyWith(
-      textTheme: GoogleFonts.notoNaskhArabicTextTheme(theme.textTheme),
-      primaryTextTheme:
-          GoogleFonts.notoNaskhArabicTextTheme(theme.primaryTextTheme),
+      textTheme: font(theme.textTheme),
+      primaryTextTheme: font(theme.primaryTextTheme),
     );
   }
+
+  /// Nastaliq ke lambay ascenders/descenders ke liye extra line height.
+  TextTheme _withHeight(TextTheme t, double h) => t.copyWith(
+        displayLarge: t.displayLarge?.copyWith(height: h),
+        displayMedium: t.displayMedium?.copyWith(height: h),
+        displaySmall: t.displaySmall?.copyWith(height: h),
+        headlineLarge: t.headlineLarge?.copyWith(height: h),
+        headlineMedium: t.headlineMedium?.copyWith(height: h),
+        headlineSmall: t.headlineSmall?.copyWith(height: h),
+        titleLarge: t.titleLarge?.copyWith(height: h),
+        titleMedium: t.titleMedium?.copyWith(height: h),
+        titleSmall: t.titleSmall?.copyWith(height: h),
+        bodyLarge: t.bodyLarge?.copyWith(height: h),
+        bodyMedium: t.bodyMedium?.copyWith(height: h),
+        bodySmall: t.bodySmall?.copyWith(height: h),
+        labelLarge: t.labelLarge?.copyWith(height: h),
+        labelMedium: t.labelMedium?.copyWith(height: h),
+        labelSmall: t.labelSmall?.copyWith(height: h),
+      );
 
   @override
   void dispose() {

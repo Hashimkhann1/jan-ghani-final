@@ -28,6 +28,10 @@ class DashboardExportSheets {
       ['Stock', 'Stock Purchase Value',     data.inventoryValue],
       ['Stock', 'Stock Sale Value',         data.stockSaleValue],
       ['Stock', 'Total Damage (at cost)',   data.totalDamage],
+      ['Cash', 'Cash In',                   data.cashIn],
+      ['Cash', 'Cash Out',                  data.cashOut],
+      ['Payable', 'Total Supplier Amount',  data.supplierPayable],
+      ['Stock', 'Warehouse Inventory',      data.warehouseInventory],
       ['Receivable', 'Outstanding Receivable', data.outstandingReceivable],
     ];
 

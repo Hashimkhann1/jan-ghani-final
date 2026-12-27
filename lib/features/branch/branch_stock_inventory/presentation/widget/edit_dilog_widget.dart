@@ -118,6 +118,7 @@ class _EditStockDialogState extends ConsumerState<EditStockDialog> {
       if (!mounted) return;
       setState(() => _savingGround = false);
       if (success) {
+        notifier.refresh(); // list mein naya stock
         Navigator.pop(context);
         AppToast.success('${widget.product.name}: available stock saved');
       }

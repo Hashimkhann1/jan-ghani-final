@@ -51,7 +51,9 @@ class AccountantBranchInventoryDatasource {
         from += size;
       }
     } catch (e) {
+      // Chhupana nahi: warna delete products report mein aa jayenge.
       print('🔴 deleted products fetch error: $e');
+      rethrow;
     }
     return ids;
   }

@@ -38,6 +38,10 @@ class AccountantBranchDashboardModel {
   // ── Outstanding ────────────────────────────────────────
   final double outstandingReceivable; // customer → balance (sum)
 
+  // ── Company-wide (branch se linked nahi) ───────────────
+  final double supplierPayable;       // suppliers → sum(outstanding_balance)
+  final double warehouseInventory;    // warehouse_inventory_summary_v → purchase value
+
   const AccountantBranchDashboardModel({
     required this.totalSale,
     required this.cashSale,
@@ -58,6 +62,8 @@ class AccountantBranchDashboardModel {
     required this.cashOut,
     required this.totalDamage,
     required this.outstandingReceivable,
+    this.supplierPayable = 0,
+    this.warehouseInventory = 0,
   });
 
   factory AccountantBranchDashboardModel.empty() =>

@@ -103,6 +103,42 @@ class AccountantBranchDashboardDatasource {
         as Map<String, dynamic>;
   }
 
+  // ── Company-wide totals (supplier payable + warehouse stock) ──
+  Future<double> _supplierPayable() async {
+    try {
+      var total = 0.0, from = 0;
+      const size = 1000;
+      while (true) {
+        final rows = await _client
+            .from('suppliers')
+            .select('id, outstanding_balance')
+            .filter('deleted_at', 'is', null)
+            .order('id')
+            .range(from, from + size - 1) as List;
+        for (final r in rows) {
+          total += _dbl(r['outstanding_balance']) ?? 0;
+        }
+        if (rows.length < size) break;
+        from += size;
+      }
+      return total;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<double> _warehouseInventory() async {
+    try {
+      final rows = await _client
+          .from('warehouse_inventory_summary_v')
+          .select('total_purchase_value') as List;
+      return rows.fold<double>(
+          0, (a, r) => a + (_dbl(r['total_purchase_value']) ?? 0));
+    } catch (_) {
+      return 0;
+    }
+  }
+
   // ── Main method ──────────────────────────────────────────
   Future<AccountantBranchDashboardModel> getDashboard({
     required DateTime fromDate,
@@ -111,9 +147,13 @@ class AccountantBranchDashboardDatasource {
     final results = await Future.wait([
       _summary(fromDate, toDate),
       _specialInvoices(fromDate, toDate),
+      _supplierPayable(),
+      _warehouseInventory(),
     ]);
     final row     = results[0] as Map<String, dynamic>;
     final special = results[1] as List<_SpecialInvoice>;
+    final supplierPayable    = results[2] as double;
+    final warehouseInventory = results[3] as double;
     double ssum(Iterable<_SpecialInvoice> l, double Function(_SpecialInvoice) f) =>
         l.fold<double>(0, (a, d) => a + f(d));
     final digital = special.where((d) => d.isDigital).toList();
@@ -146,6 +186,8 @@ class AccountantBranchDashboardDatasource {
       cashOut:               v('cash_out'),
       totalDamage:           v('damage'),
       outstandingReceivable: v('outstanding'),
+      supplierPayable:       supplierPayable,
+      warehouseInventory:    warehouseInventory,
     );
   }
 

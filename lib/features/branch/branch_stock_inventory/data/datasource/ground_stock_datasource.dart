@@ -5,7 +5,8 @@ import '../../../../../core/service/db/db_service.dart';
 /// Inventory Ground Stock — Stock Officer ground par jo physical (available)
 /// stock gin kar likhta hai woh system stock ke saath is table mein jata hai.
 /// Har product ki ek row; dobara save karne par wahi row update hoti hai.
-/// `branch_stock_inventory` ka stock KHUD NAHI badalta.
+/// Save ke baad `branch_stock_inventory.stock` bhi available stock par set
+/// hota hai (`applyCountedStock`) — sync use Supabase tak le jati hai.
 class GroundStockDataSource {
   static bool _tableReady = false;
 
@@ -122,5 +123,77 @@ class GroundStockDataSource {
         'userName':     userName,
       },
     );
+
+    // Branch stock inventory ka stock bhi available (ground) stock par.
+    await applyCountedStock(
+      storeId: storeId,
+      productId: productId,
+      newStock: availableStock,
+      changeType: 'ground_stock_update',
+    );
+  }
+
+  /// `branch_stock_inventory.stock` ko physical (counted/available) value par
+  /// set karta hai + `branch_stock_inventory_logs` mein old/new stock ki row.
+  /// Counting aur Ground Stock dono yehi use karte hain.
+  static Future<void> applyCountedStock({
+    required String storeId,
+    required String productId,
+    required double newStock,
+    required String changeType,
+  }) async {
+    if (newStock < 0) throw Exception('Stock cannot be negative');
+    final conn = await DataBaseService.getConnection();
+    await conn.runTx((tx) async {
+      final res = await tx.execute(
+        Sql.named('''
+          SELECT product_name, stock
+          FROM public.branch_stock_inventory
+          WHERE store_id = @storeId
+            AND product_id::text = @productId
+            AND deleted_at IS NULL
+          LIMIT 1
+          FOR UPDATE
+        '''),
+        parameters: {'storeId': storeId, 'productId': productId},
+      );
+      if (res.isEmpty) throw Exception('Product not found');
+      final old = res.first.toColumnMap();
+
+      await tx.execute(
+        Sql.named('''
+          UPDATE public.branch_stock_inventory
+          SET stock = @stock, updated_at = now()
+          WHERE store_id = @storeId
+            AND product_id::text = @productId
+            AND deleted_at IS NULL
+        '''),
+        parameters: {
+          'stock': newStock,
+          'storeId': storeId,
+          'productId': productId,
+        },
+      );
+
+      await tx.execute(
+        Sql.named('''
+          INSERT INTO public.branch_stock_inventory_logs (
+            store_id, product_id, product_name, change_type,
+            old_stock, new_stock
+          ) VALUES (
+            @storeId, @productId, @productName, @changeType,
+            @oldStock, @newStock
+          )
+        '''),
+        parameters: {
+          'storeId': storeId,
+          'productId': productId,
+          'productName': old['product_name']?.toString() ?? '',
+          'changeType': changeType,
+          'oldStock': old['stock'],
+          'newStock': newStock,
+        },
+      );
+    });
   }
 }
