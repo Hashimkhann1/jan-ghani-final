@@ -23,6 +23,7 @@ import 'branch_cash_difference/presentation/screen/branch_cash_difference_screen
 import 'branch_stock_damage_report/presentation/screen/accountant_branch_stock_damage_report_screen.dart';
 import 'branch_stock_inventory_logs/presentation/screen/branch_stock_inventory_logs_screen.dart';
 import 'customer_logs/presentation/screen/customer_logs_screen.dart';
+import 'recovery_schedule_report/recovery_schedule_report_screen.dart';
 import 'customer_ledger/presentation/screen/customer_ledger_report_screen.dart';
 import 'inventory_counting/presentation/screen/inventory_counting_report_screen.dart';
 import 'product_profit_loss_report/presentation/screen/product_profit_loss_report_screen.dart';
@@ -230,6 +231,12 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
       subtitle: 'Customer balance change history',
     ),
     _ReportItem(
+      slug: 'recovery-schedule',
+      iconAsset: 'sidebar_icons/customer_account',
+      label: 'Recovery Schedule',
+      subtitle: 'Customer recovery dates and notes set by manager',
+    ),
+    _ReportItem(
       slug: 'cash-difference',
       iconAsset: 'sidebar_icons/difference',
       label: 'Cash Difference Report',
@@ -339,6 +346,8 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
         return CustomerLedgerReportScreen(branchId: branchId);
       case 'customer-logs':
         return CustomerLogsScreen(branchId: branchId);
+      case 'recovery-schedule':
+        return RecoveryScheduleReportScreen(branchId: branchId);
       case 'cash-difference':
         return BranchCashDifferenceScreen(branchId: branchId);
       case 'inventory-counting':
