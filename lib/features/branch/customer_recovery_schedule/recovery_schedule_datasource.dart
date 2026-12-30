@@ -51,9 +51,19 @@ class RecoveryScheduleDatasource {
   static DateTime? _t(dynamic v) =>
       v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
 
-  /// Schedule "done" tab maana jata hai jab customer ki koi payment
-  /// (customer_ledger.pay_amount > 0) schedule set hone ki date se le kar
-  /// last date (us din tak) ke andar aayi ho. Warna pending hi rehta hai.
+  /// Balance (schedule ke waqt) ke hisab se kam az kam kitni recovery
+  /// chahiye taake schedule "done" ho. 50-100 Rs se done nahi hoga.
+  /// Tiers (balance_at_schedule): 20,000 se kam -> 5,000; 20,000 aur us
+  /// se zyada -> 10,000. Agar balance khud is se kam hai to poora balance.
+  static double requiredRecovery(double balance) {
+    final need = balance < 20000 ? 5000.0 : 10000.0;
+    return balance > 0 && balance < need ? balance : need;
+  }
+
+  /// Schedule "done" tab maana jata hai jab schedule set hone ki date se
+  /// last date (us din tak) ke andar customer ki payments (customer_ledger
+  /// .pay_amount) ka total [requiredRecovery] tak pohonch jaye. Warna
+  /// pending hi rehta hai.
   /// [rows] raw schedule maps hain; wapas un ki ids ka set jo paid hain.
   static Future<Set<String>> paidScheduleIds(
       SupabaseClient sb, List<Map<String, dynamic>> rows) async {
@@ -72,7 +82,7 @@ class RecoveryScheduleDatasource {
     for (var i = 0; i < ids.length; i += 200) {
       final res = await sb
           .from('customer_ledger')
-          .select('customer_id, created_at')
+          .select('customer_id, created_at, pay_amount')
           .inFilter(
               'customer_id', ids.sublist(i, (i + 200).clamp(0, ids.length)))
           .gt('pay_amount', 0)
@@ -81,19 +91,24 @@ class RecoveryScheduleDatasource {
           .limit(10000);
       pays.addAll(List<Map<String, dynamic>>.from(res as List));
     }
-    final byCust = <String, List<DateTime>>{};
+    final byCust = <String, List<MapEntry<DateTime, double>>>{};
     for (final p in pays) {
       final t = DateTime.tryParse('${p['created_at']}')?.toLocal();
-      if (t != null) (byCust['${p['customer_id']}'] ??= []).add(t);
+      final amt = _d(p['pay_amount']) ?? 0;
+      if (t != null) {
+        (byCust['${p['customer_id']}'] ??= []).add(MapEntry(t, amt));
+      }
     }
     final out = <String>{};
     for (final m in pend) {
       final start = day(m['created_at']);
       final end = day(m['scheduled_date']).add(const Duration(days: 1));
       final list = byCust['${m['customer_id']}'] ?? const [];
-      if (list.any((t) => !t.isBefore(start) && t.isBefore(end))) {
-        out.add('${m['id']}');
-      }
+      final total = list
+          .where((e) => !e.key.isBefore(start) && e.key.isBefore(end))
+          .fold<double>(0, (a, e) => a + e.value);
+      final need = requiredRecovery(_d(m['balance_at_schedule']) ?? 0);
+      if (total >= need) out.add('${m['id']}');
     }
     return out;
   }
