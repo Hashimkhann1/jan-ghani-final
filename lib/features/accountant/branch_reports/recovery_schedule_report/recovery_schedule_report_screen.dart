@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../branch/customer_recovery_schedule/recovery_schedule_datasource.dart';
 import '../accountant_dashboard/presentation/widget/dashboard_stat_card.dart';
 import '../common/layout/report_layout.dart';
 import '../common/action/report_refresh_button.dart';
@@ -159,6 +160,11 @@ class _State extends State<RecoveryScheduleReportScreen> {
           .order('scheduled_date', ascending: false)
           .limit(2000);
       _all = List<Map<String, dynamic>>.from(res as List);
+      final paid = await RecoveryScheduleDatasource.paidScheduleIds(
+          Supabase.instance.client, _all);
+      for (final m in _all) {
+        if (paid.contains('${m['id']}')) m['status'] = 'done';
+      }
     } catch (e) {
       _error = '$e';
     }
