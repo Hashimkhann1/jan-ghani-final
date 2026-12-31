@@ -13,7 +13,6 @@ import 'package:jan_ghani_final/features/branch/permissions/presentation/provide
 import 'package:jan_ghani_final/features/branch/permissions/presentation/screen/permissions_screen.dart';
 import 'package:jan_ghani_final/features/branch/customer/presentation/screen/all_customer_screen.dart';
 import 'package:jan_ghani_final/features/branch/customer_account/presentation/screen/customer_account_screen.dart';
-import 'package:jan_ghani_final/features/branch/customer_recovery_schedule/customer_recovery_schedule_screen.dart';
 import 'package:jan_ghani_final/features/branch/reports/presentation/screen/csr_screen.dart';
 import 'package:jan_ghani_final/features/branch/reports/presentation/screen/pnl_report_screen.dart';
 import 'package:jan_ghani_final/features/branch/reports/presentation/screen/product_profit_loss_screen.dart';
@@ -34,6 +33,7 @@ import '../../../features/branch/customer_ledger/presentation/screen/all_custome
 import '../../../features/branch/dashboard/presentation/screen/dashboard_screen.dart';
 import '../../../features/branch/reports/presentation/screen/sale_invoice_report_screen.dart';
 import '../../../features/branch/store_user/presentation/screen/user_screen.dart';
+import '../../../features/accountant/reading_report/presentation/screen/reading_report_screen.dart';
 
 const _kBg       = Color(0xFFF8F8F8);
 const _kDark     = Color(0xFF333333);
@@ -168,17 +168,18 @@ final _managerItems = <NavItem>[
     permKey: 'customer_ledger',
   ),
   NavItem(
-    icon: Icons.event_note_outlined, label: 'Recovery Schedule',
-    screen: const CustomerRecoveryScheduleScreen(),
-    section: 'Accounts',
-    permKey: 'customer_ledger',
-  ),
-  NavItem(
     icon: Icons.savings_outlined, label: 'Cash Counter',
     screen: const CashCounterScreen(),
     shortcutKey: LogicalKeyboardKey.keyX,
     section: 'Accounts',
     permKey: 'cash_counter',
+  ),
+  // Petrol reading + cash sale (Supabase `reading_report`). Permission key
+  // nahi — is liye branch ke sab roles ko dikhta hai.
+  NavItem(
+    icon: Icons.local_gas_station_outlined, label: 'Reading Report',
+    screen: const ReadingReportScreen(),
+    section: 'Accounts',
   ),
   NavItem(
     icon: Icons.difference_outlined, label: 'Difference',

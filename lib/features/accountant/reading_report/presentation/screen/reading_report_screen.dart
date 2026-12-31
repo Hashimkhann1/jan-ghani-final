@@ -1,0 +1,299 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../../core/color/app_color.dart';
+
+/// Dropdown ke users (naye users yahan add karein).
+const List<String> kReadingUsers = ['Khadim', 'Ukasha'];
+
+class ReadingEntry {
+  final String id, userName;
+  final double reading, cashSale;
+  final DateTime createdAt;
+  const ReadingEntry({
+    required this.id,
+    required this.userName,
+    required this.reading,
+    required this.cashSale,
+    required this.createdAt,
+  });
+}
+
+double _n(dynamic v) => v == null ? 0 : (v as num).toDouble();
+
+/// Sab entries, nayi pehle. (`reading_report` table:
+/// supabase/migrations/2027_01_01_reading_report.sql)
+final readingEntriesProvider =
+    FutureProvider.autoDispose<List<ReadingEntry>>((ref) async {
+  final rows = await Supabase.instance.client
+      .from('reading_report')
+      .select('id, user_name, reading, cash_sale, created_at')
+      .order('created_at', ascending: false)
+      .limit(500) as List;
+  return rows
+      .map((r) => ReadingEntry(
+            id: r['id'].toString(),
+            userName: r['user_name'].toString(),
+            reading: _n(r['reading']),
+            cashSale: _n(r['cash_sale']),
+            createdAt: DateTime.parse(r['created_at'].toString()).toLocal(),
+          ))
+      .toList();
+});
+
+String _num(double v) => NumberFormat('#,##0.##').format(v);
+
+class ReadingReportScreen extends ConsumerStatefulWidget {
+  const ReadingReportScreen({super.key});
+
+  @override
+  ConsumerState<ReadingReportScreen> createState() =>
+      _ReadingReportScreenState();
+}
+
+class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
+  String? _user;
+  String? _filter; // list filter (null = sab)
+  final _reading = TextEditingController();
+  final _cash = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _reading.dispose();
+    _cash.dispose();
+    super.dispose();
+  }
+
+  void _toast(String m, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(m),
+      backgroundColor: error ? AppColor.error : null,
+    ));
+  }
+
+  Future<void> _save() async {
+    final reading = double.tryParse(_reading.text.trim());
+    final cash = double.tryParse(_cash.text.trim());
+    if (_user == null) return _toast('Select a user', error: true);
+    if (reading == null) return _toast('Enter reading', error: true);
+    if (cash == null) return _toast('Enter cash sale', error: true);
+    setState(() => _saving = true);
+    try {
+      await Supabase.instance.client.from('reading_report').insert({
+        'user_name': _user,
+        'reading': reading,
+        'cash_sale': cash,
+      });
+      _reading.clear();
+      _cash.clear();
+      ref.invalidate(readingEntriesProvider);
+      _toast('Saved');
+    } catch (e) {
+      _toast('Could not save: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = ref.watch(readingEntriesProvider);
+    final compact = MediaQuery.of(context).size.width < 600;
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: compact
+            ? const EdgeInsets.fromLTRB(12, 12, 12, 24)
+            : const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Reading Report',
+                        style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: AppColor.textDark)),
+                    Text('Petrol reading & cash sale',
+                        style:
+                            TextStyle(fontSize: 13, color: AppColor.textMuted)),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Refresh',
+                icon: const Icon(Icons.refresh),
+                onPressed: () => ref.invalidate(readingEntriesProvider),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            _card(
+              compact,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Add entry',
+                      style:
+                          TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 12),
+                  LayoutBuilder(builder: (context, c) {
+                    final fields = [
+                      DropdownButtonFormField<String>(
+                        value: _user,
+                        decoration: const InputDecoration(
+                            labelText: 'User', border: OutlineInputBorder()),
+                        items: [
+                          for (final u in kReadingUsers)
+                            DropdownMenuItem(value: u, child: Text(u)),
+                        ],
+                        onChanged: (v) => setState(() => _user = v),
+                      ),
+                      _numField(_reading, 'Reading'),
+                      _numField(_cash, 'Cash Sale'),
+                    ];
+                    if (c.maxWidth < 600) {
+                      return Column(children: [
+                        for (var i = 0; i < fields.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 12),
+                          fields[i],
+                        ],
+                      ]);
+                    }
+                    return Row(children: [
+                      for (var i = 0; i < fields.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 12),
+                        Expanded(child: fields[i]),
+                      ],
+                    ]);
+                  }),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: compact ? double.infinity : null,
+                    child: FilledButton.icon(
+                      onPressed: _saving ? null : _save,
+                      icon: _saving
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white))
+                          : const Icon(Icons.add),
+                      label: const Text('Add'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              ChoiceChip(
+                label: const Text('All'),
+                selected: _filter == null,
+                onSelected: (_) => setState(() => _filter = null),
+              ),
+              for (final u in kReadingUsers)
+                ChoiceChip(
+                  label: Text(u),
+                  selected: _filter == u,
+                  onSelected: (_) => setState(() => _filter = u),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            entries.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) => _card(
+                compact,
+                Text('Could not load: $e',
+                    style: const TextStyle(color: AppColor.error)),
+              ),
+              data: (all) {
+                final list = _filter == null
+                    ? all
+                    : all.where((e) => e.userName == _filter).toList();
+                if (list.isEmpty) {
+                  return _card(
+                      compact,
+                      const Text('No entries yet',
+                          style: TextStyle(color: AppColor.textMuted)));
+                }
+                return _card(
+                  compact,
+                  Column(children: [
+                    for (var i = 0; i < list.length; i++) ...[
+                      if (i > 0) const Divider(height: 20),
+                      _row(list[i]),
+                    ],
+                  ]),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(ReadingEntry e) {
+    return Row(children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(e.userName,
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(DateFormat('d MMM yyyy, h:mm a').format(e.createdAt),
+                style:
+                    const TextStyle(fontSize: 11, color: AppColor.textMuted)),
+          ],
+        ),
+      ),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text('Reading: ${_num(e.reading)}',
+              style: const TextStyle(fontSize: 13)),
+          const SizedBox(height: 2),
+          Text('Cash Sale: Rs ${_num(e.cashSale)}',
+              style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF0F6E56))),
+        ],
+      ),
+    ]);
+  }
+
+  Widget _numField(TextEditingController c, String label) {
+    return TextField(
+      controller: c,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+      decoration:
+          InputDecoration(labelText: label, border: const OutlineInputBorder()),
+    );
+  }
+
+  Widget _card(bool compact, Widget child) => Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(compact ? 14 : 18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFEEEEEE)),
+        ),
+        child: child,
+      );
+}

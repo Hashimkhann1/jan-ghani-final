@@ -19,6 +19,7 @@
 //   /cash-transfers
 //   /inventory-review
 //   /overview
+//   /reading-report
 //   /inventory-counting                  (inventory_counter role)
 //   /customer/:customerId                (customer portal)
 class AccPaths {
@@ -37,6 +38,7 @@ class AccPaths {
   static const cashTransfers   = '/cash-transfers';
   static const inventoryReview = '/inventory-review';
   static const overview        = '/overview';
+  static const readingReport   = '/reading-report';
   static const inventoryCount  = '/inventory-counting';
   static const customerPrefix  = '/customer';
 

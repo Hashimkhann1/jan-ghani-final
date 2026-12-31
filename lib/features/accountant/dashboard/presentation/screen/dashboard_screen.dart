@@ -63,6 +63,12 @@ const List<_NavItem> _allNavItems = [
     path: AccPaths.overview,
     allowedRoles: ['owner', 'accountant'],
   ),
+  _NavItem(
+    icon: 'ic_cash_registration',
+    label: 'Reading Report',
+    path: AccPaths.readingReport,
+    allowedRoles: ['owner', 'accountant'],
+  ),
 ];
 
 // ── Shared logout ────────────────────────────────────────────────────────────
