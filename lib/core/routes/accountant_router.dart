@@ -27,7 +27,7 @@ import '../../features/accountant/branch_reports/accountant_branch/presentation/
 import '../../features/accountant/branch_reports/branch_report_list_screen.dart';
 import '../../features/accountant/dashboard/presentation/screen/dashboard_screen.dart';
 import '../../features/customer/customer_portal/presentation/screen/customer_portal_screen.dart';
-import '../../features/accountant/investment/presentation/screen/investment_screen.dart';
+import '../../features/accountant/overview/presentation/screen/accountant_overview_screen.dart';
 import '../../features/accountant/supplier/presentation/screen/all_supplier_screen.dart';
 import '../../features/accountant/supplier/presentation/screen/supplier_detail_screen.dart';
 import '../../features/branch/inventory_management/presentation/screen/inventory_counting_screen.dart';
@@ -51,7 +51,7 @@ const Map<String, List<String>> _tabRoles = {
   AccPaths.warehouses:      ['owner', 'accountant', 'warehouse_manager', 'viewer'],
   AccPaths.cashTransfers:   ['owner', 'accountant', 'warehouse_manager'],
   AccPaths.inventoryReview: ['owner', 'accountant', 'warehouse_manager'],
-  AccPaths.investment:      ['owner', 'accountant'],
+  AccPaths.overview:        ['owner', 'accountant'],
 };
 
 /// Branch tak mehdood roles (sirf apni `branch_id`).
@@ -312,9 +312,9 @@ final accountantRouterProvider = Provider<GoRouter>((ref) {
                 _noAnim(s, const AccountantInventoryReviewScreen()),
           ),
           GoRoute(
-            path: AccPaths.investment,
+            path: AccPaths.overview,
             pageBuilder: (_, s) =>
-                _noAnim(s, const AccountantInvestmentScreen()),
+                _noAnim(s, const AccountantOverviewScreen()),
           ),
         ],
       ),

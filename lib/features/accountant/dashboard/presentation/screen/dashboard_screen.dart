@@ -59,8 +59,8 @@ const List<_NavItem> _allNavItems = [
   ),
   _NavItem(
     icon: 'ic_bank_net',
-    label: 'Investment',
-    path: AccPaths.investment,
+    label: 'Overview',
+    path: AccPaths.overview,
     allowedRoles: ['owner', 'accountant'],
   ),
 ];
