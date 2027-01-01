@@ -113,24 +113,63 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
   bool _saving = false;
   double? _pmgPrice; // inventory se PMG ki sale price
 
+  String? _note; // calculation ka khulasa / masla
+
   @override
   void initState() {
     super.initState();
-    _cash.addListener(_autoSale);
+    _reading.addListener(_recalc);
     _fetchPmgPrice().then((p) {
       if (!mounted) return;
       _pmgPrice = p;
-      _autoSale();
+      _recalc();
     }).catchError((_) {});
   }
 
-  /// Sale = Petrol Sale × PMG price (automatic, user edit nahi karta).
-  void _autoSale() {
-    final qty = double.tryParse(_cash.text.trim());
-    final price = _pmgPrice;
-    _sale.text = (qty == null || price == null)
-        ? ''
-        : (qty * price).toStringAsFixed(2);
+  /// Is user ki sab se latest Opening reading (entries nayi pehle hain).
+  double? _latestOpening() {
+    final all = ref.read(readingEntriesProvider).valueOrNull ?? const [];
+    for (final e in all) {
+      if (e.userName == _user && e.readingType == 'Opening') return e.reading;
+    }
+    return null;
+  }
+
+  String _fmt(double v) =>
+      v.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
+  /// Opening: petrol sale & sale = 0.
+  /// Closing: Petrol Sale = closing − user ki latest Opening;
+  ///          Sale = Petrol Sale × PMG price. Dono automatic.
+  void _recalc() {
+    String? note;
+    String cash = '', sale = '';
+    if (_type == 'Opening') {
+      cash = '0';
+      sale = '0';
+    } else if (_type == 'Closing' && _user != null) {
+      final closing = double.tryParse(_reading.text.trim());
+      final opening = _latestOpening();
+      if (opening == null) {
+        note = '$_user ki Opening reading nahi mili — pehle Opening add karein.';
+      } else if (closing != null) {
+        final litres = closing - opening;
+        if (litres < 0) {
+          note = 'Closing (${_fmt(closing)}) Opening (${_fmt(opening)}) se '
+              'kam nahi ho sakti.';
+        } else if (_pmgPrice == null) {
+          note = 'PMG price inventory mein nahi mili.';
+        } else {
+          cash = _fmt(litres);
+          sale = (litres * _pmgPrice!).toStringAsFixed(2);
+          note = '${_fmt(closing)} − ${_fmt(opening)} = ${_fmt(litres)} '
+              'petrol × Rs ${_fmt(_pmgPrice!)} (PMG)';
+        }
+      }
+    }
+    _cash.text = cash;
+    _sale.text = sale;
+    if (mounted) setState(() => _note = note);
   }
 
   @override
@@ -155,11 +194,9 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
     if (_user == null) return _toast('Select a user', error: true);
     if (reading == null) return _toast('Enter reading', error: true);
     if (_type == null) return _toast('Select opening or closing', error: true);
-    if (cash == null) return _toast('Enter petrol sale', error: true);
-    if (_pmgPrice == null) {
-      return _toast('PMG price inventory mein nahi mili', error: true);
+    if (cash == null || sale == null) {
+      return _toast(_note ?? 'Petrol sale calculate nahi hui', error: true);
     }
-    if (sale == null) return _toast('Enter petrol sale', error: true);
     setState(() => _saving = true);
     try {
       if (kIsWeb) {
@@ -180,9 +217,9 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
         );
       }
       _reading.clear();
-      _cash.clear();
-      _sale.clear();
       ref.invalidate(readingEntriesProvider);
+      await ref.read(readingEntriesProvider.future);
+      _recalc();
       _toast('Saved');
     } catch (e) {
       _toast('Could not save: $e', error: true);
@@ -246,7 +283,10 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
                           for (final u in kReadingUsers)
                             DropdownMenuItem(value: u, child: Text(u)),
                         ],
-                        onChanged: (v) => setState(() => _user = v),
+                        onChanged: (v) {
+                          setState(() => _user = v);
+                          _recalc();
+                        },
                       ),
                       DropdownButtonFormField<String>(
                         value: _type,
@@ -259,10 +299,13 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
                           DropdownMenuItem(
                               value: 'Closing', child: Text('Closing')),
                         ],
-                        onChanged: (v) => setState(() => _type = v),
+                        onChanged: (v) {
+                          setState(() => _type = v);
+                          _recalc();
+                        },
                       ),
                       _numField(_reading, 'Reading'),
-                      _numField(_cash, 'Petrol Sale'),
+                      _numField(_cash, 'Petrol Sale', readOnly: true),
                       _numField(_sale, 'Sale', readOnly: true),
                     ];
                     final cols = c.maxWidth < 600 ? 1 : (c.maxWidth < 1000 ? 2 : 3);
@@ -271,6 +314,12 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
                       for (final f in fields) SizedBox(width: w, child: f),
                     ]);
                   }),
+                  if (_note != null) ...[
+                    const SizedBox(height: 10),
+                    Text(_note!,
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColor.textMuted)),
+                  ],
                   const SizedBox(height: 14),
                   SizedBox(
                     width: compact ? double.infinity : null,
