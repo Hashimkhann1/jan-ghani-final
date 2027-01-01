@@ -14,6 +14,7 @@ const List<String> kReadingUsers = ['Khadim', 'Ukasha'];
 
 class ReadingEntry {
   final String id, userName;
+  final String readingType; // 'Opening' | 'Closing'
   final double reading, cashSale, sale;
   final DateTime createdAt;
   const ReadingEntry({
@@ -22,6 +23,7 @@ class ReadingEntry {
     required this.reading,
     required this.cashSale,
     required this.sale,
+    required this.readingType,
     required this.createdAt,
   });
 }
@@ -36,7 +38,7 @@ final readingEntriesProvider =
   if (kIsWeb) {
     final rows = await Supabase.instance.client
         .from('reading_report')
-        .select('id, user_name, reading, cash_sale, sale, created_at')
+        .select('id, user_name, reading, cash_sale, sale, reading_type, created_at')
         .order('created_at', ascending: false)
         .limit(500) as List;
     return rows
@@ -46,6 +48,7 @@ final readingEntriesProvider =
               reading: _n(r['reading']),
               cashSale: _n(r['cash_sale']),
               sale: _n(r['sale']),
+              readingType: (r['reading_type'] ?? 'Closing').toString(),
               createdAt: DateTime.parse(r['created_at'].toString()).toLocal(),
             ))
         .toList();
@@ -53,7 +56,7 @@ final readingEntriesProvider =
   final conn = await DataBaseService.getConnection();
   final res = await conn.execute(Sql.named('''
     SELECT id::text, user_name, reading::float8, cash_sale::float8,
-           sale::float8, created_at
+           sale::float8, reading_type, created_at
     FROM public.reading_report
     ORDER BY created_at DESC
     LIMIT 500
@@ -66,10 +69,29 @@ final readingEntriesProvider =
       reading: _n(m['reading']),
       cashSale: _n(m['cash_sale']),
       sale: _n(m['sale']),
+      readingType: (m['reading_type'] ?? 'Closing').toString(),
       createdAt: (m['created_at'] as DateTime).toLocal(),
     );
   }).toList();
 });
+
+/// Inventory mein PMG (petrol) ki sale price — Sale auto-fill ke liye.
+/// Web = Supabase, Branch app = local Postgres.
+Future<double?> _fetchPmgPrice() async {
+  if (kIsWeb) {
+    final rows = await Supabase.instance.client
+        .from('branch_stock_inventory')
+        .select('sale_price')
+        .ilike('product_name', 'pmg')
+        .limit(1) as List;
+    return rows.isEmpty ? null : _n(rows.first['sale_price']);
+  }
+  final conn = await DataBaseService.getConnection();
+  final res = await conn.execute(Sql(
+      "SELECT sale_price::float8 FROM public.branch_stock_inventory "
+      "WHERE product_name ILIKE 'pmg' ORDER BY updated_at DESC LIMIT 1"));
+  return res.isEmpty ? null : _n(res.first.first);
+}
 
 String _num(double v) => NumberFormat('#,##0.##').format(v);
 
@@ -83,11 +105,33 @@ class ReadingReportScreen extends ConsumerStatefulWidget {
 
 class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
   String? _user;
+  String? _type; // Opening / Closing
   String? _filter; // list filter (null = sab)
   final _reading = TextEditingController();
   final _cash = TextEditingController();
   final _sale = TextEditingController();
   bool _saving = false;
+  double? _pmgPrice; // inventory se PMG ki sale price
+
+  @override
+  void initState() {
+    super.initState();
+    _cash.addListener(_autoSale);
+    _fetchPmgPrice().then((p) {
+      if (!mounted) return;
+      _pmgPrice = p;
+      _autoSale();
+    }).catchError((_) {});
+  }
+
+  /// Sale = Petrol Sale × PMG price (automatic, user edit nahi karta).
+  void _autoSale() {
+    final qty = double.tryParse(_cash.text.trim());
+    final price = _pmgPrice;
+    _sale.text = (qty == null || price == null)
+        ? ''
+        : (qty * price).toStringAsFixed(2);
+  }
 
   @override
   void dispose() {
@@ -110,8 +154,12 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
     final sale = double.tryParse(_sale.text.trim());
     if (_user == null) return _toast('Select a user', error: true);
     if (reading == null) return _toast('Enter reading', error: true);
-    if (cash == null) return _toast('Enter cash sale', error: true);
-    if (sale == null) return _toast('Enter sale', error: true);
+    if (_type == null) return _toast('Select opening or closing', error: true);
+    if (cash == null) return _toast('Enter petrol sale', error: true);
+    if (_pmgPrice == null) {
+      return _toast('PMG price inventory mein nahi mili', error: true);
+    }
+    if (sale == null) return _toast('Enter petrol sale', error: true);
     setState(() => _saving = true);
     try {
       if (kIsWeb) {
@@ -120,13 +168,15 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
           'reading': reading,
           'cash_sale': cash,
           'sale': sale,
+          'reading_type': _type,
         });
       } else {
         final conn = await DataBaseService.getConnection();
         await conn.execute(
           Sql.named('INSERT INTO public.reading_report '
-              '(user_name, reading, cash_sale, sale) VALUES (@u, @r, @c, @s)'),
-          parameters: {'u': _user, 'r': reading, 'c': cash, 's': sale},
+              '(user_name, reading, cash_sale, sale, reading_type) '
+              'VALUES (@u, @r, @c, @s, @t)'),
+          parameters: {'u': _user, 'r': reading, 'c': cash, 's': sale, 't': _type},
         );
       }
       _reading.clear();
@@ -164,7 +214,7 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                             color: AppColor.textDark)),
-                    Text('Petrol reading & cash sale',
+                    Text('Petrol reading & sale',
                         style:
                             TextStyle(fontSize: 13, color: AppColor.textMuted)),
                   ],
@@ -198,23 +248,27 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
                         ],
                         onChanged: (v) => setState(() => _user = v),
                       ),
-                      _numField(_reading, 'Reading'),
-                      _numField(_cash, 'Cash Sale'),
-                      _numField(_sale, 'Sale'),
-                    ];
-                    if (c.maxWidth < 600) {
-                      return Column(children: [
-                        for (var i = 0; i < fields.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 12),
-                          fields[i],
+                      DropdownButtonFormField<String>(
+                        value: _type,
+                        decoration: const InputDecoration(
+                            labelText: 'Opening / Closing',
+                            border: OutlineInputBorder()),
+                        items: const [
+                          DropdownMenuItem(
+                              value: 'Opening', child: Text('Opening')),
+                          DropdownMenuItem(
+                              value: 'Closing', child: Text('Closing')),
                         ],
-                      ]);
-                    }
-                    return Row(children: [
-                      for (var i = 0; i < fields.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 12),
-                        Expanded(child: fields[i]),
-                      ],
+                        onChanged: (v) => setState(() => _type = v),
+                      ),
+                      _numField(_reading, 'Reading'),
+                      _numField(_cash, 'Petrol Sale'),
+                      _numField(_sale, 'Sale', readOnly: true),
+                    ];
+                    final cols = c.maxWidth < 600 ? 1 : (c.maxWidth < 1000 ? 2 : 3);
+                    final w = (c.maxWidth - 12 * (cols - 1)) / cols;
+                    return Wrap(spacing: 12, runSpacing: 12, children: [
+                      for (final f in fields) SizedBox(width: w, child: f),
                     ]);
                   }),
                   const SizedBox(height: 14),
@@ -270,15 +324,7 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
                       const Text('No entries yet',
                           style: TextStyle(color: AppColor.textMuted)));
                 }
-                return _card(
-                  compact,
-                  Column(children: [
-                    for (var i = 0; i < list.length; i++) ...[
-                      if (i > 0) const Divider(height: 20),
-                      _row(list[i]),
-                    ],
-                  ]),
-                );
+                return _card(compact, _table(list));
               },
             ),
           ],
@@ -287,44 +333,59 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
     );
   }
 
-  Widget _row(ReadingEntry e) {
-    return Row(children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(e.userName,
-                style:
-                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 2),
-            Text(DateFormat('d MMM yyyy, h:mm a').format(e.createdAt),
-                style:
-                    const TextStyle(fontSize: 11, color: AppColor.textMuted)),
-          ],
+  Widget _table(List<ReadingEntry> list) {
+    const head = TextStyle(fontSize: 13, fontWeight: FontWeight.w700);
+    DataCell cell(String t, {bool bold = false, Color? color}) => DataCell(Text(
+        t,
+        style: TextStyle(
+            fontSize: 13,
+            fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+            color: color)));
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: c.maxWidth),
+          child: DataTable(
+            headingRowHeight: 44,
+            dataRowMinHeight: 44,
+            dataRowMaxHeight: 48,
+            columnSpacing: 32,
+            columns: const [
+              DataColumn(label: Text('#', style: head)),
+              DataColumn(label: Text('User', style: head)),
+              DataColumn(label: Text('Date', style: head)),
+              DataColumn(label: Text('Type', style: head)),
+              DataColumn(label: Text('Reading', style: head), numeric: true),
+              DataColumn(
+                  label: Text('Petrol Sale', style: head), numeric: true),
+              DataColumn(label: Text('Sale (Rs)', style: head), numeric: true),
+            ],
+            rows: [
+              for (var i = 0; i < list.length; i++)
+                DataRow(cells: [
+                  cell('${i + 1}'),
+                  cell(list[i].userName, bold: true),
+                  cell(DateFormat('d MMM yyyy, h:mm a')
+                      .format(list[i].createdAt)),
+                  cell(list[i].readingType),
+                  cell(_num(list[i].reading)),
+                  cell(_num(list[i].cashSale)),
+                  cell(_num(list[i].sale),
+                      bold: true, color: const Color(0xFF0F6E56)),
+                ]),
+            ],
+          ),
         ),
       ),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text('Reading: ${_num(e.reading)}',
-              style: const TextStyle(fontSize: 13)),
-          const SizedBox(height: 2),
-          Text('Sale: Rs ${_num(e.sale)}',
-              style: const TextStyle(fontSize: 13)),
-          const SizedBox(height: 2),
-          Text('Cash Sale: Rs ${_num(e.cashSale)}',
-              style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F6E56))),
-        ],
-      ),
-    ]);
+    );
   }
 
-  Widget _numField(TextEditingController c, String label) {
+  Widget _numField(TextEditingController c, String label,
+      {bool readOnly = false}) {
     return TextField(
       controller: c,
+      enabled: !readOnly,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
       decoration:

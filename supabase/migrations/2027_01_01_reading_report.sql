@@ -22,3 +22,9 @@ alter table reading_report
   add column if not exists sale numeric(14,2) not null default 0;
 
 notify pgrst, 'reload schema';
+
+-- Opening / Closing (reading kis type ki hai)
+alter table reading_report
+  add column if not exists reading_type text not null default 'Closing';
+
+notify pgrst, 'reload schema';
