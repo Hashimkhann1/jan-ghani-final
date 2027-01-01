@@ -697,6 +697,7 @@ class SyncConfig {
     'customer_ledger',
     'branch_summary',
     'branch_transaction_to_janghani',
+    'reading_report',
   ];
 
   // ── Yeh tables mein store_id column HAI ──────────────────
@@ -749,6 +750,7 @@ class SyncConfig {
     'branch_stock_damage'         : 'created_at',
     'customer_logs'               : 'created_at',
     'branch_stock_inventory_logs' : 'created_at',
+    'reading_report'              : 'created_at', // sirf insert, updated_at nahi
   };
 
   // ── Har table ka conflict (primary key) column ────────────

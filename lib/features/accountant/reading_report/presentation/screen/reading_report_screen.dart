@@ -14,13 +14,14 @@ const List<String> kReadingUsers = ['Khadim', 'Ukasha'];
 
 class ReadingEntry {
   final String id, userName;
-  final double reading, cashSale;
+  final double reading, cashSale, sale;
   final DateTime createdAt;
   const ReadingEntry({
     required this.id,
     required this.userName,
     required this.reading,
     required this.cashSale,
+    required this.sale,
     required this.createdAt,
   });
 }
@@ -35,7 +36,7 @@ final readingEntriesProvider =
   if (kIsWeb) {
     final rows = await Supabase.instance.client
         .from('reading_report')
-        .select('id, user_name, reading, cash_sale, created_at')
+        .select('id, user_name, reading, cash_sale, sale, created_at')
         .order('created_at', ascending: false)
         .limit(500) as List;
     return rows
@@ -44,13 +45,15 @@ final readingEntriesProvider =
               userName: r['user_name'].toString(),
               reading: _n(r['reading']),
               cashSale: _n(r['cash_sale']),
+              sale: _n(r['sale']),
               createdAt: DateTime.parse(r['created_at'].toString()).toLocal(),
             ))
         .toList();
   }
   final conn = await DataBaseService.getConnection();
   final res = await conn.execute(Sql.named('''
-    SELECT id::text, user_name, reading::float8, cash_sale::float8, created_at
+    SELECT id::text, user_name, reading::float8, cash_sale::float8,
+           sale::float8, created_at
     FROM public.reading_report
     ORDER BY created_at DESC
     LIMIT 500
@@ -62,6 +65,7 @@ final readingEntriesProvider =
       userName: m['user_name'].toString(),
       reading: _n(m['reading']),
       cashSale: _n(m['cash_sale']),
+      sale: _n(m['sale']),
       createdAt: (m['created_at'] as DateTime).toLocal(),
     );
   }).toList();
@@ -82,12 +86,14 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
   String? _filter; // list filter (null = sab)
   final _reading = TextEditingController();
   final _cash = TextEditingController();
+  final _sale = TextEditingController();
   bool _saving = false;
 
   @override
   void dispose() {
     _reading.dispose();
     _cash.dispose();
+    _sale.dispose();
     super.dispose();
   }
 
@@ -101,9 +107,11 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
   Future<void> _save() async {
     final reading = double.tryParse(_reading.text.trim());
     final cash = double.tryParse(_cash.text.trim());
+    final sale = double.tryParse(_sale.text.trim());
     if (_user == null) return _toast('Select a user', error: true);
     if (reading == null) return _toast('Enter reading', error: true);
     if (cash == null) return _toast('Enter cash sale', error: true);
+    if (sale == null) return _toast('Enter sale', error: true);
     setState(() => _saving = true);
     try {
       if (kIsWeb) {
@@ -111,17 +119,19 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
           'user_name': _user,
           'reading': reading,
           'cash_sale': cash,
+          'sale': sale,
         });
       } else {
         final conn = await DataBaseService.getConnection();
         await conn.execute(
           Sql.named('INSERT INTO public.reading_report '
-              '(user_name, reading, cash_sale) VALUES (@u, @r, @c)'),
-          parameters: {'u': _user, 'r': reading, 'c': cash},
+              '(user_name, reading, cash_sale, sale) VALUES (@u, @r, @c, @s)'),
+          parameters: {'u': _user, 'r': reading, 'c': cash, 's': sale},
         );
       }
       _reading.clear();
       _cash.clear();
+      _sale.clear();
       ref.invalidate(readingEntriesProvider);
       _toast('Saved');
     } catch (e) {
@@ -190,6 +200,7 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
                       ),
                       _numField(_reading, 'Reading'),
                       _numField(_cash, 'Cash Sale'),
+                      _numField(_sale, 'Sale'),
                     ];
                     if (c.maxWidth < 600) {
                       return Column(children: [
@@ -296,6 +307,9 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text('Reading: ${_num(e.reading)}',
+              style: const TextStyle(fontSize: 13)),
+          const SizedBox(height: 2),
+          Text('Sale: Rs ${_num(e.sale)}',
               style: const TextStyle(fontSize: 13)),
           const SizedBox(height: 2),
           Text('Cash Sale: Rs ${_num(e.cashSale)}',

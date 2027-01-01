@@ -16,3 +16,9 @@ create index if not exists idx_reading_report_user_date
   on reading_report (user_name, created_at desc);
 
 notify pgrst, 'reload schema';
+
+-- Sale column (baad mein add hua)
+alter table reading_report
+  add column if not exists sale numeric(14,2) not null default 0;
+
+notify pgrst, 'reload schema';
