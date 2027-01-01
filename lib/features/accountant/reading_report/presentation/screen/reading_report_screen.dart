@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:postgres/postgres.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../../core/color/app_color.dart';
+import '../../../../../core/service/db/db_service.dart';
 
 /// Dropdown ke users (naye users yahan add karein).
 const List<String> kReadingUsers = ['Khadim', 'Ukasha'];
@@ -26,22 +29,42 @@ double _n(dynamic v) => v == null ? 0 : (v as num).toDouble();
 
 /// Sab entries, nayi pehle. (`reading_report` table:
 /// supabase/migrations/2027_01_01_reading_report.sql)
+/// Web (accountant) = Supabase; Branch app (desktop/mobile) = local Postgres.
 final readingEntriesProvider =
     FutureProvider.autoDispose<List<ReadingEntry>>((ref) async {
-  final rows = await Supabase.instance.client
-      .from('reading_report')
-      .select('id, user_name, reading, cash_sale, created_at')
-      .order('created_at', ascending: false)
-      .limit(500) as List;
-  return rows
-      .map((r) => ReadingEntry(
-            id: r['id'].toString(),
-            userName: r['user_name'].toString(),
-            reading: _n(r['reading']),
-            cashSale: _n(r['cash_sale']),
-            createdAt: DateTime.parse(r['created_at'].toString()).toLocal(),
-          ))
-      .toList();
+  if (kIsWeb) {
+    final rows = await Supabase.instance.client
+        .from('reading_report')
+        .select('id, user_name, reading, cash_sale, created_at')
+        .order('created_at', ascending: false)
+        .limit(500) as List;
+    return rows
+        .map((r) => ReadingEntry(
+              id: r['id'].toString(),
+              userName: r['user_name'].toString(),
+              reading: _n(r['reading']),
+              cashSale: _n(r['cash_sale']),
+              createdAt: DateTime.parse(r['created_at'].toString()).toLocal(),
+            ))
+        .toList();
+  }
+  final conn = await DataBaseService.getConnection();
+  final res = await conn.execute(Sql.named('''
+    SELECT id::text, user_name, reading::float8, cash_sale::float8, created_at
+    FROM public.reading_report
+    ORDER BY created_at DESC
+    LIMIT 500
+  '''));
+  return res.map((r) {
+    final m = r.toColumnMap();
+    return ReadingEntry(
+      id: m['id'].toString(),
+      userName: m['user_name'].toString(),
+      reading: _n(m['reading']),
+      cashSale: _n(m['cash_sale']),
+      createdAt: (m['created_at'] as DateTime).toLocal(),
+    );
+  }).toList();
 });
 
 String _num(double v) => NumberFormat('#,##0.##').format(v);
@@ -83,11 +106,20 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
     if (cash == null) return _toast('Enter cash sale', error: true);
     setState(() => _saving = true);
     try {
-      await Supabase.instance.client.from('reading_report').insert({
-        'user_name': _user,
-        'reading': reading,
-        'cash_sale': cash,
-      });
+      if (kIsWeb) {
+        await Supabase.instance.client.from('reading_report').insert({
+          'user_name': _user,
+          'reading': reading,
+          'cash_sale': cash,
+        });
+      } else {
+        final conn = await DataBaseService.getConnection();
+        await conn.execute(
+          Sql.named('INSERT INTO public.reading_report '
+              '(user_name, reading, cash_sale) VALUES (@u, @r, @c)'),
+          parameters: {'u': _user, 'r': reading, 'c': cash},
+        );
+      }
       _reading.clear();
       _cash.clear();
       ref.invalidate(readingEntriesProvider);
