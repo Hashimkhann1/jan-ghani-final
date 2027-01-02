@@ -117,12 +117,6 @@ class _BranchReportListScreenState extends State<BranchReportListScreen> {
       subtitle: 'Cash transactions record',
     ),
     _ReportItem(
-      slug: 'expenses',
-      iconAsset: 'ic_net_amount',
-      label: 'Expense Report',
-      subtitle: 'Branch expenses by head',
-    ),
-    _ReportItem(
       slug: 'customers',
       iconAsset: 'sidebar_icons/customer',
       label: 'Customer Report',
