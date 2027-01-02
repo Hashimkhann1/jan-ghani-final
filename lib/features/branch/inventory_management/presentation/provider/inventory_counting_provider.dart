@@ -2,7 +2,6 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../branch_stock_inventory/data/datasource/ground_stock_datasource.dart';
 import '../../data/datasource/inventory_counting_datasource.dart';
 import '../../data/model/inventory_countting_model.dart';
 
@@ -107,22 +106,7 @@ class InventoryCountingNotifier extends StateNotifier<InventoryCountingState> {
 
       await _datasource.saveInventoryCounting(model);
 
-      // Branch stock inventory ka stock bhi counted value par (+ log).
-      // Counting save ho chuki hai, is liye fail par product list se hatta hai.
-      String? stockError;
-      try {
-        await GroundStockDataSource.applyCountedStock(
-          storeId: storeId,
-          productId: product.productId,
-          newStock: countingStock,
-          changeType: 'inventory_counting',
-        );
-      } catch (e) {
-        stockError = 'Count saved, lekin branch stock update nahi hua: $e';
-      }
-
       _removeProduct(product, incrementCount: true);
-      if (stockError != null) state = state.copyWith(errorMessage: stockError);
       return true;
     } on PostgrestException catch (e) {
       // Duplicate — ye product aaj pehle hi count ho chuka (unique constraint,
