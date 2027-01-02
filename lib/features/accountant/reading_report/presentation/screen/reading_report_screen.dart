@@ -38,7 +38,8 @@ final readingEntriesProvider =
   if (kIsWeb) {
     final rows = await Supabase.instance.client
         .from('reading_report')
-        .select('id, user_name, reading, cash_sale, sale, reading_type, created_at')
+        .select(
+            'id, user_name, reading, cash_sale, sale, reading_type, created_at')
         .order('created_at', ascending: false)
         .limit(500) as List;
     return rows
@@ -87,16 +88,19 @@ Future<double?> _fetchPmgPrice() async {
     return rows.isEmpty ? null : _n(rows.first['sale_price']);
   }
   final conn = await DataBaseService.getConnection();
-  final res = await conn.execute(Sql(
-      "SELECT sale_price::float8 FROM public.branch_stock_inventory "
-      "WHERE product_name ILIKE 'pmg' ORDER BY updated_at DESC LIMIT 1"));
+  final res = await conn.execute(
+      Sql("SELECT sale_price::float8 FROM public.branch_stock_inventory "
+          "WHERE product_name ILIKE 'pmg' ORDER BY updated_at DESC LIMIT 1"));
   return res.isEmpty ? null : _n(res.first.first);
 }
 
 String _num(double v) => NumberFormat('#,##0.##').format(v);
 
 class ReadingReportScreen extends ConsumerStatefulWidget {
-  const ReadingReportScreen({super.key});
+  const ReadingReportScreen({super.key, this.showAddForm = true});
+
+  /// Branch can add entries; accountant only views the table.
+  final bool showAddForm;
 
   @override
   ConsumerState<ReadingReportScreen> createState() =>
@@ -151,7 +155,8 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
       final closing = double.tryParse(_reading.text.trim());
       final opening = _latestOpening();
       if (opening == null) {
-        note = '$_user ki Opening reading nahi mili — pehle Opening add karein.';
+        note =
+            '$_user ki Opening reading nahi mili — pehle Opening add karein.';
       } else if (closing != null) {
         final litres = closing - opening;
         if (litres < 0) {
@@ -213,7 +218,13 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
           Sql.named('INSERT INTO public.reading_report '
               '(user_name, reading, cash_sale, sale, reading_type) '
               'VALUES (@u, @r, @c, @s, @t)'),
-          parameters: {'u': _user, 'r': reading, 'c': cash, 's': sale, 't': _type},
+          parameters: {
+            'u': _user,
+            'r': reading,
+            'c': cash,
+            's': sale,
+            't': _type
+          },
         );
       }
       _reading.clear();
@@ -264,80 +275,83 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
               ),
             ]),
             const SizedBox(height: 16),
-            _card(
-              compact,
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Add entry',
-                      style:
-                          TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 12),
-                  LayoutBuilder(builder: (context, c) {
-                    final fields = [
-                      DropdownButtonFormField<String>(
-                        value: _user,
-                        decoration: const InputDecoration(
-                            labelText: 'User', border: OutlineInputBorder()),
-                        items: [
-                          for (final u in kReadingUsers)
-                            DropdownMenuItem(value: u, child: Text(u)),
-                        ],
-                        onChanged: (v) {
-                          setState(() => _user = v);
-                          _recalc();
-                        },
+            if (widget.showAddForm) ...[
+              _card(
+                compact,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Add entry',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 12),
+                    LayoutBuilder(builder: (context, c) {
+                      final fields = [
+                        DropdownButtonFormField<String>(
+                          value: _user,
+                          decoration: const InputDecoration(
+                              labelText: 'User', border: OutlineInputBorder()),
+                          items: [
+                            for (final u in kReadingUsers)
+                              DropdownMenuItem(value: u, child: Text(u)),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _user = v);
+                            _recalc();
+                          },
+                        ),
+                        DropdownButtonFormField<String>(
+                          value: _type,
+                          decoration: const InputDecoration(
+                              labelText: 'Opening / Closing',
+                              border: OutlineInputBorder()),
+                          items: const [
+                            DropdownMenuItem(
+                                value: 'Opening', child: Text('Opening')),
+                            DropdownMenuItem(
+                                value: 'Closing', child: Text('Closing')),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _type = v);
+                            _recalc();
+                          },
+                        ),
+                        _numField(_reading, 'Reading'),
+                        _numField(_cash, 'Petrol Sale', readOnly: true),
+                        _numField(_sale, 'Sale', readOnly: true),
+                      ];
+                      final cols =
+                          c.maxWidth < 600 ? 1 : (c.maxWidth < 1000 ? 2 : 3);
+                      final w = (c.maxWidth - 12 * (cols - 1)) / cols;
+                      return Wrap(spacing: 12, runSpacing: 12, children: [
+                        for (final f in fields) SizedBox(width: w, child: f),
+                      ]);
+                    }),
+                    if (_note != null) ...[
+                      const SizedBox(height: 10),
+                      Text(_note!,
+                          style: const TextStyle(
+                              fontSize: 12, color: AppColor.textMuted)),
+                    ],
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: compact ? double.infinity : null,
+                      child: FilledButton.icon(
+                        onPressed: _saving ? null : _save,
+                        icon: _saving
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white))
+                            : const Icon(Icons.add),
+                        label: const Text('Add'),
                       ),
-                      DropdownButtonFormField<String>(
-                        value: _type,
-                        decoration: const InputDecoration(
-                            labelText: 'Opening / Closing',
-                            border: OutlineInputBorder()),
-                        items: const [
-                          DropdownMenuItem(
-                              value: 'Opening', child: Text('Opening')),
-                          DropdownMenuItem(
-                              value: 'Closing', child: Text('Closing')),
-                        ],
-                        onChanged: (v) {
-                          setState(() => _type = v);
-                          _recalc();
-                        },
-                      ),
-                      _numField(_reading, 'Reading'),
-                      _numField(_cash, 'Petrol Sale', readOnly: true),
-                      _numField(_sale, 'Sale', readOnly: true),
-                    ];
-                    final cols = c.maxWidth < 600 ? 1 : (c.maxWidth < 1000 ? 2 : 3);
-                    final w = (c.maxWidth - 12 * (cols - 1)) / cols;
-                    return Wrap(spacing: 12, runSpacing: 12, children: [
-                      for (final f in fields) SizedBox(width: w, child: f),
-                    ]);
-                  }),
-                  if (_note != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_note!,
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColor.textMuted)),
-                  ],
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: compact ? double.infinity : null,
-                    child: FilledButton.icon(
-                      onPressed: _saving ? null : _save,
-                      icon: _saving
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.add),
-                      label: const Text('Add'),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 16),
             Wrap(spacing: 8, runSpacing: 8, children: [
               ChoiceChip(
@@ -384,12 +398,12 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
 
   Widget _table(List<ReadingEntry> list) {
     const head = TextStyle(fontSize: 13, fontWeight: FontWeight.w700);
-    DataCell cell(String t, {bool bold = false, Color? color}) => DataCell(Text(
-        t,
-        style: TextStyle(
-            fontSize: 13,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-            color: color)));
+    DataCell cell(String t, {bool bold = false, Color? color}) =>
+        DataCell(Text(t,
+            style: TextStyle(
+                fontSize: 13,
+                fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+                color: color)));
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,

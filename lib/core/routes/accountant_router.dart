@@ -40,20 +40,20 @@ import '../../features/warehouse/warehouse_reports/presentation/screens/warehous
 import '../color/app_color.dart';
 import 'accountant_paths.dart';
 
-final _rootKey  = GlobalKey<NavigatorState>(debugLabel: 'accRoot');
+final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'accRoot');
 final _shellKey = GlobalKey<NavigatorState>(debugLabel: 'accShell');
 
 // ── Role → kaun se sidebar tabs ─────────────────────────────────────────────
 // owner/accountant: sab kuch. manager/cashier: sirf apni branch.
 // warehouse_manager: sirf apna warehouse. viewer: branch + warehouse reports.
 const Map<String, List<String>> _tabRoles = {
-  AccPaths.dashboard:       ['owner', 'accountant'],
-  AccPaths.branches:        ['owner', 'accountant', 'manager', 'cashier', 'viewer'],
-  AccPaths.warehouses:      ['owner', 'accountant', 'warehouse_manager', 'viewer'],
-  AccPaths.cashTransfers:   ['owner', 'accountant', 'warehouse_manager'],
+  AccPaths.dashboard: ['owner', 'accountant'],
+  AccPaths.branches: ['owner', 'accountant', 'manager', 'cashier', 'viewer'],
+  AccPaths.warehouses: ['owner', 'accountant', 'warehouse_manager', 'viewer'],
+  AccPaths.cashTransfers: ['owner', 'accountant', 'warehouse_manager'],
   AccPaths.inventoryReview: ['owner', 'accountant', 'warehouse_manager'],
-  AccPaths.overview:        ['owner', 'accountant'],
-  AccPaths.readingReport:   ['owner', 'accountant'],
+  AccPaths.overview: ['owner', 'accountant'],
+  AccPaths.readingReport: ['owner', 'accountant'],
 };
 
 /// Branch tak mehdood roles (sirf apni `branch_id`).
@@ -127,12 +127,13 @@ bool _isAllowed(AccountantUserEntity u, String path, AccountMode? mode) {
 
 String? _redirect(Ref ref, GoRouterState state) {
   final session = ref.read(sessionProvider);
-  final path    = state.uri.path;
+  final path = state.uri.path;
 
   // Session SharedPrefs se restore ho raha hai — splash par ruko, URL yaad rakho.
   if (session.isRestoring) {
     if (path == AccPaths.splash) return null;
-    return Uri(path: AccPaths.splash,
+    return Uri(
+        path: AccPaths.splash,
         queryParameters: {'from': state.uri.toString()}).toString();
   }
 
@@ -156,10 +157,12 @@ String? _redirect(Ref ref, GoRouterState state) {
       return null;
     }
     // Login ke baad wapas usi screen par aane ke liye `from` rakho.
-    final keepFrom = desiredPath != AccPaths.login &&
-        desiredPath != AccPaths.splash;
-    return Uri(path: AccPaths.login,
-        queryParameters: keepFrom ? {'from': desired} : null).toString();
+    final keepFrom =
+        desiredPath != AccPaths.login && desiredPath != AccPaths.splash;
+    return Uri(
+            path: AccPaths.login,
+            queryParameters: keepFrom ? {'from': desired} : null)
+        .toString();
   }
 
   final home = accountantHomeFor(user, mode: session.mode);
@@ -210,9 +213,11 @@ final accountantRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AccPaths.splash,
-        pageBuilder: (_, s) => _noAnim(s, const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        )),
+        pageBuilder: (_, s) => _noAnim(
+            s,
+            const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            )),
       ),
       GoRoute(
         path: AccPaths.login,
@@ -238,17 +243,19 @@ final accountantRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '${AccPaths.customerPrefix}/:customerId',
-        pageBuilder: (_, s) => _noAnim(
-            s, CustomerPortalScreen(customerId: _p(s, 'customerId'))),
+        pageBuilder: (_, s) =>
+            _noAnim(s, CustomerPortalScreen(customerId: _p(s, 'customerId'))),
       ),
       GoRoute(
         path: AccPaths.inventoryCount,
         pageBuilder: (_, s) {
           // storeId session ki branch — screen khud bhi fallback karti hai.
-          return _noAnim(s, Consumer(
-            builder: (_, ref, __) => InventoryCountingScreen(
-                storeId: ref.watch(currentBranchIdProvider)),
-          ));
+          return _noAnim(
+              s,
+              Consumer(
+                builder: (_, ref, __) => InventoryCountingScreen(
+                    storeId: ref.watch(currentBranchIdProvider)),
+              ));
         },
       ),
       GoRoute(
@@ -281,10 +288,11 @@ final accountantRouterProvider = Provider<GoRouter>((ref) {
                     // Desktop par report badalne se page wahi rahe (sidebar
                     // scroll / state na jaye) — is liye key branch ki.
                     pageBuilder: (_, s) => NoTransitionPage<void>(
-                      key: ValueKey('branch-report-${s.pathParameters['branchId']}'),
+                      key: ValueKey(
+                          'branch-report-${s.pathParameters['branchId']}'),
                       child: BranchReportListScreen(
                         branchId: _p(s, 'branchId'),
-                        report:   s.pathParameters['report'],
+                        report: s.pathParameters['report'],
                       ),
                     ),
                   ),
@@ -301,7 +309,7 @@ final accountantRouterProvider = Provider<GoRouter>((ref) {
                 parentNavigatorKey: _rootKey,
                 path: ':warehouseId',
                 builder: (_, s) => AccountantWarehouseDashboardScreen(
-                  warehouseId:   _p(s, 'warehouseId'),
+                  warehouseId: _p(s, 'warehouseId'),
                   warehouseName: _q(s, 'name') ?? 'Warehouse',
                 ),
                 routes: _warehouseSubRoutes,
@@ -315,12 +323,12 @@ final accountantRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AccPaths.overview,
-            pageBuilder: (_, s) =>
-                _noAnim(s, const AccountantOverviewScreen()),
+            pageBuilder: (_, s) => _noAnim(s, const AccountantOverviewScreen()),
           ),
           GoRoute(
             path: AccPaths.readingReport,
-            pageBuilder: (_, s) => _noAnim(s, const ReadingReportScreen()),
+            pageBuilder: (_, s) =>
+                _noAnim(s, const ReadingReportScreen(showAddForm: false)),
           ),
         ],
       ),
@@ -333,7 +341,7 @@ final List<RouteBase> _warehouseSubRoutes = [
     parentNavigatorKey: _rootKey,
     path: 'finance',
     builder: (_, s) => AccountantWarehouseFinanceScreen(
-      warehouseId:   _p(s, 'warehouseId'),
+      warehouseId: _p(s, 'warehouseId'),
       warehouseName: _q(s, 'name') ?? 'Warehouse',
     ),
   ),
@@ -347,10 +355,10 @@ final List<RouteBase> _warehouseSubRoutes = [
         parentNavigatorKey: _rootKey,
         path: ':supplierId',
         builder: (_, s) => AccountantSupplierDetailScreen(
-          supplierId:         _p(s, 'supplierId'),
-          supplierName:       _q(s, 'supplier') ?? 'Supplier',
-          companyName:        _q(s, 'company'),
-          phone:              _q(s, 'phone') ?? '',
+          supplierId: _p(s, 'supplierId'),
+          supplierName: _q(s, 'supplier') ?? 'Supplier',
+          companyName: _q(s, 'company'),
+          phone: _q(s, 'phone') ?? '',
           outstandingBalance: double.tryParse(_q(s, 'balance') ?? '') ?? 0,
         ),
       ),
@@ -394,7 +402,7 @@ final List<RouteBase> _warehouseSubRoutes = [
       child: SafeArea(
         child: SalaryTrackingScreen(
           remoteWarehouseId: _p(s, 'warehouseId'),
-          warehouseName:     _q(s, 'name'),
+          warehouseName: _q(s, 'name'),
         ),
       ),
     ),
@@ -420,7 +428,8 @@ class _WarehouseReportsPageState extends ConsumerState<_WarehouseReportsPage> {
     if (ref.read(reportsWarehouseIdProvider) != widget.warehouseId) {
       Future.microtask(() {
         if (!mounted) return;
-        ref.read(reportsWarehouseIdProvider.notifier).state = widget.warehouseId;
+        ref.read(reportsWarehouseIdProvider.notifier).state =
+            widget.warehouseId;
       });
     }
   }
@@ -437,7 +446,9 @@ class _WarehouseReportsPageState extends ConsumerState<_WarehouseReportsPage> {
                 onBack: () => context.canPop()
                     ? context.pop()
                     : context.go(AccPaths.warehouse(widget.warehouseId,
-                        name: GoRouterState.of(context).uri.queryParameters['name'])),
+                        name: GoRouterState.of(context)
+                            .uri
+                            .queryParameters['name'])),
                 backLabel: 'Back',
                 backIcon: Icons.arrow_back_rounded,
               ),

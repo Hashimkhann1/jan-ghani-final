@@ -126,3 +126,52 @@ final monthlyOverviewProvider =
 /// Mahana targets (Rs). Badalne ho to yahan.
 const double kMonthlySaleTarget = 4000000; // 40 lakh
 const double kMonthlyProfitTarget = 600000; // 6 lakh
+
+/// Trend chart ki shuruaat: 1 July 2026.
+final DateTime kTrendFrom = DateTime(2026, 7, 1);
+
+/// Har mahine ka net sale (sale − returns) aur profit, July se ab tak.
+final monthlyTrendProvider =
+    FutureProvider.autoDispose<List<MonthTotals>>((ref) async {
+  final now = DateTime.now();
+  final months = <DateTime>[];
+  for (var d = kTrendFrom;
+      !d.isAfter(DateTime(now.year, now.month, 1));
+      d = DateTime(d.year, d.month + 1, 1)) {
+    months.add(d);
+  }
+
+  Future<MonthTotals> one(DateTime start) async {
+    final next = DateTime(start.year, start.month + 1, 1);
+    final end = next.isAfter(now)
+        ? now
+        : next.subtract(const Duration(milliseconds: 1));
+    try {
+      // Server-side RPC (fast, indexes par).
+      final res =
+          await Supabase.instance.client.rpc('overview_period', params: {
+        'p_store': kOverviewBranchId,
+        'p_from': start.toUtc().toIso8601String(),
+        'p_to': end.toUtc().toIso8601String(),
+      });
+      final m = (res is List ? res.first : res) as Map<String, dynamic>;
+      return MonthTotals(
+          sale: _n(m['sale']),
+          returns: _n(m['returns']),
+          profit: _n(m['profit']),
+          from: start,
+          to: end);
+    } catch (_) {
+      // RPC nahi — purana (slow) tareeqa.
+      return _month(const [kOverviewBranchId], start, end);
+    }
+  }
+
+  // Ek ek mahina (parallel nahi) — DB par load na pade, baaqi cards timeout
+  // na hon.
+  final out = <MonthTotals>[];
+  for (final m in months) {
+    out.add(await one(m));
+  }
+  return out;
+});

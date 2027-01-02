@@ -6,6 +6,9 @@ import 'inventory_value_provider.dart' show kOverviewBranchId;
 /// Naye customers ginne ki shuruaat: 1 Dec 2026 (local).
 final DateTime kNewCustomersFrom = DateTime(2026, 12, 1);
 
+/// Naye customers ka target (1 Dec 2026 ke baad).
+const int kNewCustomersTarget = 36;
+
 class NewCustomersSummary {
   final int count;
   final double creditTaken; // inki credit sales
