@@ -422,6 +422,8 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
               DataColumn(label: Text('Reading', style: head), numeric: true),
               DataColumn(
                   label: Text('Petrol Sale', style: head), numeric: true),
+              DataColumn(
+                  label: Text('Petrol Price', style: head), numeric: true),
               DataColumn(label: Text('Sale (Rs)', style: head), numeric: true),
             ],
             rows: [
@@ -434,6 +436,10 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen> {
                   cell(list[i].readingType),
                   cell(_num(list[i].reading)),
                   cell(_num(list[i].cashSale)),
+                  // Price = Sale ÷ Petrol Sale (jo us waqt use hui).
+                  cell(list[i].cashSale > 0
+                      ? _num(list[i].sale / list[i].cashSale)
+                      : '—'),
                   cell(_num(list[i].sale),
                       bold: true, color: const Color(0xFF0F6E56)),
                 ]),
